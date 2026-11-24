@@ -398,9 +398,9 @@ int main(int argc, char **argv) {
     /* The loader (game_loader.h) and the game's file calls read the same folder. */
     setenv("PSYCHONAUTS_GAME_DIR", PSYCHONAUTS_SWITCH_ROOT, 0);
     setenv("PSYCHONAUTS_GAME_ROOT", PSYCHONAUTS_SWITCH_ROOT, 0);
-    /* A build with the game's sound engine (tools/switch/build_game.py --sound) maps the two
-     * prepared sound DLL images from here: sound/isactwin/Psychonauts.dll, sound/AudioDrv/... */
-    setenv("PSYCHONAUTS_SOUND_DLLS", PSYCHONAUTS_SWITCH_ROOT "/sound", 0);
+    /* A build with the game's sound engine (tools/switch/build_game.py --sound) relocates the game
+     * folder's own isactwin.dll and AudioDrv.dll at start (sound_dll_fixture.h): the program
+     * carries no copy of them, so a released NRO needs nothing but the player's game folder. */
     /* Both a GPU readback and an SD write are synchronous. Keep captures out of regular play
      * and let the console profile run separately so it can time a session without readbacks. */
     const int capture_frames = access(PSYCHONAUTS_SWITCH_ROOT "/capture-frames", F_OK) == 0;

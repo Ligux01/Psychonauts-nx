@@ -311,7 +311,6 @@ def lay_out_sd(program, sd):
     run(["cp", "-al", f"{ROOT / 'game'}/.", str(target)], "Laying out the game files failed.",
         "Send build/setup/setup.log.")
     shutil.copyfile(program / "psychonauts-nx.nro", target / "psychonauts-nx.nro")
-    shutil.copytree(program / "sound", target / "sound")
     say(f"  Ready: {card}")
     if in_wsl():
         say(f"  In Windows Explorer: {windows_path(card)}")

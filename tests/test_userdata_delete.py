@@ -87,6 +87,16 @@ int main(int argc,char **argv){
   uint32_t in[5]={r,0x4100,4,0x5000,0};row("read",cpp_userdata_io(in,0));printf("bytes %.4s\n",(char *)mem+0x4100);
   one[0]=h;cpp_userdata_service(3,one);row("still",cpp_userdata_io(in,0));
   one[0]=r;cpp_userdata_service(3,one);
+ }else if(!strcmp(step,"live")){ /* PSYNX_LIVE_PROFILES=1: the player's own profile files */
+  name("Profiles/Profile 1/*");uint32_t h=cpp_find_first(0x3000,0x5000);row("find",h!=0xffffffffu);
+  if(h!=0xffffffffu){printf("found %s\n",(char *)mem+0x5000+44);while(cpp_find_next(h,0x5000))printf("found %s\n",(char *)mem+0x5000+44);}
+  name("%SAVE%");row("attributes",cpp_attributes(0x3000));
+  name("Profiles/Profile 1/SavedGame3");row("attributes",cpp_attributes(0x3000));
+  name("Top.txt");row("attributes",cpp_attributes(0x3000));
+  uint32_t update[7]={0x3000,0x40000000u,0,0,3,0x80,0};
+  name("Profiles/Profile 1/SavedGame3");uint32_t f=cpp_open_userdata(update);row("open",f!=0xffffffffu);
+  memcpy(mem+0x4000,"XY",2);uint32_t io[5]={f,0x4000,2,0x5000,0};row("write",cpp_userdata_io(io,1));
+  one[0]=f;cpp_userdata_service(3,one);
  }else if(!strcmp(step,"top")){name("Top.txt");row("delete",cpp_userdata_delete(0x3000));
  }else if(!strcmp(step,"open-read")){
   name("%SAVE%");char path[1200];snprintf(path,sizeof path,"%s/%s",getenv("PSYCHONAUTS_GAME_ROOT"),"%SAVE%");
@@ -126,8 +136,11 @@ class UserdataDelete(unittest.TestCase):
                            *ld, "-o", binary], d)
                 cls.binaries.append([*map(str, runner), str(binary)])
 
-    def run_step(self, binary, root, step):
-        env = dict(os.environ, PSYCHONAUTS_USERDATA_ROOT=str(root), PSYCHONAUTS_GAME_ROOT=str(self.game))
+    def run_step(self, binary, root, step, game=None, live=False):
+        env = dict(os.environ, PSYCHONAUTS_USERDATA_ROOT=str(root), PSYCHONAUTS_GAME_ROOT=str(game or self.game))
+        env.pop("PSYNX_LIVE_PROFILES", None)
+        if live:
+            env["PSYNX_LIVE_PROFILES"] = "1"
         r = subprocess.run([*binary, step], env=env, text=True, capture_output=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout.splitlines()
@@ -201,6 +214,29 @@ class UserdataDelete(unittest.TestCase):
                 "create 1 0", "write 1 1234", "open 1 1234", "read 1 1234", "bytes ABCD", "still 1 1234"])
             self.assertEqual((root / SAVE).read_bytes(), b"ABCD")
             self.assertEqual([p.name for p in (root / "Profiles/Profile 1").iterdir()], ["SavedGame0"])
+
+    def test_live_profiles_read_the_players_own_folder(self):
+        # A released program carries one capture of the game folder; a player's profiles differ.
+        # Their folder has a PC save the capture lacks (SavedGame3), lacks the captured SavedGame0,
+        # and Explorer left a Thumbs.db: listings show the player's files, nothing stops.
+        player = self.game.parent / "player-game"
+        if player.exists():
+            import shutil
+            shutil.rmtree(player)
+        (player / "Profiles/Profile 1").mkdir(parents=True)
+        (player / "Profiles/Profile 1/SavedGame3").write_bytes(b"pc!!")
+        (player / "Top.txt").write_bytes(b"top")
+        (player / "Thumbs.db").write_bytes(b"x")
+        for binary in self.binaries:
+            root = U.new_namespace()
+            self.assertEqual(self.run_step(binary, root, "live", game=player, live=True), [
+                "find 1 1234", "found SavedGame3", "attributes 4294967295 2", "attributes 32 1234",
+                "attributes 32 1234", "open 1 1234", "write 1 1234"])
+            # The update started from the player's file and went to the overlay; theirs is untouched.
+            self.assertEqual((root / SAVE.replace("SavedGame0", "SavedGame3")).read_bytes(), b"XY!!")
+            self.assertEqual((player / "Profiles/Profile 1/SavedGame3").read_bytes(), b"pc!!")
+            # Without live profiles the same folder stops at the first difference, as before.
+            self.assertEqual(self.run_step(binary, U.new_namespace(), "live", game=player)[-1], "stop 8")
 
     def test_top_level_and_open_game_files_still_stop(self):
         for binary in self.binaries:

@@ -29,13 +29,21 @@
  */
 #ifndef SOUND_DLL_FIXTURE_H
 #define SOUND_DLL_FIXTURE_H
+#include "sha256.h"
 
 #define SOUND_DLLS 2u
 #define SOUND_UNBOUND_TOKEN 0xfc000000u
 #define SOUND_UNBOUND_LIMIT 512u
-static const struct {const char *name;uint32_t base;uint32_t export_ordinal;} sound_dlls[SOUND_DLLS]={
-    {"AudioDrv",0x30100000u,3u}, /* RetrieveISACTRenderInterface; AudioDrv starts first */
-    {"isactwin",0x30000000u,2u}, /* RetrieveISACTInterface */
+/* file: the DLL in the game folder; original: its SHA-256 (the Steam release); prepared: the
+ * SHA-256 of the image relocated to `base`, as tools/pipeline/prepare_dll.py makes it and the
+ * translation was made from. */
+static const struct {const char *name;uint32_t base;uint32_t export_ordinal;const char *file,*original,*prepared;} sound_dlls[SOUND_DLLS]={
+    {"AudioDrv",0x30100000u,3u,"AudioDrv.dll", /* RetrieveISACTRenderInterface; AudioDrv starts first */
+     "88e8ee8f56522f9e1486a55940c6b266d2a89d0f9fd5a3cb3f9d67f91060b0ba",
+     "6185dd3c16677b464a3a9713fd30e18516c200e7c3892fb7c1c73f74746bfcfe"},
+    {"isactwin",0x30000000u,2u,"isactwin.dll", /* RetrieveISACTInterface */
+     "e8d07198cf337354eaa4d8fc3760d9d4f69bf3ab00ea9a04b335b3d46d82d17c",
+     "cdaf36f1f3495b46a96bdcbd15a827f6d7403206f328fe49c655b95c79a61e40"},
 };
 static uint32_t sound_dll_entry[SOUND_DLLS],sound_dll_export[SOUND_DLLS];
 static int sound_dlls_attached;
@@ -112,19 +120,73 @@ static uint32_t sound_export(uint32_t base,uint32_t ordinal,const char *label) {
     return base+rva;
 }
 
-/* Copies each prepared image into guest memory and binds its imports (game_loader.h). */
+static int sound_hash_is(const uint8_t *data,size_t size,const char *hex){
+    uint8_t hash[32];sha256(data,size,hash);
+    for(unsigned i=0;i<32;i++){unsigned byte;if(sscanf(hex+2*i,"%2x",&byte)!=1||byte!=hash[i])return 0;}
+    return 1;
+}
+/* The game's own DLL, relocated to `base` here, the same steps as tools/pipeline/prepare_dll.py:
+ * every HIGHLOW base relocation moves by the delta, then the header's ImageBase. The result
+ * must be byte for byte the image the translation was made from (its SHA-256). */
+static void sound_dll_relocate(uint8_t *data,long length,unsigned k,const char *path){
+    if(!sound_hash_is(data,(size_t)length,sound_dlls[k].original))sound_fail("not the supported (Steam) version of this DLL",path);
+    const uint32_t pe=sound_le32(data+0x3c);
+    if((uint64_t)pe+0xf8>(uint64_t)length||sound_le32(data+pe)!=0x00004550u)sound_fail("not a PE image",path);
+    const unsigned sections=sound_le16(data+pe+6),optional=sound_le16(data+pe+20);
+    const uint8_t *table=data+pe+24+optional;
+    if(optional<96+6*8||(uint64_t)(table-data)+40ull*sections>(uint64_t)length)sound_fail("bad headers",path);
+    const uint32_t old_base=sound_le32(data+pe+24+28),delta=sound_dlls[k].base-old_base;
+    const uint32_t reloc_rva=sound_le32(data+pe+24+96+5*8),reloc_size=sound_le32(data+pe+24+96+5*8+4);
+    long offset_of_rva_result=-1;
+    #define SOUND_RVA_OFFSET(rva) do{offset_of_rva_result=-1;for(unsigned s_=0;s_<sections;s_++){const uint8_t *r_=table+40*s_; \
+        const uint32_t va_=sound_le32(r_+12),raw_=sound_le32(r_+16),ptr_=sound_le32(r_+20); \
+        if((rva)>=va_&&(rva)-va_<raw_){offset_of_rva_result=(long)(ptr_+((rva)-va_));break;}}}while(0)
+    SOUND_RVA_OFFSET(reloc_rva);
+    if(offset_of_rva_result<0||(uint64_t)offset_of_rva_result+reloc_size>(uint64_t)length)sound_fail("relocations outside the file",path);
+    const uint8_t *block=data+offset_of_rva_result,*end=block+reloc_size;
+    while(block+8<=end){
+        const uint32_t page=sound_le32(block),size=sound_le32(block+4);
+        if(size<8||block+size>end)sound_fail("bad relocation block",path);
+        for(const uint8_t *e=block+8;e+2<=block+size;e+=2){
+            const unsigned entry=sound_le16(e),type=entry>>12;
+            if(type==0)continue;
+            if(type!=3)sound_fail("relocation type not implemented",path);
+            SOUND_RVA_OFFSET(page+(entry&0xfffu));
+            if(offset_of_rva_result<0||offset_of_rva_result+4>length)sound_fail("relocation outside the file",path);
+            uint8_t *word=data+offset_of_rva_result;
+            const uint32_t value=sound_le32(word)+delta;
+            word[0]=(uint8_t)value;word[1]=(uint8_t)(value>>8);word[2]=(uint8_t)(value>>16);word[3]=(uint8_t)(value>>24);
+        }
+        block+=size;
+    }
+    #undef SOUND_RVA_OFFSET
+    uint8_t *image_base=data+pe+24+28;const uint32_t base=sound_dlls[k].base;
+    image_base[0]=(uint8_t)base;image_base[1]=(uint8_t)(base>>8);image_base[2]=(uint8_t)(base>>16);image_base[3]=(uint8_t)(base>>24);
+    if(!sound_hash_is(data,(size_t)length,sound_dlls[k].prepared))sound_fail("the relocated DLL differs from the translated one",path);
+}
+/* Copies each DLL's image into guest memory and binds its imports (game_loader.h). The image is
+ * the prepared file in $PSYCHONAUTS_SOUND_DLLS/<name>/Psychonauts.dll when that folder is given
+ * (desktop builds and replay checks), otherwise the game folder's own DLL relocated here (the
+ * Switch: a released program carries no copy of the game's files). */
 static void sound_dll_map(uint8_t *arena) {
     const char *folder=getenv("PSYCHONAUTS_SOUND_DLLS");
-    if(!folder||!*folder)sound_fail("PSYCHONAUTS_SOUND_DLLS is not set",NULL);
+    const char *game=getenv("PSYCHONAUTS_GAME_ROOT");
+    if(!game||!*game)game="game";
     for(unsigned k=0;k<SOUND_DLLS;k++){
         char path[4096];
-        if(snprintf(path,sizeof path,"%s/%s/Psychonauts.dll",folder,sound_dlls[k].name)>=(int)sizeof path)sound_fail("path too long",sound_dlls[k].name);
-        FILE *file=fopen(path,"rb");if(!file)sound_fail("cannot open the prepared image",path);
+        const int prepared=folder&&*folder;
+        if(prepared?snprintf(path,sizeof path,"%s/%s/Psychonauts.dll",folder,sound_dlls[k].name)>=(int)sizeof path:
+                    snprintf(path,sizeof path,"%s/%s",game,sound_dlls[k].file)>=(int)sizeof path)sound_fail("path too long",sound_dlls[k].name);
+        FILE *file=fopen(path,"rb");if(!file)sound_fail(prepared?"cannot open the prepared image":"cannot open the game's DLL",path);
         if(fseek(file,0,SEEK_END))sound_fail("cannot read",path);
         const long length=ftell(file);if(length<0x200||length>0x1000000||fseek(file,0,SEEK_SET))sound_fail("bad size",path);
         uint8_t *data=malloc((size_t)length);
         if(!data||fread(data,1,(size_t)length,file)!=(size_t)length)sound_fail("cannot read",path);
         fclose(file);
+        if(!prepared){
+            sound_dll_relocate(data,length,k,path);
+            fprintf(stderr,"sound DLLs: %s relocated from the game folder, identical to the translated image\n",sound_dlls[k].file);
+        }
         if(data[0]!='M'||data[1]!='Z')sound_fail("not an executable image",path);
         const uint32_t pe=sound_le32(data+0x3c);
         if((uint64_t)pe+0xf8>(uint64_t)length||sound_le32(data+pe)!=0x00004550u||sound_le16(data+pe+4)!=0x14cu)sound_fail("not a 32-bit PE image",path);

@@ -13,7 +13,7 @@ static struct {uint32_t handle,cursor,directory,used;char pattern[260];} cpp_sea
    of the same name when there is one, then the overlay's other files in the order the host
    lists them. An overlay file's attributes are FILE_ATTRIBUTE_ARCHIVE (Windows sets it on a new
    file) and its three times are the host's modification time; no short name. */
-#define CPP_FIND_OVERLAY 32u
+#define CPP_FIND_OVERLAY 64u
 static struct {unsigned count;uint8_t taken[CPP_FIND_OVERLAY];struct cpp_find_entry entry[CPP_FIND_OVERLAY];} cpp_search_overlay[8];
 static void cpp_find_overlay_load(unsigned slot,unsigned directory);
 #endif
@@ -50,7 +50,55 @@ static const char *cpp_find_directory_spelling(const char *directory){
         if(*cpp_find_directories[i]&&!strcasecmp(directory,cpp_find_directories[i]))return cpp_find_directories[i];
     return NULL;
 }
-/* Whether the captured game folder has the file at `path` (a sub-folder path, captured spelling). */
+/* Live profiles (always on the Switch; PSYNX_LIVE_PROFILES=1 elsewhere). Every player's game folder
+ * is the same Steam install except `profiles/`: their PC saves, Steam Cloud's files, the profiles
+ * they made. A released program carries one capture of the game folder, so the profile slots
+ * (`profiles/profile 1` to `3`, as the capture names them) keep their place, but what is in them is
+ * read from the player's folder when the game asks (each folder once per run, file_fixture.h's
+ * listing cache), merged with the user-data overlay as before, and never compared with the capture.
+ * Elsewhere a folder on the card may hold files the capture lacks (Explorer's Thumbs.db, a
+ * desktop.ini): the game never sees them, so they no longer stop the run; a missing one still does. */
+#ifdef SH2_USERDATA_SERVICES
+static int cpp_live_profiles(void){
+#ifdef __SWITCH__
+    return 1;
+#else
+    static int on=-1;
+    if(on<0){const char *v=getenv("PSYNX_LIVE_PROFILES");on=v&&*v=='1';}
+    return on;
+#endif
+}
+#else
+#define cpp_live_profiles() 0
+#endif
+/* A profile slot whose files are read live (`profiles/<slot>`), or `profiles` itself. */
+static int cpp_live_folder(const char *directory){return cpp_live_profiles()&&!strncasecmp(directory,"profiles/",9);}
+static int cpp_live_tree(const char *directory){return cpp_live_folder(directory)||(cpp_live_profiles()&&!strcasecmp(directory,"profiles"));}
+#ifdef SH2_USERDATA_SERVICES
+/* The host path of `relative` (sub-folder path, '/') in the player's game folder, each part
+ * matched without case; 0 when a part is not there. */
+static int cpp_live_host_path(const char *relative,char out[1024]){
+    const char *root=getenv("PSYCHONAUTS_GAME_ROOT");
+#ifdef __SWITCH__
+    if(!root)root="sdmc:/switch/psychonauts-nx";
+#else
+    if(!root)root="game";
+#endif
+    if(snprintf(out,1024,"%s",root)>=1024)return 0;
+    for(const char *p=relative;*p;){
+        const char *e=strchr(p,'/');const size_t n=e?(size_t)(e-p):strlen(p);
+        char part[260],actual[260];if(!n||n>=sizeof part)return 0;
+        memcpy(part,p,n);part[n]=0;
+        if(cpp_ci_component(out,part,actual,sizeof actual)!=1)return 0;
+        const size_t used=strlen(out);if(used+1+strlen(actual)>=1024)return 0;
+        out[used]='/';strcpy(out+used+1,actual);
+        p=e?e+1:p+n;
+    }
+    return 1;
+}
+#endif
+/* Whether the captured game folder has the file at `path` (a sub-folder path, captured spelling).
+ * In a live profile slot: whether the player's folder has it. */
 static int cpp_game_has_file(const char *path){
     const char *slash=strrchr(path,'/');
     if(!slash){ /* the game folder itself */
@@ -58,6 +106,10 @@ static int cpp_game_has_file(const char *path){
             if(!*cpp_find_directories[cpp_find_entries[n].directory]&&!strcasecmp(cpp_find_entries[n].name,path))return 1;
         return 0;
     }
+#ifdef SH2_USERDATA_SERVICES
+    {char directory[260];memcpy(directory,path,(size_t)(slash-path));directory[slash-path]=0;
+     if(cpp_live_folder(directory)){char host[1024];struct stat st;return cpp_live_host_path(path,host)&&!stat(host,&st)&&S_ISREG(st.st_mode);}}
+#endif
     for(unsigned i=0;i<sizeof cpp_find_directories/sizeof *cpp_find_directories;i++){
         if(strlen(cpp_find_directories[i])!=(size_t)(slash-path)||strncmp(cpp_find_directories[i],path,(size_t)(slash-path)))continue;
         for(unsigned n=0;n<sizeof cpp_find_entries/sizeof *cpp_find_entries;n++)
@@ -70,6 +122,10 @@ static int cpp_game_has_file(const char *path){
 static void cpp_find_verify(unsigned directory,const struct cpp_find_entry *entry);
 static int cpp_game_file_host_path(const char *path,char out[1024]){
     const char *slash=strrchr(path,'/');if(!slash)return 0;
+#ifdef SH2_USERDATA_SERVICES
+    {char directory[260];memcpy(directory,path,(size_t)(slash-path));directory[slash-path]=0;
+     if(cpp_live_folder(directory))return cpp_game_has_file(path)&&cpp_live_host_path(path,out);}
+#endif
     const char *root=getenv("PSYCHONAUTS_GAME_ROOT");
 #ifdef __SWITCH__
     if(!root)root="sdmc:/switch/psychonauts-nx";
@@ -135,6 +191,7 @@ static unsigned char cpp_find_checked_directory[sizeof cpp_find_directories/size
 static unsigned char cpp_find_checked_entry[sizeof cpp_find_entries/sizeof *cpp_find_entries];
 static void cpp_find_verify_now(unsigned directory,const struct cpp_find_entry *entry);
 static void cpp_find_verify(unsigned directory,const struct cpp_find_entry *entry){
+    if(cpp_live_tree(cpp_find_directories[directory]))return; /* read live, never compared */
     const size_t captured=sizeof cpp_find_entries/sizeof *cpp_find_entries;
     if(entry&&(entry<cpp_find_entries||entry>=cpp_find_entries+captured)){cpp_find_verify_now(directory,entry);return;} /* not a captured row: no memory */
     unsigned char *checked=entry?&cpp_find_checked_entry[entry-cpp_find_entries]:&cpp_find_checked_directory[directory];
@@ -188,10 +245,15 @@ static void cpp_find_verify_now(unsigned directory,const struct cpp_find_entry *
             for(unsigned i=0;i<sizeof cpp_find_entries/sizeof *cpp_find_entries;i++)if(cpp_find_entries[i].directory==directory&&!strcasecmp(cpp_find_entries[i].name,de->d_name)){
                 if(match!=(unsigned)-1){invalid=1;break;}match=i;
             }
+            if(match==(unsigned)-1&&cpp_live_profiles())continue; /* an extra file the game never sees */
             if(match==(unsigned)-1||seen[match]){invalid=1;snprintf(cpp_find_why,sizeof cpp_find_why,"%s/%s",path,de->d_name);break;}seen[match]=1;
         }
         if(errno)invalid=1;if(closedir(d))invalid=1;
-        for(unsigned i=0;i<sizeof cpp_find_entries/sizeof *cpp_find_entries;i++)if(cpp_find_entries[i].directory==directory&&strcmp(cpp_find_entries[i].name,".")&&strcmp(cpp_find_entries[i].name,"..")&&!seen[i]&&!invalid){invalid=1;snprintf(cpp_find_why,sizeof cpp_find_why,"%s/%s",path,cpp_find_entries[i].name);}
+        for(unsigned i=0;i<sizeof cpp_find_entries/sizeof *cpp_find_entries;i++)if(cpp_find_entries[i].directory==directory&&strcmp(cpp_find_entries[i].name,".")&&strcmp(cpp_find_entries[i].name,"..")&&!seen[i]&&!invalid){
+            /* The top folder's extras (manual, redist, Steam's files) differ between installs and the
+               game reads none of them by listing: with live profiles a missing one is only logged. */
+            if(cpp_live_profiles()&&!*cpp_find_directories[directory]){fprintf(stderr,"game folder: %s is not on the card (not needed)\n",cpp_find_entries[i].name);continue;}
+            invalid=1;snprintf(cpp_find_why,sizeof cpp_find_why,"%s/%s",path,cpp_find_entries[i].name);}
         if(invalid){char what[600];snprintf(what,sizeof what,"%s",cpp_find_why);cpp_find_refuse("an entry not in the captured folder, or one missing from the SD card",what);}
     }
 }
@@ -213,6 +275,13 @@ static uint32_t cpp_attributes(uint32_t address){
         if(n>longest && !strncasecmp(d,directory,n) && directory[n]=='/'){ancestor=i;longest=n;}
     }
     if(id==(unsigned)-1){if(ancestor==(unsigned)-1)cpp_find_refuse("a folder outside the captured game folder",path);cpp_find_verify(ancestor,NULL);MEM32(g_fs_base+0x34)=3;return 0xffffffffu;}
+#ifdef SH2_USERDATA_SERVICES
+    if(cpp_live_folder(cpp_find_directories[id])){ /* the player's own file in a live profile slot */
+        char relative[540],host[1024];struct stat st;snprintf(relative,sizeof relative,"%s/%s",cpp_find_directories[id],name);
+        if(cpp_live_host_path(relative,host)&&!stat(host,&st)&&S_ISREG(st.st_mode))return 0x20u;
+        MEM32(g_fs_base+0x34)=2;return 0xffffffffu;
+    }
+#endif
     cpp_find_verify(id,NULL);const struct cpp_find_entry *found=NULL;
     for(unsigned i=0;i<sizeof cpp_find_entries/sizeof *cpp_find_entries;i++){
         const struct cpp_find_entry *e=&cpp_find_entries[i];if(e->directory==id && (!strcasecmp(name,e->name)||(e->alternate[0]&&!strcasecmp(name,e->alternate)))){if(found)lock_stop_at(8,process_crt_target);found=e;}
@@ -234,6 +303,7 @@ static const struct cpp_find_entry *cpp_find_step(unsigned slot){
         if(n<captured){
             cpp_searches[slot].cursor=n+1;const struct cpp_find_entry *e=&cpp_find_entries[n];
             if(e->directory!=cpp_searches[slot].directory||!cpp_find_matches(cpp_searches[slot].pattern,e))continue;
+            if(cpp_live_folder(cpp_find_directories[e->directory]))continue; /* the slot's files come live (overlay load) */
 #ifdef SH2_USERDATA_SERVICES
             if(*cpp_find_directories[e->directory]){ /* a game-folder file the game deleted */
                 char path[520];snprintf(path,sizeof path,"%s/%s",cpp_find_directories[e->directory],e->name);
@@ -290,11 +360,38 @@ static uint32_t cpp_find_first(uint32_t name,uint32_t dest){
     uint32_t h=0x0f090100u+16u*cpp_search_serial++;cpp_searches[slot].used=1;cpp_searches[slot].handle=h;cpp_find_write(dest,first);CPP_NOTE(NULL);return h;
 }
 #ifdef SH2_USERDATA_SERVICES
+/* A live profile slot: after the overlay's files, the player's own files there (file_fixture.h's
+ * listing cache, once per run), unless the overlay has one of the same name or the game deleted
+ * it. Times are the host's modification time, attributes FILE_ATTRIBUTE_ARCHIVE, no short name,
+ * as for the overlay's files. */
+static void cpp_find_live_load(unsigned slot,unsigned directory){
+    const char *folder=cpp_find_directories[directory];
+    if(!cpp_live_folder(folder))return;
+    char host[1024];if(!cpp_live_host_path(folder,host))return; /* the player has no such slot */
+    const int k=cpp_listing(host);if(k<0)lock_stop_at(8,process_crt_target);
+    for(unsigned i=0;i<cpp_listings[k].count;i++){
+        const char *name=cpp_listings[k].names[i];
+        if(!strcmp(name,".")||!strcmp(name,"..")||strlen(name)>=260||strpbrk(name,":*?\"<>|"))continue;
+        int shadowed=0;
+        for(unsigned j=0;j<cpp_search_overlay[slot].count;j++)if(!strcasecmp(cpp_search_overlay[slot].entry[j].name,name))shadowed=1;
+        char path[520];snprintf(path,sizeof path,"%s/%s",folder,name);
+        if(shadowed||strlen(path)>=260||cpp_userdata_deleted(path))continue;
+        char file[1300];struct stat st;
+        if(snprintf(file,sizeof file,"%s/%s",host,name)>=(int)sizeof file||stat(file,&st)||!S_ISREG(st.st_mode)||st.st_mtim.tv_sec<0)continue;
+        if(cpp_search_overlay[slot].count==CPP_FIND_OVERLAY)lock_stop_at(8,process_crt_target);
+        struct cpp_find_entry *e=&cpp_search_overlay[slot].entry[cpp_search_overlay[slot].count++];
+        memset(e,0,sizeof *e);e->directory=directory;strcpy(e->name,name);
+        const uint64_t when=((uint64_t)st.st_mtim.tv_sec*1000000000u+(uint64_t)st.st_mtim.tv_nsec)/100u+116444736000000000ull;
+        const uint32_t attr=0x20u,low=(uint32_t)when,high=(uint32_t)(when>>32),size_high=(uint32_t)((uint64_t)st.st_size>>32),size_low=(uint32_t)st.st_size;
+        memcpy(e->header,&attr,4);for(unsigned t=0;t<3;t++){memcpy(e->header+4+8*t,&low,4);memcpy(e->header+8+8*t,&high,4);}
+        memcpy(e->header+28,&size_high,4);memcpy(e->header+32,&size_low,4);
+    }
+}
 static void cpp_find_overlay_load(unsigned slot,unsigned directory){
     cpp_search_overlay[slot].count=0;memset(cpp_search_overlay[slot].taken,0,sizeof cpp_search_overlay[slot].taken);
     if(!*cpp_find_directories[directory])return; /* the root: handled by cpp_find_first */
     const int root=cpp_userdata_root();DIR *dir=cpp_userdata_opendir_sub(root,cpp_find_directories[directory]);
-    if(!dir){if(errno==ENOENT)return;lock_stop_at(8,process_crt_target);}
+    if(!dir){if(errno==ENOENT){cpp_find_live_load(slot,directory);return;}lock_stop_at(8,process_crt_target);}
     struct dirent *de;errno=0;
     while((de=readdir(dir))){
         if(!strcmp(de->d_name,".")||!strcmp(de->d_name,"..")||cpp_userdata_is_pending(de->d_name))continue;
@@ -313,6 +410,7 @@ static void cpp_find_overlay_load(unsigned slot,unsigned directory){
         memcpy(e->header+28,&size_high,4);memcpy(e->header+32,&size_low,4);
     }
     const int error=errno;if(closedir(dir)||error)lock_stop_at(8,process_crt_target);
+    cpp_find_live_load(slot,directory);
 }
 #endif
 static uint32_t cpp_find_close(uint32_t h){

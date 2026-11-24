@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 TITLE = "Psychonauts-NX"
-AUTHOR = "Psychonauts-NX"
-VERSION = "0.4.0"
+AUTHOR = "Ligux01"
+VERSION = "0.5.0"
 
 
 def sha256(path):
@@ -104,12 +104,8 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False):
     subprocess.run([str(tools / "elf2nro"), str(out / "psychonauts-nx.elf"), str(nro), "--nacp=" + str(nacp)],
                    check=True, capture_output=True)
     names = ["psychonauts-nx.nro", "psychonauts-nx.elf", "psychonauts-nx.elf.map"]
-    if sound is not None:
-        # The prepared images the program maps at run time, from sdmc:/switch/psychonauts-nx/sound/.
-        for dll in ("isactwin", "AudioDrv"):
-            (out / "sound" / dll).mkdir(parents=True)
-            shutil.copyfile(sound / dll / "Psychonauts.dll", out / "sound" / dll / "Psychonauts.dll")
-            names.append("sound/%s/Psychonauts.dll" % dll)
+    # No sound images go with the program: on the Switch it relocates the game folder's own
+    # isactwin.dll and AudioDrv.dll at start (runtime/guest/sound_dll_fixture.h).
     (out / "SHA256SUMS").write_text("".join("%s  %s\n" % (sha256(out / n), n) for n in names))
     build_id = subprocess.run([str(SWITCH_TOOLCHAIN / "devkitA64/bin/aarch64-none-elf-readelf"), "-n",
                                str(out / "psychonauts-nx.elf")], capture_output=True, text=True).stdout
@@ -119,8 +115,8 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False):
                   whole_game=str(whole_game), program_build=str(path.parent), game_state=state,
                   files={n: dict(sha256=sha256(out / n), bytes=(out / n).stat().st_size) for n in names},
                   build_id=[line.split(":", 1)[1].strip() for line in build_id.splitlines() if "Build ID" in line],
-                  sd_layout="sdmc:/switch/psychonauts-nx/: the NRO and the game folder's contents; "
-                            "log psychonauts.log there",
+                  sd_layout="sdmc:/switch/psychonauts-nx/: the NRO and the game folder's contents (the "
+                            "program reads the game's own sound DLLs there); log psychonauts.log there",
                   hardware="not run")
     (out / "build.json").write_text(json.dumps(report, indent=2) + "\n")
     return report

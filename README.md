@@ -2,88 +2,88 @@
 
 Play the original **Psychonauts (2005)** on a Nintendo Switch that runs homebrew.
 
-There is no ready-made download: you make the Switch version yourself, from **your own Steam
-copy** of the game, with one double-click. Nothing of the game is in this project or downloaded.
+It runs on **your own copy** of the game from Steam: you copy the game's files to the SD card,
+add one file from this page, and play. None of the game is included here.
 
 ---
 
 ## What you need
 
-- ✅ **Psychonauts on Steam**, installed on a **Windows 10 or 11** PC
-  (only the Steam version works, not GOG, disc or Windows Store)
-- ✅ **25 GB free** on the PC, and internet
-- ✅ A **Switch with homebrew** (Atmosphère and the Homebrew Menu; set up with
-  [switch.hacks.guide](https://switch.hacks.guide) if you do not have it)
+- ✅ A **Switch with homebrew** (Atmosphère and the Homebrew Menu; [switch.hacks.guide](https://switch.hacks.guide) shows how)
+- ✅ **Psychonauts on Steam**, the Windows version, installed on a PC
 - ✅ **6 GB free** on the Switch's SD card
 
 ---
 
-## Step 1: Download
+## Install in 3 steps
 
-On this page, click the green **Code** button, then **Download ZIP**. Unzip it anywhere
-(for example in Downloads).
+**1. Download** [**psychonauts-nx.nro**](https://github.com/Ligux01/Psychonauts-nx/releases/latest) from the latest release.
 
-## Step 2: Build
+**2. Copy the game.** In Steam, right-click **Psychonauts** → **Manage** → **Browse local files**.
+Copy **everything** in the folder that opens into **`switch/psychonauts-nx`** on your SD card
+(make that folder if it is not there).
 
-1. Open the unzipped folder and double-click **`Build for Switch.bat`**.
-   - If Windows says *"Windows protected your PC"*: click **More info**, then **Run anyway**.
-2. **The first time only**, it asks to install **Ubuntu** (a free helper from Microsoft that the
-   build runs in). Type **Y**. When Ubuntu's window asks for a user name and password, choose
-   any. If Windows asks to restart, restart, then double-click `Build for Switch.bat` again.
-3. It asks for your **SD card's drive letter** (for example **E**). Type it if the card is in
-   the PC; otherwise just press **Enter**.
-4. **Wait** about 15 minutes (longer on a slow PC). It finds the game in Steam by itself.
+**3. Add the port.** Put **`psychonauts-nx.nro`** in that same folder.
 
-When it is done, a folder called **`sdcard`** opens. If it stops, it tells you why and what to
-do; then double-click `Build for Switch.bat` again and it carries on.
+Your SD card now looks like this:
 
-## Step 3: Copy to the SD card
+```
+SD card
+└── switch
+    └── psychonauts-nx
+        ├── psychonauts-nx.nro    ← from step 1
+        ├── Psychonauts.exe       ┐
+        ├── WorkResource          │ from your Steam folder (step 2)
+        └── …                     ┘
+```
 
-*(Skip this if you typed the drive letter in Step 2.)*
-
-Copy the **`switch`** folder from the `sdcard` folder to the top of your SD card. If the card
-already has a `switch` folder, let Windows merge them.
-
-## Step 4: Play
+## Play
 
 1. Put the SD card in the Switch and start it with Atmosphère as usual.
-2. **Hold R** and start any game: the Homebrew Menu opens.
-   *(Do not use the Album: from there the game does not get enough memory.)*
-3. Choose **Psychonauts-NX**.
+2. **Hold R** while starting any game: the Homebrew Menu opens.
+   *(Not from the Album: from there the game does not get enough memory.)*
+3. Choose **Psychonauts-NX**. The first loading screen takes about 15 seconds.
 
-**Controls:** laid out like other Switch ports: the **bottom** button (**B**) jumps and confirms,
-the **right** button (**A**) goes back. The game shows Xbox letters, so its "A" means your B and
-its "B" means your A. **+** opens the pause menu.
-**Saving:** as in the original game. **Quitting:** *Exit to Desktop* in the game's menu.
+**Controls** are laid out like other Switch ports: the **bottom** button (**B**) jumps and
+confirms, the **right** button (**A**) goes back. The game shows Xbox letters, so its "A" means
+your B and its "B" means your A. **+** opens the pause menu.
+
+**Saving** works as in the game. **Quit** with *Exit to Desktop* in the game's menu.
 
 ---
 
 ## Questions
 
-**Is it safe for my Switch?**
-Yes. It only uses the folder `/switch/psychonauts-nx` on the SD card. It runs the Switch at the
-same speeds Nintendo's own games use, never faster. Saves are written safely: if the battery
-dies while saving, your previous save is kept.
+**My PC saves?** They come along: whatever was in the Steam folder's `profiles` shows up in the
+game. New saves made on the Switch go to `switch/psychonauts-nx/userdata`.
 
-**It is slow in some places.** Busy areas can drop below 30 frames a second. It is being worked on.
+**How do I update?** Download the new `psychonauts-nx.nro` and replace the old one. Your saves stay.
 
-**Where are my saves?** In `/switch/psychonauts-nx/userdata` on the SD card. Keep that folder
-when you update.
+**Is it safe for my Switch?** Yes. It only uses its own folder on the SD card, runs the Switch at
+the speeds Nintendo's own games use (never faster), and writes saves safely: if the battery dies
+while saving, your previous save is kept.
 
-**How do I update to a new version?** Download the new ZIP and do Steps 1-3 again. Your saves
-stay.
+**It is slow in places.** Busy areas can drop below 30 frames a second. It is being worked on.
 
-**Something went wrong.** Report it with the file `/switch/psychonauts-nx/psychonauts.log` from
-the SD card (or, if the build stopped, the message it showed).
+**It stops at start.** Make sure the whole Steam folder was copied (step 2) and that it is the
+Steam version (GOG, disc and Windows Store versions do not work). The file
+`switch/psychonauts-nx/psychonauts.log` on the SD card says what went wrong; please include it
+when you report a problem.
 
-**Can I build it on Linux?** Yes, if the game is installed on a Windows PC you can reach from
-WSL: run `python3 tools/setup/build_for_switch.py` in this folder (`--help` lists the options).
+**Where do I get it?** Only from this page: **github.com/Ligux01/Psychonauts-nx**. It is free.
+If someone sold it to you, or it came from somewhere else, it may be changed or out of date.
 
 ---
 
-## What is in this folder
+## Build it yourself (optional)
 
-You only need **`Build for Switch.bat`**. Everything else is used by it:
+You do not need this: the release above is the same program. To make it from your own copy
+instead, on a Windows 10/11 PC with Psychonauts in Steam: download this page (green **Code**
+button → **Download ZIP**), unzip it and double-click **`Build for Switch.bat`**. It installs
+what it needs (Ubuntu inside Windows, about 2 GB), builds in about 15 minutes, and can copy the
+result to your SD card. On Linux or WSL: `python3 tools/setup/build_for_switch.py` (`--help`).
+
+## What is in this folder
 
 | Folder | What it is |
 |---|---|
@@ -92,8 +92,7 @@ You only need **`Build for Switch.bat`**. Everything else is used by it:
 | `manifests/` | Fixed data the build uses |
 | `docs/`, `tests/`, `diagnostics/` | For developers: [how the port is made and checked](docs/DEVELOPERS.md) |
 
-The build creates `game/` (your copy of the game), `references/` and `build/`; they stay on your PC.
-
 **Credits:** this port builds on SH2-NX, xboxrecomp, nfsmw-recomp, psychonauts-decomp, devkitPro and
 more; see [THIRD_PARTY.md](THIRD_PARTY.md) for who made what. This project is not affiliated with
-or endorsed by the makers of Psychonauts. Its own code is under the [MIT license](LICENSE).
+or endorsed by Double Fine or the makers of Psychonauts. Its own code is under the
+[MIT license](LICENSE).

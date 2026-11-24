@@ -515,9 +515,60 @@ static void device_release(void) {
     current_depth = PSYCH_D9_DEVICE_DEPTH;
 }
 
+/* A 5x7 dot font for the start-up screen's notice: capitals, digits and a little punctuation;
+ * each row's bit 4 is the leftmost dot. */
+static const unsigned char *startup_glyph(char c) {
+    static const unsigned char letters[26][7] = {
+        {14, 17, 17, 31, 17, 17, 17}, {30, 17, 17, 30, 17, 17, 30}, {14, 17, 16, 16, 16, 17, 14},
+        {30, 17, 17, 17, 17, 17, 30}, {31, 16, 16, 30, 16, 16, 31}, {31, 16, 16, 30, 16, 16, 16},
+        {14, 17, 16, 23, 17, 17, 15}, {17, 17, 17, 31, 17, 17, 17}, {14, 4, 4, 4, 4, 4, 14},
+        {7, 2, 2, 2, 2, 18, 12},      {17, 18, 20, 24, 20, 18, 17}, {16, 16, 16, 16, 16, 16, 31},
+        {17, 27, 21, 21, 17, 17, 17}, {17, 25, 21, 19, 17, 17, 17}, {14, 17, 17, 17, 17, 17, 14},
+        {30, 17, 17, 30, 16, 16, 16}, {14, 17, 17, 17, 21, 18, 13}, {30, 17, 17, 30, 20, 18, 17},
+        {15, 16, 16, 14, 1, 1, 30},   {31, 4, 4, 4, 4, 4, 4},       {17, 17, 17, 17, 17, 17, 14},
+        {17, 17, 17, 17, 17, 10, 4},  {17, 17, 17, 21, 21, 21, 10}, {17, 17, 10, 4, 10, 17, 17},
+        {17, 17, 10, 4, 4, 4, 4},     {31, 1, 2, 4, 8, 16, 31},
+    };
+    static const unsigned char digits[10][7] = {
+        {14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14},   {14, 17, 1, 2, 4, 8, 31},
+        {31, 2, 4, 2, 1, 17, 14},     {2, 6, 10, 18, 31, 2, 2},  {31, 16, 30, 1, 1, 17, 14},
+        {6, 8, 16, 30, 17, 17, 14},   {31, 1, 2, 4, 8, 8, 8},    {14, 17, 17, 14, 17, 17, 14},
+        {14, 17, 17, 15, 1, 2, 12},
+    };
+    static const unsigned char dash[7] = {0, 0, 0, 31, 0, 0, 0}, dot[7] = {0, 0, 0, 0, 0, 12, 12},
+                               slash[7] = {0, 1, 2, 4, 8, 16, 0}, colon[7] = {0, 12, 12, 0, 12, 12, 0},
+                               comma[7] = {0, 0, 0, 0, 12, 4, 8}, blank[7] = {0};
+    if (c >= 'A' && c <= 'Z') return letters[c - 'A'];
+    if (c >= '0' && c <= '9') return digits[c - '0'];
+    return c == '-' ? dash : c == '.' ? dot : c == '/' ? slash : c == ':' ? colon : c == ',' ? comma : blank;
+}
+
+/* One line of the notice, centred at height y (from the bottom), dots `scale` pixels. */
+static void startup_text(const char *text, uint32_t width, int32_t y, int32_t scale) {
+    const int32_t columns = (int32_t)strlen(text) * 6 - 1;
+    const int32_t x = ((int32_t)width - columns * scale) / 2;
+    for (int32_t i = 0; text[i]; ++i) {
+        const unsigned char *rows = startup_glyph(text[i]);
+        for (int32_t row = 0; row < 7; ++row)
+            for (int32_t column = 0; column < 5; ++column) {
+                if (!(rows[row] & (16u >> column))) continue;
+                gl.glScissor(x + (i * 6 + column) * scale, y + (6 - row) * scale, scale, scale);
+                gl.glClear(GL_COLOR_BUFFER_BIT);
+            }
+    }
+}
+
+/* Who made this program and where it comes from, under LOADING: a copy passed around or sold
+ * elsewhere still says where the real one is (owner, 2026-11-24). */
+static const char *const startup_notice[] = {
+    "PSYCHONAUTS-NX: A FREE FAN PORT BY LIGUX01",
+    "GET IT ONLY FROM GITHUB.COM/LIGUX01/PSYCHONAUTS-NX",
+    "NOT MADE OR ENDORSED BY DOUBLE FINE",
+};
+
 /* Present outside the guest frame stream, before the sound banks and level
- * data are read. Draw the one-word status on the default framebuffer using
- * the fresh context, then restore initial state for the game. */
+ * data are read. Draw the one-word status and the notice on the default framebuffer
+ * using the fresh context, then restore initial state for the game. */
 static void startup_screen(void) {
     const char *enabled = getenv("PSYNX_STARTUP_SCREEN");
     if (!enabled || *enabled != '1') return;
@@ -550,6 +601,17 @@ static void startup_screen(void) {
             }
         }
     }
+    /* The notice: dots half of LOADING's (3 pixels at 720p), as wide as fits, lines 11 dots apart. */
+    size_t longest = 0;
+    for (unsigned i = 0; i < sizeof startup_notice / sizeof *startup_notice; ++i)
+        if (strlen(startup_notice[i]) > longest) longest = strlen(startup_notice[i]);
+    int32_t small = scale / 2 > 0 ? scale / 2 : 1;
+    while (small > 1 && (int32_t)(longest * 6) * small > (int32_t)width * 9 / 10) --small;
+    if ((int32_t)(longest * 6) * small <= (int32_t)width) {
+        gl.glClearColor(0.72f, 0.66f, 0.60f, 1.0f);
+        for (unsigned i = 0; i < sizeof startup_notice / sizeof *startup_notice; ++i)
+            startup_text(startup_notice[i], width, y - 4 * scale - (int32_t)(i + 1) * 11 * small, small);
+    }
     gl.glDisable(GL_SCISSOR_TEST);
     gl.glScissor(0, 0, (int32_t)width, (int32_t)height);
     gl.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -557,6 +619,18 @@ static void startup_screen(void) {
     if (error) {
         fprintf(stderr, "d3d9 host: startup screen GL error 0x%04X\n", error);
         return;
+    }
+    const char *dump = getenv("PSYNX_STARTUP_SCREEN_DUMP"); /* a PPM of the screen, for checking it */
+    if (dump && *dump) {
+        unsigned char *pixels = malloc((size_t)width * height * 3u + 4u);
+        FILE *file = pixels ? fopen(dump, "wb") : NULL;
+        if (file) {
+            gl.glReadPixels(0, 0, (int32_t)width, (int32_t)height, GL_RGB, GL_UNSIGNED_BYTE, pixels);
+            fprintf(file, "P6\n%u %u\n255\n", width, height);
+            for (uint32_t row = height; row-- > 0;) fwrite(pixels + (size_t)row * width * 3u, 1, (size_t)width * 3u, file);
+            fclose(file);
+        }
+        free(pixels);
     }
     psych_d9_window_swap();
     HOST_STAGE("loading screen presented");
