@@ -1,0 +1,125 @@
+{
+  "platform": "Windows x86 / SysWOW64 PowerShell",
+  "pointer_bytes": 4,
+  "game_code_executed": false,
+  "captures": {
+    "factory": {
+      "pointer_bytes": 4,
+      "module_base": "09E90000",
+      "rows": [
+        {
+          "case": "current_module",
+          "hresult": "00000000",
+          "output": "issued"
+        },
+        {
+          "case": "observed_400000",
+          "hresult": "80070057",
+          "output": "null"
+        },
+        {
+          "case": "null_output",
+          "hresult": "80004003",
+          "output": "not_supplied"
+        },
+        {
+          "case": "aggregation",
+          "hresult": "00000000",
+          "output": "null"
+        },
+        {
+          "case": "unsupported_iid",
+          "hresult": "80004002",
+          "output": "null"
+        },
+        {
+          "case": "unsupported_version",
+          "hresult": "80070481",
+          "output": "null"
+        }
+      ]
+    },
+    "keyboard": {
+      "pointer_bytes": 4,
+      "module_base": "00400000",
+      "factory": 0,
+      "enum_hr": 0,
+      "enumerated_attached_controllers": 0,
+      "addref": 2,
+      "query": 0,
+      "identity": true,
+      "query_release": 2,
+      "extra_release": 1,
+      "iunknown_query": 0,
+      "iunknown_identity": false,
+      "canonical_iunknown": true,
+      "query_back_identity": true,
+      "unsupported_query": "80004002",
+      "unsupported_query_null": true,
+      "aggregation_hr": 0,
+      "aggregation_null": true,
+      "after_aggregation_addref": 2,
+      "create_device": "00000000",
+      "dataformat": "00000000",
+      "cooperative": "00000000",
+      "format_words": [
+        24,
+        16,
+        2,
+        256,
+        256
+      ],
+      "object_array_in_mapped_image": false
+    },
+    "mouse": {
+      "pointer_bytes": 4,
+      "module_base": "0B070000",
+      "factory": 0,
+      "addref": 2,
+      "query": 0,
+      "identity": true,
+      "query_release": 2,
+      "extra_release": 1,
+      "create_device": "00000000",
+      "dataformat": "00000000",
+      "cooperative": "00000000",
+      "acquire": "80070005",
+      "buffer_size_property": "00000000",
+      "format_words": [
+        24,
+        16,
+        2,
+        16,
+        7
+      ],
+      "object_array_in_mapped_image": false
+    },
+    "xinput": {
+      "pointer_bytes": 4,
+      "ordinal": 2,
+      "user": 0,
+      "result": 1167,
+      "state_hex": "A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5"
+    }
+  },
+  "raw_evidence": {
+    "windows-dinput-factory-verified.json": "26515a783a79bc90370d570a97253a34b80cab046ec20f97ffd4c4cdbfedbd75",
+    "windows-dinput-keyboard-verified.json": "297faf6d59e62dae8961d11f89c680a175ce2bd11d6e248d76957040f248e7cb",
+    "windows-dinput-mouse-verified.json": "4962f229522b5135eddae58f06327ce78935a7484ffb3d8812d40173708a1d6d",
+    "windows-xinput-state.json": "2e29c9e2a94aa34928841e99671d74737eae971dff9bffa1b0eec94c04dffb34"
+  },
+  "scripts": {
+    "tools/windows/capture_dinput_factory.ps1": "a36076ec727f60cf23bf62cffba9e54b6a28cc6b76893a6c1468eebbe872da34",
+    "tools/windows/capture_dinput_keyboard.ps1": "34d3f370043e301eb4024260d51c92744aee332c715aefacbc0075ab416bb95c",
+    "tools/windows/capture_dinput_mouse.ps1": "6f802eeeb05aa7827f811da577f0e80ed598be6691255c29435d65bded2a0967",
+    "tools/windows/capture_xinput_state.ps1": "fd5654fb0e3e1c8f9dbd842e7baf12d17d7396540bff0821233db83f26c310f9"
+  },
+  "notes": [
+    "Factory negatives use a valid loaded module handle; keyboard capture maps the owned PE at exactly 0x00400000.",
+    "LoadLibraryEx DONT_RESOLVE_DLL_REFERENCES maps the image without executing game code. Native temporary format copies rebase guest absolute pointers.",
+    "IUnknown canonical pointer differs from IDirectInput8A, remains stable, and queries back to the original interface.",
+    "Aggregation with a valid live outer returns S_OK/null and leaves its reference count unchanged.",
+    "Mouse Acquire capture uses an unfocused window and returns 0x80070005.",
+    "Managed CoInitialize capture was already MTA; the fresh native-thread probe was blocked by Windows security. No fresh-apartment result is inferred."
+  ]
+}

@@ -1,0 +1,2 @@
+# Read-only PE inspection; same parser pin as the NFS reference.
+pefile==2024.8.26

@@ -1,0 +1,35 @@
+{
+  "scope": "Authored native Windows/x86 reached 1x1 A8R8G8B8 MANAGED texture, no original rendering",
+  "capture": {
+    "argb_create_hr": "00000000",
+    "argb_nonnull": "00000001",
+    "argb_level_count": "00000001",
+    "argb_desc_hr": "00000000",
+    "argb_format": "00000015",
+    "argb_type": "00000001",
+    "argb_usage": "00000000",
+    "argb_pool": "00000001",
+    "argb_ms": "00000000",
+    "argb_quality": "00000000",
+    "argb_width": "00000001",
+    "argb_height": "00000001",
+    "argb_lock_hr": "00000000",
+    "argb_pitch": "00000004",
+    "argb_unlock_hr": "00000000",
+    "argb_read_lock_hr": "00000000",
+    "argb_read_value": "80402010",
+    "argb_read_unlock_hr": "00000000",
+    "argb_release": "00000000"
+  },
+  "identity": {
+    "managed_texture_extension_sha256": "df798cff3632c8bae450bb8378a41a218b9a5b82928ef71ec36d138825ae52f7",
+    "source_sha256": "c9155db534d990ae81b5e723d91790380cc59ba56b65405304f48ebe63dde083",
+    "gamma_extension_sha256": null,
+    "texture_extension_sha256": "08d6d2a0bcb78c4bd3f4f3be63f53948557d80f9feb2bc06d7ebc4d7b194ce82",
+    "query_extension_sha256": null,
+    "device_extension_sha256": "d07622af0d72fdb8423f11870243c616d56a544e26e20b7fe5bd4d3ff60467be",
+    "extension_sha256": null,
+    "binary_sha256": "a6753bf2bb006868c805b3fe2f73cb9cf8bebd712c99845436de8198af629e60",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  }
+}

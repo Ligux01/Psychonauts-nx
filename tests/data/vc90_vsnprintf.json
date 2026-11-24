@@ -1,0 +1,710 @@
+{
+  "runtime_version": "9.00.30729.9635",
+  "dll": "C:\\Windows\\WinSxS\\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\\msvcr90.dll",
+  "sha256": "1e984b8d06618ed54733d00a2a3f44fde4c6cb11d9a2e4635c7c0312cde7b91a",
+  "pointer_bits": 32,
+  "results": [
+    {
+      "id": 0,
+      "count": 0,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 1,
+      "count": 1,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a543a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 2,
+      "count": 4,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5433a5c50a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 3,
+      "count": 27,
+      "errno_after": 34,
+      "result": 27,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5433a5c50737963686f6e617574735c6d696772617465642e747874a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 4,
+      "count": 28,
+      "errno_after": 1234,
+      "result": 27,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5433a5c50737963686f6e617574735c6d696772617465642e74787400a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 5,
+      "count": 29,
+      "errno_after": 1234,
+      "result": 27,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5433a5c50737963686f6e617574735c6d696772617465642e74787400a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 6,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 27,
+      "format": "%s%s%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "string",
+          "value": "C:\\Psychonauts"
+        },
+        {
+          "kind": "string",
+          "value": "\\"
+        },
+        {
+          "kind": "string",
+          "value": "migrated.txt"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5433a5c50737963686f6e617574735c6d696772617465642e74787400a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 7,
+      "count": 0,
+      "errno_after": 34,
+      "result": -1,
+      "format": "abc",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 8,
+      "count": 1,
+      "errno_after": 34,
+      "result": -1,
+      "format": "abc",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a561a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 9,
+      "count": 2,
+      "errno_after": 34,
+      "result": -1,
+      "format": "abc",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a56162a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 10,
+      "count": 3,
+      "errno_after": 34,
+      "result": 3,
+      "format": "abc",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a5616263a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 11,
+      "count": 4,
+      "errno_after": 1234,
+      "result": 3,
+      "format": "abc",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a561626300a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 12,
+      "count": 0,
+      "errno_after": 34,
+      "result": 0,
+      "format": "",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 13,
+      "count": 1,
+      "errno_after": 1234,
+      "result": 0,
+      "format": "",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a500a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 14,
+      "count": 3,
+      "errno_after": 1234,
+      "result": 0,
+      "format": "",
+      "errno_before": 1234,
+      "args": [],
+      "memory": "a5a5a5a5a5a5a5a500a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 15,
+      "count": 0,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 16,
+      "count": 1,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a528a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 17,
+      "count": 6,
+      "errno_after": 34,
+      "result": 6,
+      "format": "%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5286e756c6c29a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 18,
+      "count": 7,
+      "errno_after": 1234,
+      "result": 6,
+      "format": "%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5286e756c6c2900a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 19,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 6,
+      "format": "%s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5286e756c6c2900a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 20,
+      "count": 3,
+      "errno_after": 34,
+      "result": -1,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 8
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5202020a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 21,
+      "count": 8,
+      "errno_after": 34,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 8
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52020202020616263a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 22,
+      "count": 9,
+      "errno_after": 1234,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 8
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5202020202061626300a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 23,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 8
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5202020202061626300a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 24,
+      "count": 8,
+      "errno_after": 34,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967288
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a56162632020202020a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 25,
+      "count": 9,
+      "errno_after": 1234,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967288
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5616263202020202000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 26,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 8,
+      "format": "%*.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967288
+        },
+        {
+          "kind": "integer",
+          "value": 3
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5616263202020202000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 27,
+      "count": 6,
+      "errno_after": 34,
+      "result": 6,
+      "format": "%.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967295
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5616263646566a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 28,
+      "count": 7,
+      "errno_after": 1234,
+      "result": 6,
+      "format": "%.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967295
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a561626364656600a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 29,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 6,
+      "format": "%.*s",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967295
+        },
+        {
+          "kind": "string",
+          "value": "abcdef"
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a561626364656600a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 30,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 11,
+      "format": "%05d|%+d|% d",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967289
+        },
+        {
+          "kind": "integer",
+          "value": 7
+        },
+        {
+          "kind": "integer",
+          "value": 7
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52d303030377c2b377c203700a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 31,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 26,
+      "format": "%u/%x/%08X",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294967295
+        },
+        {
+          "kind": "integer",
+          "value": 11259375
+        },
+        {
+          "kind": "integer",
+          "value": 11259375
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5343239343936373239352f6162636465662f303041424344454600a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 32,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 8,
+      "format": "%#.0x/%#.0o/%#x",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        },
+        {
+          "kind": "integer",
+          "value": 0
+        },
+        {
+          "kind": "integer",
+          "value": 2748
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52f302f307861626300a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 33,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 17,
+      "format": "%p/%p",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        },
+        {
+          "kind": "integer",
+          "value": 11259375
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a530303030303030302f303041424344454600a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 34,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 25,
+      "format": "%12p/%012p",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 291
+        },
+        {
+          "kind": "integer",
+          "value": 291
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52020202030303030303132332f20202020303030303031323300a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 35,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 6,
+      "format": "%.0d/%5.3d",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 0
+        },
+        {
+          "kind": "integer",
+          "value": 4294967289
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52f202d30303700a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 36,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 3,
+      "format": "%c/%%",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 65
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a5412f2500a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    },
+    {
+      "id": 37,
+      "count": 64,
+      "errno_after": 1234,
+      "result": 26,
+      "format": "%hd/%hu/%ld/%lu",
+      "errno_before": 1234,
+      "args": [
+        {
+          "kind": "integer",
+          "value": 4294934528
+        },
+        {
+          "kind": "integer",
+          "value": 4294934528
+        },
+        {
+          "kind": "integer",
+          "value": 4294967295
+        },
+        {
+          "kind": "integer",
+          "value": 4294967295
+        }
+      ],
+      "memory": "a5a5a5a5a5a5a5a52d33323736382f33323736382f2d312f3432393439363732393500a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+    }
+  ]
+}

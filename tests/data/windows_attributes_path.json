@@ -1,0 +1,20 @@
+{
+  "pointer_bytes": 4,
+  "rows": [
+    {
+      "path": "missing.ini",
+      "result": 4294967295,
+      "error": 2
+    },
+    {
+      "path": "WorkResource\\..\\missing.ini",
+      "result": 4294967295,
+      "error": 2
+    },
+    {
+      "path": ".\\missing.ini",
+      "result": 4294967295,
+      "error": 2
+    }
+  ]
+}

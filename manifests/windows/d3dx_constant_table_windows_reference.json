@@ -1,0 +1,44 @@
+{
+  "function": "D3DXGetShaderConstantTable",
+  "dll": "d3dx9_40.dll",
+  "cases": {
+    "with_table": {
+      "hr": "00000000",
+      "table_null": false,
+      "desc_hr": "00000000",
+      "version": "fffe0200",
+      "constants": "00000002",
+      "creator": "authored",
+      "handles": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    "no_table": {
+      "hr": "88760b59",
+      "table_null": true
+    },
+    "bad_count": {
+      "hr": "8007000e",
+      "table_null": true
+    },
+    "empty_table": {
+      "hr": "00000000",
+      "table_null": false,
+      "desc_hr": "00000000",
+      "version": "fffe0200",
+      "constants": "00000000",
+      "creator": "authored",
+      "handles": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  },
+  "source_sha256": "6ada9f2ea7ccdf791d9e7f01827b760fcc784b9a8cbac9863f9ff6d7e3f2cab4",
+  "probe_sha256": "b471e764e5d31bc53e4e1fb0e654d46fa92763c90a5c12b7a4e42264466da4cc"
+}

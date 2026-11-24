@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "seh_epilog": {
+      "address": "0x6edb91",
+      "size": 20,
+      "sha256": "39142b8d79823b8b3c0dd534ee99caf6c8cce4347b7608cfc004a14c873f7411",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "seh-epilog",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original special frame/return protocol; differential contract in tools/seh_contract.py. Not ordinary cdecl."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie and scope/handler metadata, guest FS chain"
+        ],
+        "writes": [
+          "Reviewed stack frame and guest FS:[0]; no image writes"
+        ],
+        "application_writes": true,
+        "evidence": "Complete original-image/stack/TIB snapshots and independent expected record fields."
+      },
+      "limitations": [
+        "Registration/restore only; no exceptions, unwinding or handler execution.",
+        "Arithmetic EFLAGS and ordinary native EBP bridge remain incomplete."
+      ]
+    }
+  },
+  "groups": {
+    "seh-epilog": {
+      "root": "seh_epilog",
+      "functions": [
+        "seh_epilog"
+      ],
+      "validation_contract": "seh-epilog-v1",
+      "limitations": [
+        "Separate bounded original-code probe; not full CRT or Switch validation."
+      ]
+    }
+  }
+}

@@ -1,0 +1,452 @@
+{
+  "scope": "Native D3DX disassembly counts for authored programs; baseline two MOV instructions for arithmetic rows, one MOV for control constructs.",
+  "source": "build/phase44/windows/slot-probe.c",
+  "source_sha256": "14be579781e3aef5dc4124efdce3c335c7bfb59d66fbb2a795d42fc6c4a9cb71",
+  "rows": [
+    {
+      "stage": "vs",
+      "op": "nop",
+      "hr": "00000000",
+      "slots": 2
+    },
+    {
+      "stage": "vs",
+      "op": "mov",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "add",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "sub",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "mad",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "mul",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "rcp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "rsq",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "dp3",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "dp4",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "min",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "max",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "slt",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "sge",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "exp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "log",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "lit",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "dst",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "lrp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "frc",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "m4x4",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "vs",
+      "op": "m4x3",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "m3x4",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "vs",
+      "op": "m3x3",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "m3x2",
+      "hr": "00000000",
+      "slots": 4
+    },
+    {
+      "stage": "vs",
+      "op": "pow",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "crs",
+      "hr": "00000000",
+      "slots": 4
+    },
+    {
+      "stage": "vs",
+      "op": "sgn",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "abs",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "nrm",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "sincos",
+      "hr": "00000000",
+      "slots": 10
+    },
+    {
+      "stage": "vs",
+      "op": "mova",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "vs",
+      "op": "cmp",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "vs",
+      "op": "dp2add",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "nop",
+      "hr": "00000000",
+      "slots": 2
+    },
+    {
+      "stage": "ps",
+      "op": "mov",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "add",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "sub",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "mad",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "mul",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "rcp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "rsq",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "dp3",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "dp4",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "min",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "max",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "slt",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "sge",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "exp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "log",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "lit",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "dst",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "lrp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "frc",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "m4x4",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "ps",
+      "op": "m4x3",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "ps",
+      "op": "m3x4",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "ps",
+      "op": "m3x3",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "ps",
+      "op": "m3x2",
+      "hr": "00000000",
+      "slots": 4
+    },
+    {
+      "stage": "ps",
+      "op": "pow",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "ps",
+      "op": "crs",
+      "hr": "00000000",
+      "slots": 4
+    },
+    {
+      "stage": "ps",
+      "op": "sgn",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "abs",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "nrm",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "ps",
+      "op": "sincos",
+      "hr": "00000000",
+      "slots": 10
+    },
+    {
+      "stage": "ps",
+      "op": "mova",
+      "hr": "88760B59",
+      "slots": null
+    },
+    {
+      "stage": "ps",
+      "op": "cmp",
+      "hr": "00000000",
+      "slots": 3
+    },
+    {
+      "stage": "ps",
+      "op": "dp2add",
+      "hr": "00000000",
+      "slots": 4
+    },
+    {
+      "stage": "vs",
+      "op": "if",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "if",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "vs",
+      "op": "rep",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "vs",
+      "op": "loop",
+      "hr": "00000000",
+      "slots": 6
+    },
+    {
+      "stage": "vs",
+      "op": "call",
+      "hr": "00000000",
+      "slots": 5
+    },
+    {
+      "stage": "vs",
+      "op": "callnz",
+      "hr": "00000000",
+      "slots": 6
+    }
+  ],
+  "texture_oracle": "build/phase44/windows/slot-extra.json"
+}

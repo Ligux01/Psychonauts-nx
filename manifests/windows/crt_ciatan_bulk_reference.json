@@ -1,0 +1,121 @@
+{
+ "function": "_CIatan",
+ "dll": "msvcr90.dll 9.0.30729.9635",
+ "control_word": "0x27f",
+ "domain": "any",
+ "seed": "0xe0a30703",
+ "count": 500000,
+ "generator": "unsigned k=next()&15,v=next();if(k==0)return v&0x80000000u;if(k==1)return v&0x807fffffu;return (v&0x807fffffu)|((100+next()%57)<<23);",
+ "probe_sha256": "b7da3f7d12c4be0aa73b6d756d0210c00c8bd6caa9c1f963c8509b70baae0119",
+ "results_sha256": "91743995700ea090879e4a5c99240e7e5950812b96bcead2f0764cf4e20752c1",
+ "host_libm": "glibc (this machine)",
+ "equal_after_rounding_to_double": 498969,
+ "double_ulp_differences": {
+  "1": 1031
+ },
+ "equal_after_rounding_to_float": 500000,
+ "float_digest": "128a1ffcf098d061",
+ "float_digest_note": "FNV-1a 64 over (x, the 80-bit result rounded directly to float) words, little-endian, in generator order",
+ "first_differences": [
+  {
+   "x": "3d95a6b7",
+   "dll_extended": "3ffb9562beea5571d000",
+   "host_double": "3fb2ac57dd4aae3b"
+  },
+  {
+   "x": "c133132a",
+   "dll_extended": "bfffbda7d9554d4e6000",
+   "host_double": "bff7b4fb2aa9a9cb"
+  },
+  {
+   "x": "4244679f",
+   "dll_extended": "3fffc67496fbe0ec9000",
+   "host_double": "3ff8ce92df7c1d93"
+  },
+  {
+   "x": "c1528d71",
+   "dll_extended": "bfffbf5a927fde5d2000",
+   "host_double": "bff7eb524ffbcba3"
+  },
+  {
+   "x": "c2239fcc",
+   "dll_extended": "bfffc5eef55f56ff7000",
+   "host_double": "bff8bddeabeadfed"
+  },
+  {
+   "x": "3e9c1c90",
+   "dll_extended": "3ffd9786e647924e4000",
+   "host_double": "3fd2f0dcc8f249c9"
+  },
+  {
+   "x": "beba1cec",
+   "dll_extended": "bffdb2828c05766cf000",
+   "host_double": "bfd6505180aecd9f"
+  },
+  {
+   "x": "bece8919",
+   "dll_extended": "bffdc4504c7fad529000",
+   "host_double": "bfd88a098ff5aa51"
+  },
+  {
+   "x": "c14e069f",
+   "dll_extended": "bfffbf242f030b898000",
+   "host_double": "bff7e485e0617131"
+  },
+  {
+   "x": "c2fcff9d",
+   "dll_extended": "bfffc80cd2830fadd000",
+   "host_double": "bff9019a5061f5b9"
+  },
+  {
+   "x": "c2ee7a07",
+   "dll_extended": "bfffc7fd0cadf29d2000",
+   "host_double": "bff8ffa195be53a5"
+  },
+  {
+   "x": "3e8eabd8",
+   "dll_extended": "3ffd8b243ddf0d654000",
+   "host_double": "3fd16487bbe1aca9"
+  },
+  {
+   "x": "bbe0ec08",
+   "dll_extended": "bff7e0eb20812eff5000",
+   "host_double": "bf7c1d641025dfe9"
+  },
+  {
+   "x": "4105492b",
+   "dll_extended": "3fffb9c50662f51a8000",
+   "host_double": "3ff738a0cc5ea351"
+  },
+  {
+   "x": "c18160ee",
+   "dll_extended": "bfffc12840e63902b000",
+   "host_double": "bff825081cc72057"
+  },
+  {
+   "x": "c170b407",
+   "dll_extended": "bfffc090e70e1c321000",
+   "host_double": "bff8121ce1c38641"
+  },
+  {
+   "x": "c1501af4",
+   "dll_extended": "bfffbf3d75dfe69ef000",
+   "host_double": "bff7e7aebbfcd3dd"
+  },
+  {
+   "x": "bc89b888",
+   "dll_extended": "bff989b535d55ed7c800",
+   "host_double": "bf9136a6baabdaf8"
+  },
+  {
+   "x": "4171bb8d",
+   "dll_extended": "3fffc09a2327176a0000",
+   "host_double": "3ff8134464e2ed41"
+  },
+  {
+   "x": "41f61683",
+   "dll_extended": "3fffc4e6fbdc0b10a000",
+   "host_double": "3ff89cdf7b816215"
+  }
+ ]
+}

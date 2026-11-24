@@ -1,0 +1,597 @@
+[
+  {
+    "slot": 0,
+    "name": "QueryInterface",
+    "arity": 3
+  },
+  {
+    "slot": 1,
+    "name": "AddRef",
+    "arity": 1
+  },
+  {
+    "slot": 2,
+    "name": "Release",
+    "arity": 1
+  },
+  {
+    "slot": 3,
+    "name": "TestCooperativeLevel",
+    "arity": 1
+  },
+  {
+    "slot": 4,
+    "name": "GetAvailableTextureMem",
+    "arity": 1
+  },
+  {
+    "slot": 5,
+    "name": "EvictManagedResources",
+    "arity": 1
+  },
+  {
+    "slot": 6,
+    "name": "GetDirect3D",
+    "arity": 2
+  },
+  {
+    "slot": 7,
+    "name": "GetDeviceCaps",
+    "arity": 2
+  },
+  {
+    "slot": 8,
+    "name": "GetDisplayMode",
+    "arity": 3
+  },
+  {
+    "slot": 9,
+    "name": "GetCreationParameters",
+    "arity": 2
+  },
+  {
+    "slot": 10,
+    "name": "SetCursorProperties",
+    "arity": 4
+  },
+  {
+    "slot": 11,
+    "name": "SetCursorPosition",
+    "arity": 4
+  },
+  {
+    "slot": 12,
+    "name": "ShowCursor",
+    "arity": 2
+  },
+  {
+    "slot": 13,
+    "name": "CreateAdditionalSwapChain",
+    "arity": 3
+  },
+  {
+    "slot": 14,
+    "name": "GetSwapChain",
+    "arity": 3
+  },
+  {
+    "slot": 15,
+    "name": "GetNumberOfSwapChains",
+    "arity": 1
+  },
+  {
+    "slot": 16,
+    "name": "Reset",
+    "arity": 2
+  },
+  {
+    "slot": 17,
+    "name": "Present",
+    "arity": 5
+  },
+  {
+    "slot": 18,
+    "name": "GetBackBuffer",
+    "arity": 5
+  },
+  {
+    "slot": 19,
+    "name": "GetRasterStatus",
+    "arity": 3
+  },
+  {
+    "slot": 20,
+    "name": "SetDialogBoxMode",
+    "arity": 2
+  },
+  {
+    "slot": 21,
+    "name": "SetGammaRamp",
+    "arity": 4
+  },
+  {
+    "slot": 22,
+    "name": "GetGammaRamp",
+    "arity": 3
+  },
+  {
+    "slot": 23,
+    "name": "CreateTexture",
+    "arity": 9
+  },
+  {
+    "slot": 24,
+    "name": "CreateVolumeTexture",
+    "arity": 10
+  },
+  {
+    "slot": 25,
+    "name": "CreateCubeTexture",
+    "arity": 8
+  },
+  {
+    "slot": 26,
+    "name": "CreateVertexBuffer",
+    "arity": 7
+  },
+  {
+    "slot": 27,
+    "name": "CreateIndexBuffer",
+    "arity": 7
+  },
+  {
+    "slot": 28,
+    "name": "CreateRenderTarget",
+    "arity": 9
+  },
+  {
+    "slot": 29,
+    "name": "CreateDepthStencilSurface",
+    "arity": 9
+  },
+  {
+    "slot": 30,
+    "name": "UpdateSurface",
+    "arity": 5
+  },
+  {
+    "slot": 31,
+    "name": "UpdateTexture",
+    "arity": 3
+  },
+  {
+    "slot": 32,
+    "name": "GetRenderTargetData",
+    "arity": 3
+  },
+  {
+    "slot": 33,
+    "name": "GetFrontBufferData",
+    "arity": 3
+  },
+  {
+    "slot": 34,
+    "name": "StretchRect",
+    "arity": 6
+  },
+  {
+    "slot": 35,
+    "name": "ColorFill",
+    "arity": 4
+  },
+  {
+    "slot": 36,
+    "name": "CreateOffscreenPlainSurface",
+    "arity": 7
+  },
+  {
+    "slot": 37,
+    "name": "SetRenderTarget",
+    "arity": 3
+  },
+  {
+    "slot": 38,
+    "name": "GetRenderTarget",
+    "arity": 3
+  },
+  {
+    "slot": 39,
+    "name": "SetDepthStencilSurface",
+    "arity": 2
+  },
+  {
+    "slot": 40,
+    "name": "GetDepthStencilSurface",
+    "arity": 2
+  },
+  {
+    "slot": 41,
+    "name": "BeginScene",
+    "arity": 1
+  },
+  {
+    "slot": 42,
+    "name": "EndScene",
+    "arity": 1
+  },
+  {
+    "slot": 43,
+    "name": "Clear",
+    "arity": 7
+  },
+  {
+    "slot": 44,
+    "name": "SetTransform",
+    "arity": 3
+  },
+  {
+    "slot": 45,
+    "name": "GetTransform",
+    "arity": 3
+  },
+  {
+    "slot": 46,
+    "name": "MultiplyTransform",
+    "arity": 3
+  },
+  {
+    "slot": 47,
+    "name": "SetViewport",
+    "arity": 2
+  },
+  {
+    "slot": 48,
+    "name": "GetViewport",
+    "arity": 2
+  },
+  {
+    "slot": 49,
+    "name": "SetMaterial",
+    "arity": 2
+  },
+  {
+    "slot": 50,
+    "name": "GetMaterial",
+    "arity": 2
+  },
+  {
+    "slot": 51,
+    "name": "SetLight",
+    "arity": 3
+  },
+  {
+    "slot": 52,
+    "name": "GetLight",
+    "arity": 3
+  },
+  {
+    "slot": 53,
+    "name": "LightEnable",
+    "arity": 3
+  },
+  {
+    "slot": 54,
+    "name": "GetLightEnable",
+    "arity": 3
+  },
+  {
+    "slot": 55,
+    "name": "SetClipPlane",
+    "arity": 3
+  },
+  {
+    "slot": 56,
+    "name": "GetClipPlane",
+    "arity": 3
+  },
+  {
+    "slot": 57,
+    "name": "SetRenderState",
+    "arity": 3
+  },
+  {
+    "slot": 58,
+    "name": "GetRenderState",
+    "arity": 3
+  },
+  {
+    "slot": 59,
+    "name": "CreateStateBlock",
+    "arity": 3
+  },
+  {
+    "slot": 60,
+    "name": "BeginStateBlock",
+    "arity": 1
+  },
+  {
+    "slot": 61,
+    "name": "EndStateBlock",
+    "arity": 2
+  },
+  {
+    "slot": 62,
+    "name": "SetClipStatus",
+    "arity": 2
+  },
+  {
+    "slot": 63,
+    "name": "GetClipStatus",
+    "arity": 2
+  },
+  {
+    "slot": 64,
+    "name": "GetTexture",
+    "arity": 3
+  },
+  {
+    "slot": 65,
+    "name": "SetTexture",
+    "arity": 3
+  },
+  {
+    "slot": 66,
+    "name": "GetTextureStageState",
+    "arity": 4
+  },
+  {
+    "slot": 67,
+    "name": "SetTextureStageState",
+    "arity": 4
+  },
+  {
+    "slot": 68,
+    "name": "GetSamplerState",
+    "arity": 4
+  },
+  {
+    "slot": 69,
+    "name": "SetSamplerState",
+    "arity": 4
+  },
+  {
+    "slot": 70,
+    "name": "ValidateDevice",
+    "arity": 2
+  },
+  {
+    "slot": 71,
+    "name": "SetPaletteEntries",
+    "arity": 3
+  },
+  {
+    "slot": 72,
+    "name": "GetPaletteEntries",
+    "arity": 3
+  },
+  {
+    "slot": 73,
+    "name": "SetCurrentTexturePalette",
+    "arity": 2
+  },
+  {
+    "slot": 74,
+    "name": "GetCurrentTexturePalette",
+    "arity": 2
+  },
+  {
+    "slot": 75,
+    "name": "SetScissorRect",
+    "arity": 2
+  },
+  {
+    "slot": 76,
+    "name": "GetScissorRect",
+    "arity": 2
+  },
+  {
+    "slot": 77,
+    "name": "SetSoftwareVertexProcessing",
+    "arity": 2
+  },
+  {
+    "slot": 78,
+    "name": "GetSoftwareVertexProcessing",
+    "arity": 1
+  },
+  {
+    "slot": 79,
+    "name": "SetNPatchMode",
+    "arity": 2
+  },
+  {
+    "slot": 80,
+    "name": "GetNPatchMode",
+    "arity": 1
+  },
+  {
+    "slot": 81,
+    "name": "DrawPrimitive",
+    "arity": 4
+  },
+  {
+    "slot": 82,
+    "name": "DrawIndexedPrimitive",
+    "arity": 7
+  },
+  {
+    "slot": 83,
+    "name": "DrawPrimitiveUP",
+    "arity": 5
+  },
+  {
+    "slot": 84,
+    "name": "DrawIndexedPrimitiveUP",
+    "arity": 9
+  },
+  {
+    "slot": 85,
+    "name": "ProcessVertices",
+    "arity": 7
+  },
+  {
+    "slot": 86,
+    "name": "CreateVertexDeclaration",
+    "arity": 3
+  },
+  {
+    "slot": 87,
+    "name": "SetVertexDeclaration",
+    "arity": 2
+  },
+  {
+    "slot": 88,
+    "name": "GetVertexDeclaration",
+    "arity": 2
+  },
+  {
+    "slot": 89,
+    "name": "SetFVF",
+    "arity": 2
+  },
+  {
+    "slot": 90,
+    "name": "GetFVF",
+    "arity": 2
+  },
+  {
+    "slot": 91,
+    "name": "CreateVertexShader",
+    "arity": 3
+  },
+  {
+    "slot": 92,
+    "name": "SetVertexShader",
+    "arity": 2
+  },
+  {
+    "slot": 93,
+    "name": "GetVertexShader",
+    "arity": 2
+  },
+  {
+    "slot": 94,
+    "name": "SetVertexShaderConstantF",
+    "arity": 4
+  },
+  {
+    "slot": 95,
+    "name": "GetVertexShaderConstantF",
+    "arity": 4
+  },
+  {
+    "slot": 96,
+    "name": "SetVertexShaderConstantI",
+    "arity": 4
+  },
+  {
+    "slot": 97,
+    "name": "GetVertexShaderConstantI",
+    "arity": 4
+  },
+  {
+    "slot": 98,
+    "name": "SetVertexShaderConstantB",
+    "arity": 4
+  },
+  {
+    "slot": 99,
+    "name": "GetVertexShaderConstantB",
+    "arity": 4
+  },
+  {
+    "slot": 100,
+    "name": "SetStreamSource",
+    "arity": 5
+  },
+  {
+    "slot": 101,
+    "name": "GetStreamSource",
+    "arity": 5
+  },
+  {
+    "slot": 102,
+    "name": "SetStreamSourceFreq",
+    "arity": 3
+  },
+  {
+    "slot": 103,
+    "name": "GetStreamSourceFreq",
+    "arity": 3
+  },
+  {
+    "slot": 104,
+    "name": "SetIndices",
+    "arity": 2
+  },
+  {
+    "slot": 105,
+    "name": "GetIndices",
+    "arity": 2
+  },
+  {
+    "slot": 106,
+    "name": "CreatePixelShader",
+    "arity": 3
+  },
+  {
+    "slot": 107,
+    "name": "SetPixelShader",
+    "arity": 2
+  },
+  {
+    "slot": 108,
+    "name": "GetPixelShader",
+    "arity": 2
+  },
+  {
+    "slot": 109,
+    "name": "SetPixelShaderConstantF",
+    "arity": 4
+  },
+  {
+    "slot": 110,
+    "name": "GetPixelShaderConstantF",
+    "arity": 4
+  },
+  {
+    "slot": 111,
+    "name": "SetPixelShaderConstantI",
+    "arity": 4
+  },
+  {
+    "slot": 112,
+    "name": "GetPixelShaderConstantI",
+    "arity": 4
+  },
+  {
+    "slot": 113,
+    "name": "SetPixelShaderConstantB",
+    "arity": 4
+  },
+  {
+    "slot": 114,
+    "name": "GetPixelShaderConstantB",
+    "arity": 4
+  },
+  {
+    "slot": 115,
+    "name": "DrawRectPatch",
+    "arity": 4
+  },
+  {
+    "slot": 116,
+    "name": "DrawTriPatch",
+    "arity": 4
+  },
+  {
+    "slot": 117,
+    "name": "DeletePatch",
+    "arity": 2
+  },
+  {
+    "slot": 118,
+    "name": "CreateQuery",
+    "arity": 3
+  }
+]

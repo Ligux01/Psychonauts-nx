@@ -1,0 +1,22 @@
+{
+  "function": "_CIatan2",
+  "dll": "msvcr90.dll",
+  "version": "9.0.30729.9635",
+  "probe_sha256": "ec9d02cd636e60e6dde152aae513d2d6144741d8ca52c4dfc5e2894e8046282c",
+  "rows": [
+    {
+      "y": "00000000",
+      "x": "3f800000",
+      "extended_lo": "00000000",
+      "extended_hi": "00000000",
+      "extended_se": "00000000"
+    },
+    {
+      "y": "80000000",
+      "x": "3f800000",
+      "extended_lo": "00000000",
+      "extended_hi": "00000000",
+      "extended_se": "00008000"
+    }
+  ]
+}

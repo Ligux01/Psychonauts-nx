@@ -1,0 +1,55 @@
+{
+  "input_u32": [
+    "3f800000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "3f800000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "3f800000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "43480000",
+    "3f800000"
+  ],
+  "matrix_u32": [
+    "3f7fffff",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "3f7fffff",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "3f7fffff",
+    "00000000",
+    "00000000",
+    "00000000",
+    "c347ffff",
+    "3f7fffff"
+  ],
+  "determinant_u32": "3f800000",
+  "x87_before_after": [
+    "0000027f",
+    "0000027f"
+  ],
+  "mxcsr_before_after": [
+    "00001f80",
+    "00001fa0"
+  ],
+  "callee_cleaned_twelve_argument_bytes": true,
+  "returns_destination": true,
+  "canaries_intact": true,
+  "input_unchanged": true,
+  "rcpss_one_seed": "3f7ff000",
+  "probe_sha256": "99d47a0e6c0c2f9ea208ea1255a1977f3ebf56fafdf3ce977849d2218aa9b023",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "scope": "D3DX9_40 x86 observed +200 Z translation only; no general inverse or guest MXCSR fidelity claim"
+}

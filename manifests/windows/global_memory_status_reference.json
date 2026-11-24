@@ -1,0 +1,75 @@
+{
+ "large_address_aware": false,
+ "runs": [
+  {
+   "status": {
+    "dwLength": "0x00000020",
+    "dwMemoryLoad": "0x00000029",
+    "dwTotalPhys": "0x7FFFFFFF",
+    "dwAvailPhys": "0x7FFFFFFF",
+    "dwTotalPageFile": "0xFFFFFFFF",
+    "dwAvailPageFile": "0xFFFFFFFF",
+    "dwTotalVirtual": "0x7FFE0000",
+    "dwAvailVirtual": "0x7E621000"
+   },
+   "last_error": "0x5A5A5A5A",
+   "ex_result": 1,
+   "ex": {
+    "ullTotalPhys": "0x7E8AAB000",
+    "ullAvailPhys": "0x496FC7000",
+    "ullTotalPageFile": "0x9E8AAB000",
+    "ullAvailPageFile": "0x657B72000",
+    "ullTotalVirtual": "0x7FFE0000",
+    "ullAvailVirtual": "0x7E621000",
+    "dwMemoryLoad": 41
+   }
+  },
+  {
+   "status": {
+    "dwLength": "0x00000020",
+    "dwMemoryLoad": "0x00000029",
+    "dwTotalPhys": "0x7FFFFFFF",
+    "dwAvailPhys": "0x7FFFFFFF",
+    "dwTotalPageFile": "0xFFFFFFFF",
+    "dwAvailPageFile": "0xFFFFFFFF",
+    "dwTotalVirtual": "0x7FFE0000",
+    "dwAvailVirtual": "0x7E621000"
+   },
+   "last_error": "0x5A5A5A5A",
+   "ex_result": 1,
+   "ex": {
+    "ullTotalPhys": "0x7E8AAB000",
+    "ullAvailPhys": "0x496F49000",
+    "ullTotalPageFile": "0x9E8AAB000",
+    "ullAvailPageFile": "0x657A0C000",
+    "ullTotalVirtual": "0x7FFE0000",
+    "ullAvailVirtual": "0x7E621000",
+    "dwMemoryLoad": 41
+   }
+  },
+  {
+   "status": {
+    "dwLength": "0x00000020",
+    "dwMemoryLoad": "0x00000029",
+    "dwTotalPhys": "0x7FFFFFFF",
+    "dwAvailPhys": "0x7FFFFFFF",
+    "dwTotalPageFile": "0xFFFFFFFF",
+    "dwAvailPageFile": "0xFFFFFFFF",
+    "dwTotalVirtual": "0x7FFE0000",
+    "dwAvailVirtual": "0x7E621000"
+   },
+   "last_error": "0x5A5A5A5A",
+   "ex_result": 1,
+   "ex": {
+    "ullTotalPhys": "0x7E8AAB000",
+    "ullAvailPhys": "0x496F2E000",
+    "ullTotalPageFile": "0x9E8AAB000",
+    "ullAvailPageFile": "0x657A10000",
+    "ullTotalVirtual": "0x7FFE0000",
+    "ullAvailVirtual": "0x7E621000",
+    "dwMemoryLoad": 41
+   }
+  }
+ ],
+ "note": "dwLength preset to 32 and the other words to 0xA5A5A5A5; last error preset to 0x5A5A5A5A"
+}

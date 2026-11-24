@@ -1,0 +1,117 @@
+{
+  "schema_version": 2,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "seh_prolog": {
+      "address": "0x6edb4c",
+      "size": 69,
+      "sha256": "bd8a1ba7d914de51af6d95bb915bdc23e14f0896f731eb88b91b7334d9d2bbc6",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "seh-prolog",
+        "stack_argument_slots": 2,
+        "evidence": "Reviewed original special frame/return protocol; differential contract in tools/seh_contract.py. Not ordinary cdecl."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie and scope/handler metadata, guest FS chain"
+        ],
+        "writes": [
+          "Reviewed stack frame and guest FS:[0]; no image writes"
+        ],
+        "application_writes": true,
+        "evidence": "Complete original-image/stack/TIB snapshots and independent expected record fields."
+      },
+      "limitations": [
+        "Registration/restore only; no exceptions, unwinding or handler execution.",
+        "Arithmetic EFLAGS and ordinary native EBP bridge remain incomplete."
+      ]
+    },
+    "crt_startup": {
+      "address": "0x6ed480",
+      "size": 68,
+      "sha256": "db14f2ba22901d98fd018af12946fa0c9362196879911fa5c62cb6031e171314",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "bounded-prefix",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original CRT prefix through actual startup-info stdcall return and CAS entry; special frame caller."
+      },
+      "dependencies": {
+        "direct": [
+          "seh_prolog"
+        ],
+        "indirect": [
+          {
+            "site": "0x6ed498",
+            "targets": [
+              "GetStartupInfoA"
+            ],
+            "evidence": "Original IAT CALL invokes scoped deterministic STARTUPINFOA bridge and returns to original CRT at 0x006ED49E."
+          },
+          {
+            "site": "0x6ed4be",
+            "targets": [
+              "InterlockedCompareExchange"
+            ],
+            "evidence": "Original second IAT CALL; breakpoint at entry before CAS effects or return."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie, two reviewed IAT slots, TIB self and StackBase"
+        ],
+        "writes": [
+          "Reviewed stack/frame, exact 68-byte STARTUPINFOA output and original helper FS:[0] update; no image writes"
+        ],
+        "application_writes": false,
+        "evidence": "Complete image/stack/TIB snapshots, independent wire-field checks and native/original import-return and CAS-entry traces."
+      },
+      "limitations": [
+        "Deterministic startup environment only; no general Windows process model.",
+        "First CAS entry is a breakpoint: no lock operation, retry or reentry path executes."
+      ]
+    }
+  },
+  "groups": {
+    "crt-startup": {
+      "root": "crt_startup",
+      "functions": [
+        "crt_startup",
+        "seh_prolog"
+      ],
+      "validation_contract": "crt-startup-v1",
+      "limitations": [
+        "Stops at first CAS entry; no locking, initializer walking or full CRT claim."
+      ]
+    }
+  },
+  "imports": {
+    "GetStartupInfoA": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x70001c",
+      "site": "0x6ed498",
+      "token": "0xfe000060",
+      "stack_arguments": 1
+    },
+    "InterlockedCompareExchange": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700020",
+      "site": "0x6ed4be",
+      "token": "0xfe000070",
+      "stack_arguments": 3
+    }
+  }
+}

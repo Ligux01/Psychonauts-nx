@@ -1,0 +1,19 @@
+{
+  "function": "D3DXMatrixLookAtRH",
+  "dll": "d3dx9_40.dll",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "selected_routine": "D3DXVec3Normalize: SSE at RVA 0x3e1f25 on the capture CPU",
+  "random_differential": {
+    "control_stable": true,
+    "digest": [
+      "791510fa",
+      "767cdc4a"
+    ],
+    "fixed_up_cases": 16472,
+    "seed": "0x4c4f4f4b",
+    "count": 65536,
+    "generator": "per case: one word picks up = (0, 1, 0) when its low two bits are 0; nine words eye, at, up (as in capture_d3dx_rotation.py)",
+    "source_sha256": "710671ca4d2b53f9584e392871e3eca9eb58415cf2081b1e8c14f14c28e263dd",
+    "probe_sha256": "0aae2bc33a7def12039469a70e9738f2167327fee2cd452572d7cbac52eb52d9"
+  }
+}

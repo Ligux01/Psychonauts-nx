@@ -1,0 +1,142 @@
+{
+ "functions": [
+  "_CIsin",
+  "_CIcos"
+ ],
+ "dll": "msvcr90.dll",
+ "version": "9.0.30729.9635",
+ "inputs": 500000,
+ "domain": "half float32 degrees in [-720,720] times the degree factor; half doubles in [-8pi,8pi]; ten specials",
+ "control_word": "0x27f",
+ "rows_sha256": "22dec2b0f4b0f321d84f24ca08fb4fe64f635ad5b1e66e25d78f1b637e5b72f1",
+ "probe_sha256": "a0e88a2e38a6192d016e1d39dc0b7a504f444d9dd42514dc75ddc25a1e7e25f0",
+ "host_libc": "glibc 2.39",
+ "host_machine": "x86_64",
+ "outside_limit": 0,
+ "mismatches": {
+  "sin": 983,
+  "cos": 995
+ },
+ "examples": [
+  {
+   "name": "sin",
+   "input": "c004373576f5e63a",
+   "measured": "93a0064f41adc800:bffe",
+   "libm": "93a0064f41adc000:bffe"
+  },
+  {
+   "name": "sin",
+   "input": "3fbba2e46363a600",
+   "measured": "dca943fccf556800:3ffb",
+   "libm": "dca943fccf557000:3ffb"
+  },
+  {
+   "name": "sin",
+   "input": "40283c9070fb0609",
+   "measured": "ddd13969577d0800:bffd",
+   "libm": "ddd13969577d1000:bffd"
+  },
+  {
+   "name": "cos",
+   "input": "c03752e99a1a23b3",
+   "measured": "f17c3c1361d5a800:bffc",
+   "libm": "f17c3c1361d5b000:bffc"
+  },
+  {
+   "name": "sin",
+   "input": "3fceabfea3b8e931",
+   "measured": "f308895a03d1b800:3ffc",
+   "libm": "f308895a03d1c000:3ffc"
+  },
+  {
+   "name": "sin",
+   "input": "c03328c877d8bd02",
+   "measured": "9c11cf6c611fd800:bffd",
+   "libm": "9c11cf6c611fd000:bffd"
+  },
+  {
+   "name": "sin",
+   "input": "402bca101e2cb7bc",
+   "measured": "f88242dfae261000:3ffe",
+   "libm": "f88242dfae261800:3ffe"
+  },
+  {
+   "name": "cos",
+   "input": "c0009a173c1779e0",
+   "measured": "f775bd5f3f228800:bffd",
+   "libm": "f775bd5f3f228000:bffd"
+  },
+  {
+   "name": "cos",
+   "input": "c0350f7e7fad9d0a",
+   "measured": "98ead394dbaad000:bffe",
+   "libm": "98ead394dbaac800:bffe"
+  },
+  {
+   "name": "cos",
+   "input": "3ff0e828979d8448",
+   "measured": "fbc8c6d859f59000:3ffd",
+   "libm": "fbc8c6d859f58800:3ffd"
+  },
+  {
+   "name": "cos",
+   "input": "c01e0647b041e304",
+   "measured": "ae87542b6f1a6000:3ffd",
+   "libm": "ae87542b6f1a5800:3ffd"
+  },
+  {
+   "name": "sin",
+   "input": "401b118c19e0d541",
+   "measured": "ee3927d24a4f1800:3ffd",
+   "libm": "ee3927d24a4f2000:3ffd"
+  },
+  {
+   "name": "sin",
+   "input": "c023c1a2c5e66507",
+   "measured": "e046c1f68a795000:3ffd",
+   "libm": "e046c1f68a795800:3ffd"
+  },
+  {
+   "name": "sin",
+   "input": "400696b2adba3821",
+   "measured": "a017271712501800:3ffd",
+   "libm": "a017271712501000:3ffd"
+  },
+  {
+   "name": "sin",
+   "input": "40227ba5a53a7400",
+   "measured": "baa12aa2574d2800:3ffc",
+   "libm": "baa12aa2574d3000:3ffc"
+  },
+  {
+   "name": "cos",
+   "input": "c031ede4e2050740",
+   "measured": "9b085079f4af0000:3ffe",
+   "libm": "9b085079f4af0800:3ffe"
+  },
+  {
+   "name": "sin",
+   "input": "c027d598d6644c44",
+   "measured": "9ac32b07bf90d800:3ffe",
+   "libm": "9ac32b07bf90e000:3ffe"
+  },
+  {
+   "name": "sin",
+   "input": "c00fd9b89993c270",
+   "measured": "be9486fe4a79e000:3ffe",
+   "libm": "be9486fe4a79d800:3ffe"
+  },
+  {
+   "name": "sin",
+   "input": "c017e61355855705",
+   "measured": "9b75a2e8143ec800:3ffd",
+   "libm": "9b75a2e8143ed000:3ffd"
+  },
+  {
+   "name": "cos",
+   "input": "4026d99e21e6d753",
+   "measured": "d52fc7f54f159000:3ffd",
+   "libm": "d52fc7f54f159800:3ffd"
+  }
+ ]
+}

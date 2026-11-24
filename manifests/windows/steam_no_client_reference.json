@@ -1,0 +1,51 @@
+{
+ "dll": "game/steam_api.dll",
+ "dll_sha256": "0905dab606589c0e9eaf569e978b6533ca2dde01d8c15468591aea8f489b828c",
+ "init": {
+  "result": 0,
+  "last_error": 87,
+  "steamclient_loaded": false
+ },
+ "register_callback": {
+  "flags_after": "0x01",
+  "id_after": 1001
+ },
+ "run_callbacks": [
+  {
+   "last_error": "0x5A5A5A5A",
+   "eax": "0x00000000",
+   "ecx": "0x5A5A5A5A",
+   "edx": "0x00000000",
+   "callback_calls": "0x00000000"
+  },
+  {
+   "last_error": "0x5A5A5A5A",
+   "eax": "0x00000000",
+   "ecx": "0x5A5A5A5A",
+   "edx": "0x00000000",
+   "callback_calls": "0x00000000"
+  },
+  {
+   "last_error": "0x5A5A5A5A",
+   "eax": "0x00000000",
+   "ecx": "0x5A5A5A5A",
+   "edx": "0x00000000",
+   "callback_calls": "0x00000000"
+  }
+ ],
+ "unregister_callback": {
+  "flags_after": "0x00"
+ },
+ "shutdown": {
+  "eax": "0x00000000",
+  "last_error": "0x5A5A5A5A",
+  "callback_calls": 0,
+  "steamclient_loaded": false
+ },
+ "unregister_after_shutdown": {
+  "last_error": "0x5A5A5A5A",
+  "flags_after": "0x00",
+  "id_after": 1001
+ },
+ "note": "last_error is set to 0x5A5A5A5A before each RunCallbacks and each shutdown probe call; callback_calls counts calls of the callback object's virtual functions so far"
+}

@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "lua_gettop": {
+      "address": "0x006AEF20",
+      "size": 19,
+      "sha256": "7be7ffae85d52c68b4a5ac67fbf8825762bb1b4babf4d77172d232c7935b7e8e",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "L.top at arg0+0; L.Cbase at arg0+16",
+          "one cdecl stack argument"
+        ],
+        "writes": [
+          "saved EBP at entry ESP-4"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; ARM64 remains unverified."
+      ]
+    },
+    "luaA_index": {
+      "address": "0x006AEE30",
+      "size": 49,
+      "sha256": "a4879d7c8f3ef02b70be51c9bbb6a8d2d60eb25b13d626a20534872978f2c6ba",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "L.top at arg0+0 or L.Cbase at arg0+16",
+          "signed index in stack argument 1"
+        ],
+        "writes": [
+          "saved EBP and local result at entry ESP-4/-8"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; ARM64 remains unverified."
+      ]
+    },
+    "luaT_tag": {
+      "address": "0x006B2270",
+      "size": 26,
+      "sha256": "d9f8bddbbb2c649cefd06e31ecc155a20fcc14c35bc384d5cbb86945f153bffd",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [
+          "luaT_tagvalue"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "object type at arg0+0 and value address arg0+4"
+        ],
+        "writes": [
+          "caller frame, two arguments and true return VA on guest stack"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; ARM64 remains unverified."
+      ]
+    },
+    "luaT_tagvalue": {
+      "address": "0x006B2230",
+      "size": 50,
+      "sha256": "b92b268fd1f9e31665f9c1c266f71ae2ebcc4b17f4f8356b3c14dbb1bc5d7392",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "type in arg0; Value pointer in arg1",
+          "userdata tag at pointee+0 or table tag at pointee+4"
+        ],
+        "writes": [
+          "saved EBP and switch discriminator on guest stack"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; ARM64 remains unverified."
+      ]
+    }
+  },
+  "groups": {
+    "gettop": {
+      "root": "lua_gettop",
+      "functions": [
+        "lua_gettop"
+      ],
+      "validation_contract": "gettop-v1",
+      "limitations": [
+        "One integer leaf and bounded synthetic Lua state, not VM initialization."
+      ]
+    },
+    "index": {
+      "root": "luaA_index",
+      "functions": [
+        "luaA_index"
+      ],
+      "validation_contract": "index-v1",
+      "limitations": [
+        "Includes arithmetic stress inputs; returned pointers are not dereferenced."
+      ]
+    },
+    "tags": {
+      "root": "luaT_tag",
+      "functions": [
+        "luaT_tag",
+        "luaT_tagvalue"
+      ],
+      "validation_contract": "tags-v1",
+      "limitations": [
+        "One direct call; original indirect game calls are not exercised."
+      ]
+    }
+  }
+}

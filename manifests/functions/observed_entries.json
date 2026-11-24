@@ -1,0 +1,12 @@
+{
+  "description": "Function entries the original code was seen calling indirectly in a replay-verified run. Used only by regenerate_game.py --live-calls as provenance; each entry must still pass the full boundary and control-flow check. Written by tools/replay/explain_stop.py --admit.",
+  "entries": [
+    {
+      "address": "0x60f650",
+      "call_site": "0x5eedb2",
+      "instruction": "call dword ptr [0x78cfec]",
+      "evidence": "build/m2/check-4/result.json",
+      "binary_sha256": "2f5ea1e73970efd35969ec2d74ce62813b7765f85d21abc523da2829bd88f528"
+    }
+  ]
+}

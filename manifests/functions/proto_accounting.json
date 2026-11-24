@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "luaF_protook": {
+      "address": "0x006C0090",
+      "size": 38,
+      "sha256": "db0e200adf6fe8913bf22440ad43c7d4c9038941e8e9da2c4a382bebe174e246",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 3,
+        "evidence": "Audited original EBP argument offsets, bare RET, argument push and caller add ESP,4; reconstructed lfunc.c corroborates."
+      },
+      "dependencies": {
+        "direct": [
+          "protosize"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "three outer guest arguments and L+104"
+        ],
+        "writes": [
+          "guest saved frames, argument and return VA",
+          "Proto+28 receives pc; L+104 receives updated allocation count"
+        ],
+        "application_writes": true,
+        "evidence": "Original memory operands and source layout; six-write bounded original-x86 oracle contract."
+      },
+      "limitations": [
+        "No allocation, global state or engine startup is performed.",
+        "Root is void; EAX is compared as machine state only.",
+        "Arbitrary count bits are stress inputs, not valid Lua allocation requests."
+      ]
+    },
+    "protosize": {
+      "address": "0x006C00C0",
+      "size": 62,
+      "sha256": "7bb28d9d969e998f27456b933390f2a721fe04219aa0654509889e02eb44ecf0",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Audited original EBP argument offsets, bare RET, argument push and caller add ESP,4; reconstructed lfunc.c corroborates."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Proto count fields at +4,+12,+20,+28,+48,+52"
+        ],
+        "writes": [
+          "saved EBP on guest stack"
+        ],
+        "application_writes": false,
+        "evidence": "Original memory operands and source layout; six-write bounded original-x86 oracle contract."
+      },
+      "limitations": [
+        "No allocation, global state or engine startup is performed.",
+        "Root is void; EAX is compared as machine state only.",
+        "Arbitrary count bits are stress inputs, not valid Lua allocation requests."
+      ]
+    }
+  },
+  "groups": {
+    "proto-accounting": {
+      "root": "luaF_protook",
+      "functions": [
+        "luaF_protook",
+        "protosize"
+      ],
+      "validation_contract": "proto-v1",
+      "limitations": [
+        "Two real functions with application-data writes, not a three-function graph.",
+        "ARM64 remains unverified."
+      ]
+    }
+  }
+}

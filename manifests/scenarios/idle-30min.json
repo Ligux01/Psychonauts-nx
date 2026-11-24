@@ -1,0 +1,8 @@
+{
+  "description": "Space at the title, then nothing for 30 minutes (M5 idle condition, desktop half)",
+  "input": "400:0x39:10",
+  "real_clock": true,
+  "seconds": 1800,
+  "frame_every": 0,
+  "expect": {"present_within_seconds_of_timeout": 15}
+}

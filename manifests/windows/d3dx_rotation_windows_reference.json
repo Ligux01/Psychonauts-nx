@@ -1,0 +1,17 @@
+{
+  "function": "D3DXMatrixRotationQuaternion",
+  "dll": "d3dx9_40.dll",
+  "selected_routine": "x87 at RVA 0x1ffb69 on the capture CPU",
+  "random_differential": {
+    "control_stable": true,
+    "digest": [
+      "61069a0d",
+      "e246d6e7"
+    ],
+    "seed": "0x50534e58",
+    "count": 16384,
+    "generator": "xorshift32; see tools/d3dx_vector.py",
+    "source_sha256": "e82911062712b0380a452907d94eb286ed2f83361154b30d828960490331a0aa",
+    "probe_sha256": "dfaea5717c7f1e20c65fff1d4aca8e714b71058eb1ff343204cf2823f152cb5d"
+  }
+}

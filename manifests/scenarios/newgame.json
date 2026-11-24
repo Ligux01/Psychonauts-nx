@@ -1,0 +1,7 @@
+{
+  "description": "new game from the brain menu: intro, bunk, nickname Raz, first tutorial, camera tutorial closed with X at 20000",
+  "input": "400:0x39:10,1300:0xC8:200,1700:0xCB:12,1900:0x39:6,16500:0x39:6,17000:0x1C:6,20000:0x2D:6",
+  "mouse": "18000:30:0:0:60,18600:-30:0:0:60,19200:0:20:0:60,19400:0:-20:0:60",
+  "seconds": 1800,
+  "frame_every": 1000
+}

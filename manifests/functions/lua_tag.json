@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "luaT_tag": {
+      "address": "0x006B2270",
+      "size": 26,
+      "sha256": "d9f8bddbbb2c649cefd06e31ecc155a20fcc14c35bc384d5cbb86945f153bffd",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [
+          "luaT_tagvalue"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "object type at arg0+0 and value address arg0+4"
+        ],
+        "writes": [
+          "caller frame, two arguments and true return VA on guest stack"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; tested only within the documented CPU fixture."
+      ]
+    },
+    "luaT_tagvalue": {
+      "address": "0x006B2230",
+      "size": 50,
+      "sha256": "b92b268fd1f9e31665f9c1c266f71ae2ebcc4b17f4f8356b3c14dbb1bc5d7392",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Audited original argument accesses, bare RET and caller cleanup; prior differential validation."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "type in arg0; Value pointer in arg1",
+          "userdata tag at pointee+0 or table tag at pointee+4"
+        ],
+        "writes": [
+          "saved EBP and switch discriminator on guest stack"
+        ],
+        "application_writes": false,
+        "evidence": "Existing bounded initialized-arena oracle and independent stack/data postconditions."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Post-return g_ebp is a frame bridge; tested only within the documented CPU fixture."
+      ]
+    },
+    "lua_tag": {
+      "address": "0x006af280",
+      "size": 62,
+      "sha256": "fa4370570930ef67eff10ad066dcfb389d9dace28c1ead4711d13b1c6199ad0e",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Mapped matching lapi.c function, audited EBP argument offsets, bare RET and call-site cleanup; independent original-x86 frame checks."
+      },
+      "dependencies": {
+        "direct": [
+          "luaA_indexAcceptable",
+          "luaT_tag"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "L and signed index arguments; returned slot and nested tag query"
+        ],
+        "writes": [
+          "Only guest stack below entry ESP; no application writes."
+        ],
+        "application_writes": false,
+        "evidence": "Reviewed bounded initialized-memory contract, original-x86 access hooks and full-arena differential comparison."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Architectural post-return EBP differs from the runtime frame bridge."
+      ]
+    },
+    "luaA_indexAcceptable": {
+      "address": "0x006af0c0",
+      "size": 64,
+      "sha256": "d1f5bcae2e89d1025706f775c306dc43b2984a7b84586626363893ce435fc33a",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Mapped matching lapi.c function, audited EBP argument offsets, bare RET and call-site cleanup; independent original-x86 frame checks."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "L.top at +0 and L.Cbase at +16; signed index; unsigned pointer upper-bound check"
+        ],
+        "writes": [
+          "Only guest stack below entry ESP; no application writes."
+        ],
+        "application_writes": false,
+        "evidence": "Reviewed bounded initialized-memory contract, original-x86 access hooks and full-arena differential comparison."
+      },
+      "limitations": [
+        "Arithmetic EFLAGS and native EIP are not exported.",
+        "Architectural post-return EBP differs from the runtime frame bridge.",
+        "Exact dead internal JMP sites 0x006AF0E8 and 0x006AF0EF are reviewed layout, not executed coverage."
+      ]
+    }
+  },
+  "groups": {
+    "lua-tag": {
+      "root": "lua_tag",
+      "functions": [
+        "lua_tag",
+        "luaA_indexAcceptable",
+        "luaT_tag",
+        "luaT_tagvalue"
+      ],
+      "validation_contract": "lua-tag-v1",
+      "limitations": [
+        "Four integer functions, controlled initialized Lua slots; no VM initialization or original indirect calls."
+      ]
+    }
+  }
+}

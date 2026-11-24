@@ -1,0 +1,28 @@
+{
+  "scope": "Authored native 256x256 L8 request and BOX hashes, no original game pixels",
+  "capture": {
+    "mip256_create_hr": "00000000",
+    "mip256_levels": "00000009",
+    "mip256_pitch": "00000100",
+    "mip256_box_hr": "00000000",
+    "mip256_hash1": "9BD08192",
+    "mip256_hash2": "EE0F7A12",
+    "mip256_hash3": "0474F61F",
+    "mip256_hash4": "5B2ECC6B",
+    "mip256_hash5": "FB3E95E7",
+    "mip256_hash6": "D2045F07",
+    "mip256_hash7": "0572805D",
+    "mip256_hash8": "840B920C"
+  },
+  "identity": {
+    "managed_texture_extension_sha256": "6f67c93885e0ec7ec86534fea048893d2becf6dfd08f37d55775fdd948ce9a89",
+    "source_sha256": "c67cce8a1025aff0ee3f489d90e6f59dbf813c7532f6765fff856de8e42d93af",
+    "gamma_extension_sha256": null,
+    "texture_extension_sha256": "08d6d2a0bcb78c4bd3f4f3be63f53948557d80f9feb2bc06d7ebc4d7b194ce82",
+    "query_extension_sha256": null,
+    "device_extension_sha256": "d07622af0d72fdb8423f11870243c616d56a544e26e20b7fe5bd4d3ff60467be",
+    "extension_sha256": null,
+    "binary_sha256": "18943f1e23ae9db02194549569a2860585dc7373b4133e2213ba7974fae5870f",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  }
+}

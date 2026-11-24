@@ -1,0 +1,138 @@
+{
+  "profile": "engine-directory-v1",
+  "entry": "0x006ed480",
+  "callbacks": 1648,
+  "steam_profile": "client-unavailable",
+  "timing_profile": "engine",
+  "guest_os": "SH2 virtual Windows XP 5.1.2600 NT; empty CSD",
+  "extra_roots": [
+    "0x465fc0",
+    "0x4659c0",
+    "0x6ed330",
+    "0x465680",
+    "0x6a8b00",
+    "0x6a9970",
+    "0x6a8ca0",
+    "0x6a8c30",
+    "0x6a8bf0",
+    "0x6a8b70",
+    "0x6aa4a0",
+    "0x6a8180",
+    "0x6a8580",
+    "0x6a6e10",
+    "0x6a6e50",
+    "0x6aa410",
+    "0x6aa170",
+    "0x6a9a20",
+    "0x649830",
+    "0x534be0",
+    "0x4f8f60",
+    "0x4eaad0",
+    "0x5196f0",
+    "0x42b7d0",
+    "0x519bb0",
+    "0x5199a0",
+    "0x519a50",
+    "0x519820",
+    "0x45a480",
+    "0x507000",
+    "0x5070f0",
+    "0x6ae750",
+    "0x61bbf0",
+    "0x6262c0",
+    "0x4f7d60",
+    "0x4458e0",
+    "0x5d9980",
+    "0x484550",
+    "0x5cbb70",
+    "0x6a6100",
+    "0x6a67d0",
+    "0x6a61c0",
+    "0x6a71d0",
+    "0x6ae700",
+    "0x6a72b0",
+    "0x427120",
+    "0x428080",
+    "0x428230",
+    "0x4fa120",
+    "0x536ab0",
+    "0x536b20",
+    "0x536490",
+    "0x535b30",
+    "0x6a9210",
+    "0x6a8490",
+    "0x536bd0",
+    "0x5358a0",
+    "0x40a7c0",
+    "0x6a6ad0",
+    "0x426da0",
+    "0x485280",
+    "0x6a9660",
+    "0x6a8610",
+    "0x6a6e30",
+    "0x534ed0",
+    "0x508ba0",
+    "0x6a7140"
+  ],
+  "budgets": {
+    "max_functions": 1920,
+    "max_bytes": 131072,
+    "max_instructions": 32768,
+    "max_image_write_bytes": 32768
+  },
+  "evidence": "Real Profiles enumeration, ASCII VC90 _stricmp, original recursive collection/destruction and immutable observed vtable call. Stops before CreateFileA GENERIC_WRITE/CREATE_ALWAYS for migrated.txt; no original assets written.",
+  "constraints": [
+    "Owned original PE and packages only",
+    "Read-only resource files",
+    "Unresolved calls stop before execution",
+    "No rendering or new hardware success is implied",
+    "Explicit virtual Windows XP version and frame metrics",
+    "No asynchronous or no-buffering ReadFile emulation"
+  ],
+  "indirect_edges": [
+    {
+      "site": "0x6aa548",
+      "slot": "0x71d8a8",
+      "target": "0x6a8680"
+    },
+    {
+      "site": "0x6aa590",
+      "slot": "0x71d8b0",
+      "target": "0x6a8730"
+    },
+    {
+      "site": "0x6aa5db",
+      "slot": "0x71d8a8",
+      "target": "0x6a8680"
+    },
+    {
+      "site": "0x465c8f",
+      "slot": "0x70dc68",
+      "target": "0x534f50"
+    },
+    {
+      "site": "0x535be4",
+      "slot": "0x71d920",
+      "target": "0x6a9140"
+    },
+    {
+      "site": "0x535c4e",
+      "slot": "0x71d8ac",
+      "target": "0x6a86e0"
+    },
+    {
+      "site": "0x535c5b",
+      "slot": "0x71d8a4",
+      "target": "0x6a9660"
+    },
+    {
+      "site": "0x6a9687",
+      "slot": "0x71d8a0",
+      "target": "0x6a85e0"
+    }
+  ],
+  "advance_mul": true,
+  "engine_services": true,
+  "directory_services": true,
+  "userdata_services": true
+}

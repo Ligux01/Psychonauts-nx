@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Build the game program for Horizon (roadmap M4 step 1): an NRO for the homebrew menu.
+
+Usage (repository root):
+    PYTHONPATH=.:build/recomp-deps python3 tools/switch/build_game.py build/m4/NEW \\
+        [--whole-game build/m3/whole-game-codeptr-v1] [--profile manifests/profiles/engine_frame_profile.json]
+
+The program is the one the desktop replay checks (tools/replay/recorder.py, `--program`): the
+same start-up group, the same game_state.h, the same whole-game build, compiled for target
+"switch" (tools/pipeline/arm64_audit.py) at -O2 and linked with libnx, SDL2/Mesa and FFmpeg.
+Preconditions:
+  - the toolchain in build/devkitpro (tools/switch/extract_toolchain.sh);
+  - the whole-game build's Switch objects:
+    tools/pipeline/regenerate_game.py --live-calls --output WHOLE_GAME --targets switch --optimizations O2
+
+Writes into the new folder: psychonauts-nx.nro, psychonauts-nx.elf, psychonauts-nx.elf.map,
+psychonauts-nx.nacp, SHA256SUMS and build.json (sources, flags and hashes). Nothing is run:
+only a Switch can run it.
+
+On the SD card: copy the game folder's contents and the NRO to sdmc:/switch/psychonauts-nx/
+(runtime/switch/switch_main.c). The log is sdmc:/switch/psychonauts-nx/psychonauts.log.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from inspect import signature
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+TITLE = "Psychonauts-NX"
+AUTHOR = "Psychonauts-NX"
+VERSION = "0.4.0"
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def build(out, whole_game, profile_path, sound=None, full_abi_check=False):
+    # The checked build keeps the translator's full per-call ABI check; the default (fast) build
+    # checks only the stack pointer (runtime/switch/stack_check/recomp_types.h).
+    if full_abi_check:
+        os.environ["PSYNX_SWITCH_ABI_CHECK"] = "full"
+    else:
+        os.environ.pop("PSYNX_SWITCH_ABI_CHECK", None)
+    # The whole game's Switch objects follow the same choice (cached when already current).
+    subprocess.run([sys.executable, str(ROOT / "tools/pipeline/regenerate_game.py"), "--live-calls", "--output",
+                    str(whole_game), "--targets", "switch", "--optimizations", "O2"], check=True,
+                   capture_output=True, cwd=ROOT)
+    os.environ["PSYCHONAUTS_WHOLE_GAME"] = str(whole_game.resolve())
+    os.environ["PSYCHONAUTS_GAME_PROGRAM"] = "1"
+    # --sound: the game's own sound engine (roadmap M6), the translated sound DLLs of a
+    # tools/sound/build_dlls.py folder with Switch objects; without it, none (as before).
+    if sound is not None:
+        os.environ["PSYCHONAUTS_SOUND_DLLS"] = str(sound.resolve())
+    else:
+        os.environ.pop("PSYCHONAUTS_SOUND_DLLS", None)
+    from tools.contracts.startup_fixture import get
+    from tools.pipeline import function_manifest as M
+    from tools.pipeline import game_state
+    from tools.pipeline.arm64_audit import SWITCH_TOOLCHAIN, binary_name, switch_paths
+    from tools.pipeline.automatic_startup import prepare
+    from tools.validation import validate_manifest as W
+
+    switch_paths()  # fails early without the toolchain
+    if not list((whole_game / "objects").glob("unit-*-switch-O2.o")):
+        raise SystemExit("no Switch objects in %s: run regenerate_game.py --live-calls --output %s "
+                         "--targets switch --optimizations O2" % (whole_game, whole_game))
+    # The same preparation as tools/replay/recorder.py record_many, so the program is the one
+    # the replay checks on the desktop.
+    profile = json.loads(profile_path.read_text())
+    budgets = dict(profile["budgets"], timing_profile=profile["timing_profile"], continue_crt=True,
+                   steam_profile="client-unavailable", window_profile="creation-v1", advance_mul=True,
+                   engine_services=True, directory_services=True,
+                   extra_roots=tuple(int(a, 0) for a in profile["extra_roots"]),
+                   indirect_edges=profile["indirect_edges"])
+    for key in signature(prepare).parameters:
+        if key in profile and key not in budgets:
+            budgets[key] = profile[key]
+    contract, plan, path, code, instructions = get(1648, budgets)
+    contract.config()
+    case = contract.make_case(0)
+    case["volume_geometry"] = contract.volume_geometry
+    vector = contract.make_vector(case, 0)
+    process = contract.process()
+    state = game_state.write(path.parent, process, vector, contract.services(case, 0), W.K.CRT_HANDOFF)
+    W.build(M.load(path), plan["group"], target="switch")
+    elf = path.parent / binary_name("O2", "switch")
+
+    out.mkdir(parents=True)
+    shutil.copyfile(elf, out / "psychonauts-nx.elf")
+    shutil.copyfile(str(elf) + ".map", out / "psychonauts-nx.elf.map")
+    tools = SWITCH_TOOLCHAIN / "tools/bin"
+    nacp = out / "psychonauts-nx.nacp"
+    subprocess.run([str(tools / "nacptool"), "--create", TITLE, AUTHOR, VERSION, str(nacp)], check=True,
+                   capture_output=True)
+    nro = out / "psychonauts-nx.nro"
+    subprocess.run([str(tools / "elf2nro"), str(out / "psychonauts-nx.elf"), str(nro), "--nacp=" + str(nacp)],
+                   check=True, capture_output=True)
+    names = ["psychonauts-nx.nro", "psychonauts-nx.elf", "psychonauts-nx.elf.map"]
+    if sound is not None:
+        # The prepared images the program maps at run time, from sdmc:/switch/psychonauts-nx/sound/.
+        for dll in ("isactwin", "AudioDrv"):
+            (out / "sound" / dll).mkdir(parents=True)
+            shutil.copyfile(sound / dll / "Psychonauts.dll", out / "sound" / dll / "Psychonauts.dll")
+            names.append("sound/%s/Psychonauts.dll" % dll)
+    (out / "SHA256SUMS").write_text("".join("%s  %s\n" % (sha256(out / n), n) for n in names))
+    build_id = subprocess.run([str(SWITCH_TOOLCHAIN / "devkitA64/bin/aarch64-none-elf-readelf"), "-n",
+                               str(out / "psychonauts-nx.elf")], capture_output=True, text=True).stdout
+    report = dict(version=VERSION, profile=str(profile_path), profile_sha256=sha256(profile_path),
+                  sound=str(sound) if sound is not None else None,
+                  abi_check="full" if full_abi_check else "stack pointer only",
+                  whole_game=str(whole_game), program_build=str(path.parent), game_state=state,
+                  files={n: dict(sha256=sha256(out / n), bytes=(out / n).stat().st_size) for n in names},
+                  build_id=[line.split(":", 1)[1].strip() for line in build_id.splitlines() if "Build ID" in line],
+                  sd_layout="sdmc:/switch/psychonauts-nx/: the NRO and the game folder's contents; "
+                            "log psychonauts.log there",
+                  hardware="not run")
+    (out / "build.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--whole-game", type=Path, default=Path("build/m3/whole-game-codeptr-v1"))
+    parser.add_argument("--profile", type=Path, default=Path("manifests/profiles/engine_frame_profile.json"))
+    parser.add_argument("--full-abi-check", action="store_true",
+                        help="the checked build: the translator's full per-call ABI check (slower)")
+    parser.add_argument("--sound", type=Path, default=None,
+                        help="a tools/sound/build_dlls.py folder with Switch objects: build with the game's sound")
+    arguments = parser.parse_args()
+    if arguments.out.exists():
+        parser.error("%s exists; give a new folder" % arguments.out)
+    report = build(arguments.out, arguments.whole_game, arguments.profile, arguments.sound, arguments.full_abi_check)
+    print(json.dumps({k: v for k, v in report.items() if k != "game_state"}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

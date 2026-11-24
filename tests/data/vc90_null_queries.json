@@ -1,0 +1,654 @@
+{
+  "dll": "C:\\Windows\\WinSxS\\x86_microsoft.vc90.crt_1fc8b3b9a1e18e3b_9.0.30729.9635_none_508ff82ebcbafee0\\msvcr90.dll",
+  "sha256": "1e984b8d06618ed54733d00a2a3f44fde4c6cb11d9a2e4635c7c0312cde7b91a",
+  "pointer_bits": 32,
+  "runtime_version": "9.00.30729.9635",
+  "exports": {
+    "_snprintf": [
+      {
+        "args": [
+          {
+            "kind": "string",
+            "value": "C:\\Psychonauts"
+          },
+          {
+            "kind": "string",
+            "value": "\\"
+          },
+          {
+            "kind": "string",
+            "value": "migrated.txt"
+          }
+        ],
+        "id": 0,
+        "format": "%s%s%s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 27
+      },
+      {
+        "args": [],
+        "id": 1,
+        "format": "abc",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 3
+      },
+      {
+        "args": [],
+        "id": 2,
+        "format": "",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 0
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          }
+        ],
+        "id": 3,
+        "format": "%s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 8
+          },
+          {
+            "kind": "integer",
+            "value": 3
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 4,
+        "format": "%*.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967288
+          },
+          {
+            "kind": "integer",
+            "value": 3
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 5,
+        "format": "%*.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 6,
+        "format": "%.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967289
+          },
+          {
+            "kind": "integer",
+            "value": 7
+          },
+          {
+            "kind": "integer",
+            "value": 7
+          }
+        ],
+        "id": 7,
+        "format": "%05d|%+d|% d",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 11
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          }
+        ],
+        "id": 8,
+        "format": "%u/%x/%08X",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 26
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 2748
+          }
+        ],
+        "id": 9,
+        "format": "%#.0x/%#.0o/%#x",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          }
+        ],
+        "id": 10,
+        "format": "%p/%p",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 17
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 291
+          },
+          {
+            "kind": "integer",
+            "value": 291
+          }
+        ],
+        "id": 11,
+        "format": "%12p/%012p",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 25
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 4294967289
+          }
+        ],
+        "id": 12,
+        "format": "%.0d/%5.3d",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 65
+          }
+        ],
+        "id": 13,
+        "format": "%c/%%",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 3
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294934528
+          },
+          {
+            "kind": "integer",
+            "value": 4294934528
+          },
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "integer",
+            "value": 4294967295
+          }
+        ],
+        "id": 14,
+        "format": "%hd/%hu/%ld/%lu",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 26
+      }
+    ],
+    "_vsnprintf": [
+      {
+        "args": [
+          {
+            "kind": "string",
+            "value": "C:\\Psychonauts"
+          },
+          {
+            "kind": "string",
+            "value": "\\"
+          },
+          {
+            "kind": "string",
+            "value": "migrated.txt"
+          }
+        ],
+        "id": 0,
+        "format": "%s%s%s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 27
+      },
+      {
+        "args": [],
+        "id": 1,
+        "format": "abc",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 3
+      },
+      {
+        "args": [],
+        "id": 2,
+        "format": "",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 0
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          }
+        ],
+        "id": 3,
+        "format": "%s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 8
+          },
+          {
+            "kind": "integer",
+            "value": 3
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 4,
+        "format": "%*.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967288
+          },
+          {
+            "kind": "integer",
+            "value": 3
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 5,
+        "format": "%*.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "string",
+            "value": "abcdef"
+          }
+        ],
+        "id": 6,
+        "format": "%.*s",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967289
+          },
+          {
+            "kind": "integer",
+            "value": 7
+          },
+          {
+            "kind": "integer",
+            "value": 7
+          }
+        ],
+        "id": 7,
+        "format": "%05d|%+d|% d",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 11
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          }
+        ],
+        "id": 8,
+        "format": "%u/%x/%08X",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 26
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 2748
+          }
+        ],
+        "id": 9,
+        "format": "%#.0x/%#.0o/%#x",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 8
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 11259375
+          }
+        ],
+        "id": 10,
+        "format": "%p/%p",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 17
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 291
+          },
+          {
+            "kind": "integer",
+            "value": 291
+          }
+        ],
+        "id": 11,
+        "format": "%12p/%012p",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 25
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 0
+          },
+          {
+            "kind": "integer",
+            "value": 4294967289
+          }
+        ],
+        "id": 12,
+        "format": "%.0d/%5.3d",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 6
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 65
+          }
+        ],
+        "id": 13,
+        "format": "%c/%%",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 3
+      },
+      {
+        "args": [
+          {
+            "kind": "integer",
+            "value": 4294934528
+          },
+          {
+            "kind": "integer",
+            "value": 4294934528
+          },
+          {
+            "kind": "integer",
+            "value": 4294967295
+          },
+          {
+            "kind": "integer",
+            "value": 4294967295
+          }
+        ],
+        "id": 14,
+        "format": "%hd/%hu/%ld/%lu",
+        "invalid_parameter_calls": 0,
+        "memory": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+        "count": 0,
+        "dest_null": true,
+        "errno_after": 1234,
+        "errno_before": 1234,
+        "result": 26
+      }
+    ]
+  }
+}

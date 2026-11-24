@@ -1,0 +1,153 @@
+{
+  "function": "D3DXVec4Transform",
+  "dll": "d3dx9_40.dll",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "reached": {
+    "matrix_u32": [
+      "3f267ab8",
+      "00000000",
+      "00000000",
+      "00000000",
+      "00000000",
+      "3ef9b815",
+      "00000000",
+      "00000000",
+      "80000000",
+      "80000000",
+      "c19ff7ce",
+      "bdccc250",
+      "00000000",
+      "00000000",
+      "4197ffff",
+      "3dcccccc"
+    ],
+    "cases": [
+      {
+        "input_u32": [
+          "bf800000",
+          "3f800000",
+          "3f800000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "bf267ab8",
+          "3ef9b815",
+          "bf7ef9e0",
+          "37a7c000"
+        ]
+      },
+      {
+        "input_u32": [
+          "3f800000",
+          "3f800000",
+          "3f800000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "3f267ab8",
+          "3ef9b815",
+          "bf7ef9e0",
+          "37a7c000"
+        ]
+      },
+      {
+        "input_u32": [
+          "bf800000",
+          "bf800000",
+          "3f800000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "bf267ab8",
+          "bef9b815",
+          "bf7ef9e0",
+          "37a7c000"
+        ]
+      },
+      {
+        "input_u32": [
+          "3f800000",
+          "bf800000",
+          "3f800000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "3f267ab8",
+          "bef9b815",
+          "bf7ef9e0",
+          "37a7c000"
+        ]
+      },
+      {
+        "input_u32": [
+          "bf800000",
+          "3f800000",
+          "00000000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "bf267ab8",
+          "3ef9b815",
+          "4197ffff",
+          "3dcccccc"
+        ]
+      },
+      {
+        "input_u32": [
+          "3f800000",
+          "3f800000",
+          "00000000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "3f267ab8",
+          "3ef9b815",
+          "4197ffff",
+          "3dcccccc"
+        ]
+      },
+      {
+        "input_u32": [
+          "bf800000",
+          "bf800000",
+          "00000000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "bf267ab8",
+          "bef9b815",
+          "4197ffff",
+          "3dcccccc"
+        ]
+      },
+      {
+        "input_u32": [
+          "3f800000",
+          "bf800000",
+          "00000000",
+          "3f800000"
+        ],
+        "output_u32": [
+          "3f267ab8",
+          "bef9b815",
+          "4197ffff",
+          "3dcccccc"
+        ]
+      }
+    ],
+    "dispatch_target_rva": "003df7bf"
+  },
+  "random_differential": {
+    "mxcsr_or": "00001fb2",
+    "control_stable": true,
+    "digest": [
+      "56ad637b",
+      "a07384e5"
+    ],
+    "seed": "0x50534e58",
+    "count": 16384,
+    "generator": "xorshift32; see tools/d3dx_vector.py",
+    "source_sha256": "5d5311c604d8c308e6d4bf90dc7021d3ce0351c68eb0a553968bedaec6fc8c9f",
+    "probe_sha256": "f85c5de31f66a7ddb9d4b10ec286c5969558f066479cee1ee7ac6977622e07af"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema_version": 2,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "filter_initializer": {
+      "address": "0x6edc0c",
+      "size": 14,
+      "sha256": "ff5dcdcdcd587807a549330fda9499590549bb907ec3e00b94144ace3077901e",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed initializer-table target; four reachable instructions, one stdcall argument, bare RET and zero EAX result. No frame or original caller arguments."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edc11",
+            "targets": [
+              "SetUnhandledExceptionFilter"
+            ],
+            "evidence": "Original absolute IAT call at 0x00700018, matching imported name."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Guest stack and original filter-service IAT slot."
+        ],
+        "writes": [
+          "Exactly the pushed callback at ESP-4 and API return VA at ESP-8; OS registration state is separate."
+        ],
+        "application_writes": false,
+        "evidence": "Original-x86 hooks and exact initialized image/stack postcondition; no FS or game-global access."
+      },
+      "limitations": [
+        "Local descriptive name, not a recovered symbol.",
+        "Registers callback 0x006EDBCA but does not execute it or implement SEH."
+      ]
+    }
+  },
+  "groups": {
+    "filter-initializer": {
+      "root": "filter_initializer",
+      "functions": [
+        "filter_initializer"
+      ],
+      "validation_contract": "filter-v1",
+      "limitations": [
+        "Only isolated filter registration; original initializer walker and callback are not executed."
+      ]
+    }
+  },
+  "imports": {
+    "SetUnhandledExceptionFilter": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700018",
+      "site": "0x6edc11",
+      "token": "0xfe000050",
+      "stack_arguments": 1
+    }
+  }
+}

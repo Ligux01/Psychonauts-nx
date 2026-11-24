@@ -1,0 +1,31 @@
+"""Original missing configuration path reaches the guarded D3D9 factory."""
+import json,os,unittest
+import test_engine_dinput as D
+from tools.validation import validate_manifest as W;from tools.pipeline import function_manifest as M;from tools.validation import validate_recomp as V
+from tools.contracts.startup_fixture import get
+from tools.graphics.window_host import WindowHost
+@unittest.skipUnless(os.environ.get('PSYCHONAUTS_RUN_REAL_TESTS')=='1','requires owned original executable')
+class OriginalEngineD3D9(unittest.TestCase):
+ sample=D.OriginalEngineDirectInput.sample
+ @classmethod
+ def setUpClass(cls):
+  p=json.loads((V.ROOT/'manifests/profiles/engine_d3d9_profile.json').read_text());cls.profile=p;cls.expected=p['expected_execution'];cls.oracles={}
+  cls.budgets=dict(p['budgets'],timing_profile=p['timing_profile'],continue_crt=True,steam_profile='client-unavailable',window_profile='creation-v1',advance_mul=True,engine_services=True,directory_services=True,userdata_services=True,tls_services=True,path_services=True,dinput_services=True,com_services=True,d3d9_services=True,d3d9_identity=True,crt_config_services=True,dxdiag_profile=p['dxdiag_profile'],guest_ui_language=p['guest_ui_language'],guest_keyboard_layout=p['guest_keyboard_layout'],extra_roots=tuple(int(a,0)for a in p['extra_roots']),indirect_edges=p['indirect_edges'])
+  cls.targets=('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)
+  cls.host=WindowHost().__enter__();cls.addClassCleanup(cls.host.__exit__,None,None,None)
+  t,plan,path,_,_=get(1648,cls.budgets);cls.geometry=t.volume_geometry
+  for target in cls.targets:W.build(M.load(path),plan['group'],target=target)
+ def test_original_factory_identifier_reaches_caps_review_boundary_all_modes(self):
+  for target in self.targets:
+   for opt in('O0','O2'):
+    for flat in(False,True):
+     with self.subTest(target=target,opt=opt,flat=flat):
+      t,o,files=self.sample(target,opt,flat);s=t.execution_summary;b=s['blocker'];e=self.expected
+      self.assertEqual((len(t.addresses),s['executed'],s['returned'],s['instructions_executed']),(e['compiled_ranges'],e['starts'],e['rets'],e['instructions']))
+      self.assertEqual({k:b[k]for k in('name','site','return_address')},e['blocker']);self.assertEqual(b['target'],'0xfd170038');self.assertEqual(b['arguments'][1:3],['0x0','0x1'])
+      calls=[r for r in o['cpp_services']if r[0]==int(t.imports['Direct3DCreate9']['token'],16)];self.assertEqual(len(calls),1);self.assertTrue(calls[0][6]);self.assertEqual(calls[0][7],calls[0][1]+8)
+      self.assertEqual(set(files),{'migrated.txt'});self.assertEqual(files['migrated.txt']['size'],55)
+ def test_stop_before_factory_preserves_phase31_frontier(self):
+  for target in self.targets:
+   t,o,files=self.sample(target,stop='Direct3DCreate9');s=t.execution_summary
+   self.assertEqual((s['executed'],s['returned'],s['instructions_executed']),(1860,1844,378077));self.assertEqual(s['blocker']['site'],'0x67dc65');self.assertEqual(o['cpp_services'][-1][7],0)

@@ -1,0 +1,307 @@
+{
+  "scope": "Authored D3DXAssembleShader stage/mask admission; not pixel validation.",
+  "source": "tools/windows/capture_shader_opcode_admission.c",
+  "source_sha256": "206f14d4a7bdfefd9666a4b52b5a97bfc8c22d92e8ab023f29ed35c5ba57ecf6",
+  "cases": [
+    {
+      "stage": "vs",
+      "op": "mov",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "add",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "sub",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "mad",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "mul",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "rcp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "rsq",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "dp3",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "dp4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "min",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "max",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "slt",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "sge",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "exp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "log",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "lit",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "dst",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "lrp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "frc",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "m4x4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "m4x3",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "m3x4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "m3x3",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "m3x2",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "pow",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "crs",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "abs",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "nrm",
+      "hr": "00000000"
+    },
+    {
+      "stage": "vs",
+      "op": "cmp",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "vs",
+      "op": "dp2add",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "mov",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "add",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "sub",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "mad",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "mul",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "rcp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "rsq",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "dp3",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "dp4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "min",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "max",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "slt",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "sge",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "exp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "log",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "lit",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "dst",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "lrp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "frc",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "m4x4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "m4x3",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "m3x4",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "m3x3",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "m3x2",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "pow",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "crs",
+      "hr": "88760B59"
+    },
+    {
+      "stage": "ps",
+      "op": "abs",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "nrm",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "cmp",
+      "hr": "00000000"
+    },
+    {
+      "stage": "ps",
+      "op": "dp2add",
+      "hr": "00000000"
+    }
+  ]
+}

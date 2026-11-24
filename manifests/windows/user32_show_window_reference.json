@@ -1,0 +1,532 @@
+{
+ "source": "user32 measured through ctypes; window procedure forwards everything to DefWindowProcA",
+ "windows": "10.0.26300",
+ "pointer_bits": 64,
+ "calls": [
+  {
+   "call": "ShowWindow(hwnd, SW_SHOWDEFAULT)",
+   "result": 0
+  },
+  {
+   "call": "after ShowWindow",
+   "visible": true,
+   "foreground": "self",
+   "active": "self",
+   "focus": "self"
+  },
+  {
+   "call": "UpdateWindow(hwnd)",
+   "result": 1
+  },
+  {
+   "call": "PeekMessageA loop 0",
+   "retrieved": [
+    {
+     "hwnd": "self",
+     "message": 799,
+     "wparam": 1,
+     "lparam": 0,
+     "translated": 0,
+     "dispatched": 0
+    },
+    {
+     "hwnd": "self",
+     "message": 49401,
+     "wparam": 0,
+     "lparam": 0,
+     "translated": 0,
+     "dispatched": 0
+    },
+    {
+     "hwnd": "other",
+     "message": 96,
+     "wparam": 2147483653,
+     "lparam": 4,
+     "translated": 0,
+     "dispatched": 0
+    }
+   ]
+  },
+  {
+   "call": "PeekMessageA loop 1",
+   "retrieved": [
+    {
+     "hwnd": "other",
+     "message": 96,
+     "wparam": 2147483649,
+     "lparam": 0,
+     "translated": 0,
+     "dispatched": 0
+    }
+   ]
+  },
+  {
+   "call": "PeekMessageA loop 2",
+   "retrieved": [
+    {
+     "hwnd": "other",
+     "message": 96,
+     "wparam": 2147483649,
+     "lparam": 0,
+     "translated": 0,
+     "dispatched": 0
+    }
+   ]
+  },
+  {
+   "call": "PeekMessageA loop 3",
+   "retrieved": [
+    {
+     "hwnd": 0,
+     "message": 275,
+     "wparam": 32513,
+     "lparam": 140725664540016,
+     "translated": 0,
+     "dispatched": 0
+    }
+   ]
+  },
+  {
+   "call": "ShowWindow(hwnd, SW_SHOWDEFAULT) again",
+   "result": 24
+  }
+ ],
+ "window_procedure": [
+  {
+   "phase": "create",
+   "message": 36,
+   "wparam": 0,
+   "lparam": null,
+   "before": [
+    160,
+    28,
+    1936,
+    1096,
+    -8,
+    -8,
+    136,
+    39,
+    1940,
+    1100
+   ],
+   "after": [
+    160,
+    28,
+    1936,
+    1096,
+    -8,
+    -8,
+    136,
+    39,
+    1940,
+    1100
+   ],
+   "result": 0
+  },
+  {
+   "phase": "create",
+   "message": 129,
+   "wparam": 0,
+   "lparam": null,
+   "before": null,
+   "after": null,
+   "result": 1
+  },
+  {
+   "phase": "create",
+   "message": 131,
+   "wparam": 0,
+   "lparam": null,
+   "before": [
+    0,
+    0,
+    640,
+    480
+   ],
+   "after": [
+    8,
+    31,
+    632,
+    472
+   ],
+   "result": 0
+  },
+  {
+   "phase": "create",
+   "message": 1,
+   "wparam": 0,
+   "lparam": null,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 24,
+   "wparam": 1,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 70,
+   "wparam": 0,
+   "lparam": null,
+   "before": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 67
+   },
+   "after": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 67
+   },
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 70,
+   "wparam": 0,
+   "lparam": null,
+   "before": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 3
+   },
+   "after": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 3
+   },
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 28,
+   "wparam": 1,
+   "lparam": "value",
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 134,
+   "wparam": "handle",
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 1
+  },
+  {
+   "phase": "show",
+   "message": 642,
+   "wparam": 2,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 641,
+   "wparam": 1,
+   "lparam": 3221225487,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 7,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 6,
+   "wparam": 1,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 133,
+   "wparam": "handle",
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 20,
+   "wparam": "handle",
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 71,
+   "wparam": 0,
+   "lparam": null,
+   "before": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 640,
+    "cy": 480,
+    "flags": 268441667
+   },
+   "after": {
+    "hwnd": "self",
+    "after": "other",
+    "x": 0,
+    "y": 0,
+    "cx": 640,
+    "cy": 480,
+    "flags": 268441667
+   },
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 5,
+   "wparam": 0,
+   "lparam": 28902000,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "show",
+   "message": 3,
+   "wparam": 0,
+   "lparam": 2031624,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "update",
+   "message": 15,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 0",
+   "message": 127,
+   "wparam": 1,
+   "lparam": 96,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 0",
+   "message": 799,
+   "wparam": 1,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 0",
+   "message": 49401,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 1",
+   "message": 127,
+   "wparam": 2,
+   "lparam": 96,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 1",
+   "message": 127,
+   "wparam": 0,
+   "lparam": 96,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "pump 1",
+   "message": 49235,
+   "wparam": 1,
+   "lparam": 125825826736,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 144,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 70,
+   "wparam": 0,
+   "lparam": null,
+   "before": {
+    "hwnd": "self",
+    "after": 0,
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 151
+   },
+   "after": {
+    "hwnd": "self",
+    "after": 0,
+    "x": 0,
+    "y": 0,
+    "cx": 0,
+    "cy": 0,
+    "flags": 151
+   },
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 71,
+   "wparam": 0,
+   "lparam": null,
+   "before": {
+    "hwnd": "self",
+    "after": 0,
+    "x": 0,
+    "y": 0,
+    "cx": 640,
+    "cy": 480,
+    "flags": 536877207
+   },
+   "after": {
+    "hwnd": "self",
+    "after": 0,
+    "x": 0,
+    "y": 0,
+    "cx": 640,
+    "cy": 480,
+    "flags": 536877207
+   },
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 134,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 1
+  },
+  {
+   "phase": "destroy",
+   "message": 6,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 28,
+   "wparam": 0,
+   "lparam": "value",
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 8,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 642,
+   "wparam": 1,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 641,
+   "wparam": 0,
+   "lparam": 3221225487,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 2,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  },
+  {
+   "phase": "destroy",
+   "message": 130,
+   "wparam": 0,
+   "lparam": 0,
+   "before": null,
+   "after": null,
+   "result": 0
+  }
+ ]
+}

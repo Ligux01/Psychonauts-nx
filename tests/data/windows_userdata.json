@@ -1,0 +1,85 @@
+{
+  "pointer_bits": 32,
+  "rows": [
+    {
+      "name": "new",
+      "result": 1,
+      "error": 0,
+      "count": 0
+    },
+    {
+      "name": "write",
+      "result": 1,
+      "error": 1234,
+      "count": 5
+    },
+    {
+      "name": "conflict",
+      "result": 0,
+      "error": 32,
+      "count": 0
+    },
+    {
+      "name": "seek",
+      "result": 2,
+      "error": 1234,
+      "count": 0
+    },
+    {
+      "name": "overwrite",
+      "result": 1,
+      "error": 1234,
+      "count": 2
+    },
+    {
+      "name": "truncate",
+      "result": 1,
+      "error": 1234,
+      "count": 0
+    },
+    {
+      "name": "size",
+      "result": 4,
+      "error": 1234,
+      "count": 0
+    },
+    {
+      "name": "read_denied",
+      "result": 0,
+      "error": 5,
+      "count": 0
+    },
+    {
+      "name": "flush",
+      "result": 1,
+      "error": 1234,
+      "count": 0
+    },
+    {
+      "name": "close",
+      "result": 1,
+      "error": 1234,
+      "count": 0
+    },
+    {
+      "name": "replace",
+      "result": 1,
+      "error": 183,
+      "count": 0
+    },
+    {
+      "name": "invalid_close",
+      "result": 0,
+      "error": 6,
+      "count": 0
+    }
+  ],
+  "bytes_before_replace": [
+    65,
+    66,
+    120,
+    121
+  ],
+  "size_after_replace": 0,
+  "provenance": "Real Windows x86 P/Invoke, fresh synthetic owned folder, seeded LastError=1234 before each call"
+}

@@ -1,0 +1,7 @@
+{
+  "description": "logo movie, then Space at the title; the brain menu turns",
+  "input": "400:0x39:10",
+  "seconds": 300,
+  "frame_every": 100,
+  "expect": {"through_present": 1500}
+}

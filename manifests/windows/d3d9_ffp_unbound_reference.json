@@ -1,0 +1,15 @@
+{
+  "source_sha256": "db0ad99b34548a08c609a27a192a59a333ad735a8c5492d8b47987a7b476de81",
+  "probe_sha256": "5051b23b192aa8e3dfbcf66b55b139ba5b8877b780b1bdcfb5dbc993541b1df5",
+  "result": {
+    "adapter": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "diffuse": "80402060",
+    "tfactor": "ff00ff00",
+    "select": "80402060",
+    "modulate": "80402060",
+    "stage1": "80402060",
+    "after": "80402060",
+    "control": "ff00ff00"
+  },
+  "reading": "a stage that reads D3DTA_TEXTURE with no texture bound ends the stages: it and every later stage are skipped and the colour reaching it is the output (select, modulate, stage1 and after all give the diffuse colour; control gives the texture factor)"
+}

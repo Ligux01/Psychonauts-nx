@@ -1,0 +1,19 @@
+{
+  "function": "D3DXQuaternionRotationMatrix",
+  "dll": "d3dx9_40.dll",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "selected_routine": "x87 at RVA 0x200881 on the capture CPU",
+  "random_differential": {
+    "control_stable": true,
+    "digest": [
+      "3009ed97",
+      "3599d910"
+    ],
+    "positive_trace_inputs_approx": 32578,
+    "seed": "0x51554154",
+    "count": 65536,
+    "generator": "xorshift32 words as in capture_d3dx_rotation.py; 16 per matrix",
+    "source_sha256": "52f02f0d80db07600ac9240c5425c4b3618de09b42cd98a81ebb2cdca48fdd42",
+    "probe_sha256": "734021c048c37c0548c925dc9ceed4d03b31be29c8dfdb73437d35dd1c817aaa"
+  }
+}

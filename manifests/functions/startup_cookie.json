@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "startup_cookie": {
+      "address": "0x6ede5e",
+      "size": 150,
+      "sha256": "84c52e7c7618b9106536ac3582ab8190619765276d052def0b0675713903d122",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Local descriptive label for the unnamed CSV range; audited complete body, terminal RET, no stack arguments, and preserved EBX/ESI/EDI/EBP."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6ede95",
+            "targets": [
+              "GetSystemTimeAsFileTime"
+            ],
+            "evidence": "Original absolute IAT call and matching PE imported name; deterministic stdcall fixture only."
+          },
+          {
+            "site": "0x6edea1",
+            "targets": [
+              "GetCurrentProcessId"
+            ],
+            "evidence": "Original absolute IAT call and matching PE imported name; deterministic stdcall fixture only."
+          },
+          {
+            "site": "0x6edea9",
+            "targets": [
+              "GetCurrentThreadId"
+            ],
+            "evidence": "Original absolute IAT call and matching PE imported name; deterministic stdcall fixture only."
+          },
+          {
+            "site": "0x6edeb1",
+            "targets": [
+              "GetTickCount"
+            ],
+            "evidence": "Original absolute IAT call and matching PE imported name; deterministic stdcall fixture only."
+          },
+          {
+            "site": "0x6edebd",
+            "targets": [
+              "QueryPerformanceCounter"
+            ],
+            "evidence": "Original absolute IAT call and matching PE imported name; deterministic stdcall fixture only."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Cookie globals and five original IAT slots; initialized guest stack.",
+          "No FS or TIB access in the audited helper."
+        ],
+        "writes": [
+          "Cookie and complement at 0x00781F90/94.",
+          "Audited root stack interval [ESP-48, ESP)."
+        ],
+        "application_writes": true,
+        "evidence": "Original x86 memory hooks, process page permissions and complete native/oracle snapshots."
+      },
+      "limitations": [
+        "Local startup_cookie label is not a recovered symbol name.",
+        "Five deterministic services only, not general Kernel32 emulation.",
+        "Post-return architectural EBP/EFLAGS/EIP remain incompletely observable in native runtime."
+      ]
+    }
+  },
+  "groups": {
+    "startup-cookie": {
+      "root": "startup_cookie",
+      "functions": [
+        "startup_cookie"
+      ],
+      "validation_contract": "cookie-v1",
+      "limitations": [
+        "Only the original helper executes; stop at the original post-call VA before CRT startup."
+      ]
+    }
+  },
+  "imports": {
+    "GetSystemTimeAsFileTime": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700078",
+      "site": "0x6ede95",
+      "token": "0xfe000000",
+      "stack_arguments": 1
+    },
+    "GetCurrentProcessId": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700054",
+      "site": "0x6edea1",
+      "token": "0xfe000010",
+      "stack_arguments": 0
+    },
+    "GetCurrentThreadId": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700034",
+      "site": "0x6edea9",
+      "token": "0xfe000020",
+      "stack_arguments": 0
+    },
+    "GetTickCount": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700090",
+      "site": "0x6edeb1",
+      "token": "0xfe000030",
+      "stack_arguments": 0
+    },
+    "QueryPerformanceCounter": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x70011c",
+      "site": "0x6edebd",
+      "token": "0xfe000040",
+      "stack_arguments": 1
+    }
+  }
+}

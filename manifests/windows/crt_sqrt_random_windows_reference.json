@@ -1,0 +1,16 @@
+{
+ "functions": [
+  "_CIsqrt"
+ ],
+ "dll": "msvcr90.dll",
+ "version": "9.0.30729.9635",
+ "inputs": 500000,
+ "domain": "ten specials; half random exponents across all finite positive doubles; half exponents near one",
+ "control_word": "0x27f",
+ "rows_sha256": "d82c1abb77bad6cc2f6eee5f1befea6cf6ec27c787a1e17435e3d7ec14933cce",
+ "probe_sha256": "2ce0ad7c5d7ff3ee33f71c6af953802f49f6ccb8430b30ce1d0e957d7305737f",
+ "host_libc": "glibc 2.39",
+ "host_machine": "x86_64",
+ "mismatches": 0,
+ "examples": []
+}

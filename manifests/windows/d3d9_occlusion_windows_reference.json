@@ -1,0 +1,49 @@
+{
+  "scope": "64-bit native Windows D3D9 HAL, synthetic 8 by 8 quad without multisampling, HRESULT then sample count where applicable",
+  "source_sha256": "9e0812823b823b5e1a3656e659deca615ebf875523c856c168ddba4f6d49c561",
+  "binary_sha256": "3bdc448b61f610963b4bca5212ff04ea6a8835701c28b0021aae889d3f12041f",
+  "capture": {
+    "fresh_getdata": [
+      0,
+      3722304989
+    ],
+    "end_without_begin": [
+      0
+    ],
+    "idle_end_result": [
+      0,
+      0
+    ],
+    "issue_begin": [
+      0
+    ],
+    "active_getdata": [
+      1,
+      2882400018
+    ],
+    "issue_begin_again": [
+      0
+    ],
+    "issue_end": [
+      0
+    ],
+    "draw_result": [
+      0,
+      64
+    ],
+    "draw_result_again": [
+      0,
+      64
+    ],
+    "null_poll": [
+      0
+    ],
+    "end_again": [
+      0
+    ],
+    "repeated_end_result": [
+      0,
+      0
+    ]
+  }
+}

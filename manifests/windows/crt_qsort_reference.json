@@ -1,0 +1,14 @@
+{
+  "function": "qsort",
+  "dll": "msvcr90.dll 9.0.30729.9635",
+  "seed": "0x51534f52",
+  "arrays": 3000,
+  "digest": [
+    "c7251702",
+    "656c9eaf"
+  ],
+  "comparator_calls": 3190466,
+  "generator": "see the probe source in tools/windows/capture_crt_qsort.py",
+  "source_sha256": "e389f9f8f6674ecad05a2d6b2523a8aae9a485e34c381cbb27e067d00a6301fa",
+  "probe_sha256": "ec702b62b2bae6ff3a8f790ad560aeb5698b779c7c8fed317a5d37f522a97edf"
+}

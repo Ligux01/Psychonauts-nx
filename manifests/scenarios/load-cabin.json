@@ -1,0 +1,7 @@
+{
+  "description": "Escape, LOAD, slot A of the shipped profile: the save loads into the cabin level",
+  "input": "400:0x39:10,1200:0x01:6,1400:0xD0:4,1500:0xD0:4,1650:0x1C:4,1900:0x1C:4,2100:0x1C:4",
+  "seconds": 600,
+  "frame_every": 200,
+  "expect": {"through_present": 11000}
+}

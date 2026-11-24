@@ -1,0 +1,40 @@
+{
+  "capture": {
+    "cs_bytes": "00000018",
+    "cs_debug_kind": "00000001",
+    "cs_lock": "FFFFFFFF",
+    "cs_recursion": "00000000",
+    "cs_owner": "00000000",
+    "cs_semaphore": "00000000",
+    "cs_spin": "020007D0",
+    "pointer_bytes": "00000004",
+    "sdk32_nonnull": "00000001",
+    "identifier_size": "0000044C",
+    "identifier_version_offset": "00000420",
+    "identifier_guid_offset": "00000438",
+    "identifier_whql_offset": "00000448",
+    "identifier_success": "00000000",
+    "identifier_bad_adapter": "8876086C",
+    "identifier_bad_unchanged": "00000001",
+    "addref": "00000002",
+    "release_extra": "00000001",
+    "query_own": "00000000",
+    "own_identity": "00000001",
+    "query_unknown": "00000000",
+    "unknown_identity": "00000001",
+    "query_unsupported": "80004002",
+    "unsupported_null": "00000001",
+    "final_release": "00000000",
+    "sdk0_nonnull": "00000000",
+    "sdk31_nonnull": "00000001",
+    "sdk33_nonnull": "00000000",
+    "complete": true
+  },
+  "identity": {
+    "source_sha256": "2a2142bb850d70167a1a1b71ee7e7f17472750bdcb21f143af879283a945068f",
+    "extension_sha256": null,
+    "binary_sha256": "90518a48a25983c8ace882643f7559ab9ab8af601c3bb9e1d8a2bcb89d38e6fa",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  },
+  "commands_path": "build/phase32/windows-identifier/commands.json"
+}

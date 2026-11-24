@@ -1,0 +1,7 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "checked_inputs": 2130706432,
+  "table_sha256": "f8331e1a825bbdcd07ec4dd1ad58668fc22aa87e352086f3ec8568f386b7c5ad",
+  "model": "u = exponent - 127; table[u & 1][mantissa >> 12] - (floor(u / 2) << 23); positive normal inputs only",
+  "note": "RSQRTSS is implementation-specific; other CPU vendors may differ."
+}

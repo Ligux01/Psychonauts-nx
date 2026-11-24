@@ -1,0 +1,23 @@
+{
+  "scope": "Native Windows x86 SDK wire layouts; no hardware caps copied",
+  "layout": {
+    "caps_bytes": 304,
+    "present_bytes": 56,
+    "mode_bytes": 16,
+    "caps_vs_offset": 196,
+    "caps_ps_offset": 204,
+    "caps_stages_offset": 148,
+    "caps_textures_offset": 152,
+    "caps_rt_offset": 240,
+    "present_window_offset": 28,
+    "present_windowed_offset": 32,
+    "present_interval_offset": 52
+  },
+  "identity": {
+    "source_sha256": "93cb1f72cf5b142d649aee5473c8c804695d95f41742bf796bcc980371f7ed8c",
+    "extension_sha256": null,
+    "binary_sha256": "506df8a68fbd3bf13b5ca4869c7610cec6c3fe82930ce03d1b2a5f75c3c42d37",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  },
+  "evidence": "build/phase33/windows-layout/"
+}

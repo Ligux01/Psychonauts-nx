@@ -1,0 +1,39 @@
+{
+  "scope": "Authored native Windows/x86 exact 1x1 L8 MANAGED texture; not Switch capabilities",
+  "capture": {
+    "l8_create_hr": "00000000",
+    "l8_nonnull": "00000001",
+    "l8_level_count": "00000001",
+    "l8_desc_hr": "00000000",
+    "l8_format": "00000032",
+    "l8_type": "00000001",
+    "l8_usage": "00000000",
+    "l8_pool": "00000001",
+    "l8_ms": "00000000",
+    "l8_quality": "00000000",
+    "l8_width": "00000001",
+    "l8_height": "00000001",
+    "l8_lock_hr": "00000000",
+    "l8_pitch": "00000004",
+    "l8_bits_nonnull": "00000001",
+    "l8_unlock_hr": "00000000",
+    "l8_read_lock_hr": "00000000",
+    "l8_read_value": "00000037",
+    "l8_read_unlock_hr": "00000000",
+    "l8_desc_bad_level_hr": "8876086C",
+    "l8_desc_bad_level_first": "A5A5A5A5",
+    "l8_unlock_unlocked_hr": "00000000",
+    "l8_final_release": "00000000"
+  },
+  "identity": {
+    "managed_texture_extension_sha256": "f4d74caeef23047a950b963db07b3c35131a4bbed9234fd322434bc2946f3546",
+    "source_sha256": "c9155db534d990ae81b5e723d91790380cc59ba56b65405304f48ebe63dde083",
+    "gamma_extension_sha256": null,
+    "texture_extension_sha256": "08d6d2a0bcb78c4bd3f4f3be63f53948557d80f9feb2bc06d7ebc4d7b194ce82",
+    "query_extension_sha256": null,
+    "device_extension_sha256": "d07622af0d72fdb8423f11870243c616d56a544e26e20b7fe5bd4d3ff60467be",
+    "extension_sha256": null,
+    "binary_sha256": "1d13b703b080e7ff9e4de2859a7ac903cad6cc9d9c4c0b2a7972964222ee4b3f",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  }
+}

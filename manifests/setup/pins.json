@@ -1,0 +1,23 @@
+{
+  "about": "Everything tools/setup/build_for_switch.py fetches or checks, pinned so every build is the same.",
+  "game": {
+    "executable": "Psychonauts.exe",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3",
+    "edition": "the Steam release of Psychonauts (2005, Windows)",
+    "steam_folder": "Psychonauts"
+  },
+  "references": [
+    {"name": "sh2-nx", "url": "https://github.com/cutarev/sh2-nx.git",
+     "commit": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e"},
+    {"name": "psychonauts-decomp", "url": "https://github.com/DrDecki/psychonauts-decomp.git",
+     "commit": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"},
+    {"name": "nfsmw-recomp", "url": "https://github.com/veritr1x/nfsmw-recomp.git",
+     "commit": "bb95925d5b58656b8b23e9df6eb0c9647be1bece"}
+  ],
+  "toolchain": {
+    "image": "docker.io/devkitpro/devkita64@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282",
+    "image_id": "551247dfe0524421b8cb608117a767c77823e76608fa2058f0eb5d5398293641"
+  },
+  "system_packages": ["git", "python3", "python3-pip", "podman", "build-essential", "rsync"],
+  "free_disk_gb": 25
+}

@@ -1,0 +1,146 @@
+{
+ "function": "strncmp",
+ "dll": "msvcr90.dll",
+ "version": "9.0.30729.9635",
+ "probe_sha256": "934195e2c2e62b36a7c65b4d500e138bd49c6da56b20b37ffab273e996799f74",
+ "rows": [
+  {
+   "first": "616263",
+   "second": "616263",
+   "count": 3,
+   "result": "00000000"
+  },
+  {
+   "first": "616263",
+   "second": "616264",
+   "count": 3,
+   "result": "ffffffff"
+  },
+  {
+   "first": "616264",
+   "second": "616263",
+   "count": 3,
+   "result": "00000001"
+  },
+  {
+   "first": "616263",
+   "second": "61627a",
+   "count": 3,
+   "result": "ffffffe9"
+  },
+  {
+   "first": "61627a",
+   "second": "616263",
+   "count": 3,
+   "result": "00000017"
+  },
+  {
+   "first": "616263",
+   "second": "6162",
+   "count": 3,
+   "result": "00000063"
+  },
+  {
+   "first": "6162",
+   "second": "616263",
+   "count": 3,
+   "result": "ffffff9d"
+  },
+  {
+   "first": "",
+   "second": "61",
+   "count": 1,
+   "result": "ffffff9f"
+  },
+  {
+   "first": "61",
+   "second": "",
+   "count": 1,
+   "result": "00000061"
+  },
+  {
+   "first": "616263",
+   "second": "616264",
+   "count": 2,
+   "result": "00000000"
+  },
+  {
+   "first": "616263",
+   "second": "78797a",
+   "count": 0,
+   "result": "00000000"
+  },
+  {
+   "first": "80",
+   "second": "01",
+   "count": 1,
+   "result": "0000007f"
+  },
+  {
+   "first": "01",
+   "second": "80",
+   "count": 1,
+   "result": "ffffff81"
+  },
+  {
+   "first": "ff",
+   "second": "01",
+   "count": 1,
+   "result": "000000fe"
+  },
+  {
+   "first": "01",
+   "second": "ff",
+   "count": 1,
+   "result": "ffffff02"
+  },
+  {
+   "first": "6161616161616161",
+   "second": "6161616161616162",
+   "count": 8,
+   "result": "ffffffff"
+  },
+  {
+   "first": "61616161616161616161616161616161",
+   "second": "61616161616161616161616161616162",
+   "count": 16,
+   "result": "ffffffff"
+  },
+  {
+   "first": "6161616161616162",
+   "second": "6161616161616161",
+   "count": 8,
+   "result": "00000001"
+  },
+  {
+   "first": "6162630078",
+   "second": "6162630079",
+   "count": 5,
+   "result": "00000000"
+  },
+  {
+   "first": "73616d652d6c6f6e672d7072656669782d31",
+   "second": "73616d652d6c6f6e672d7072656669782d32",
+   "count": 18,
+   "result": "ffffffff"
+  },
+  {
+   "first": "61626364656667",
+   "second": "6162636465667a",
+   "count": 7,
+   "result": "ffffffed"
+  },
+  {
+   "first": "6162636465",
+   "second": "616263647a",
+   "count": 5,
+   "result": "ffffffeb"
+  },
+  {
+   "first": "616263",
+   "second": "616264",
+   "count": 1000,
+   "result": "ffffffff"
+  }
+ ]
+}

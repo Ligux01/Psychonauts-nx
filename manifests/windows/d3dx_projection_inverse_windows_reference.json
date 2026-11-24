@@ -1,0 +1,55 @@
+{
+  "input_u32": [
+    "3fc4d445",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "4003382e",
+    "00000000",
+    "00000000",
+    "00000000",
+    "00000000",
+    "bf80068e",
+    "bf800000",
+    "00000000",
+    "00000000",
+    "c1200832",
+    "00000000"
+  ],
+  "matrix_u32": [
+    "3f267ab8",
+    "80000000",
+    "80000000",
+    "80000000",
+    "80000000",
+    "3ef9b815",
+    "80000000",
+    "80000000",
+    "80000000",
+    "80000000",
+    "80000000",
+    "bdccc250",
+    "80000000",
+    "80000000",
+    "bf800000",
+    "3dcccccc"
+  ],
+  "determinant_u32": "c1fc4676",
+  "x87_before_after": [
+    "0000027f",
+    "0000027f"
+  ],
+  "mxcsr_before_after": [
+    "00001f80",
+    "00001fa0"
+  ],
+  "callee_cleaned_twelve_argument_bytes": true,
+  "returns_destination": true,
+  "canaries_intact": true,
+  "input_unchanged": true,
+  "rcpss_determinant_seed": "bd01e000",
+  "probe_sha256": "a77babc03188bf9148b4b83431f057b45e95236ac46b5c490dfd48155ac02194",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "scope": "Observed camera perspective matrix inverse only"
+}

@@ -1,0 +1,756 @@
+{
+  "schema_version": 2,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "seh_prolog": {
+      "address": "0x6edb4c",
+      "size": 69,
+      "sha256": "bd8a1ba7d914de51af6d95bb915bdc23e14f0896f731eb88b91b7334d9d2bbc6",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "seh-prolog",
+        "stack_argument_slots": 2,
+        "evidence": "Reviewed original special frame/return protocol; differential contract in tools/seh_contract.py. Not ordinary cdecl."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie and scope/handler metadata, guest FS chain"
+        ],
+        "writes": [
+          "Reviewed stack frame and guest FS:[0]; no image writes"
+        ],
+        "application_writes": true,
+        "evidence": "Complete original-image/stack/TIB snapshots and independent expected record fields."
+      },
+      "limitations": [
+        "Registration/restore only; no exceptions, unwinding or handler execution.",
+        "Arithmetic EFLAGS and ordinary native EBP bridge remain incomplete."
+      ]
+    },
+    "crt_amsg_exit": {
+      "address": "0x6edc1a",
+      "size": 6,
+      "sha256": "386491f7d983f004d70485a2ed74a35ca59031c0b7af3d37a5652dd1afcefd66",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edc1a",
+            "targets": [
+              "_amsg_exit"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Imported IAT slot and caller frame"
+        ],
+        "writes": [
+          "No writes before unsupported import boundary"
+        ],
+        "application_writes": false,
+        "evidence": "Original thunk dispatch and unchanged cdecl frame at import entry."
+      },
+      "limitations": [
+        "Import body unsupported and never returns; _initterm thunk is translated but unreachable before the earlier dependency stop."
+      ]
+    },
+    "crt_initterm_e": {
+      "address": "0x6edde4",
+      "size": 6,
+      "sha256": "83af8cf0a61dc1bd8680c5b9b475eedeeffe9daac2a9cad004fd8864e18b02d7",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edde4",
+            "targets": [
+              "_initterm_e"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Exact original IAT and bounded real C table, initialized stack and original callback frame"
+        ],
+        "writes": [
+          "Callback return words and compatibility walker frame; original callbacks supply their own writes"
+        ],
+        "application_writes": false,
+        "evidence": "Actual generated first callback returns zero; existing walker then requests the second target with exact cdecl frame."
+      },
+      "limitations": [
+        "Existing bounded _initterm_e contract; vendor DLL body unavailable. Stops before the second real callback and never supplies table completion."
+      ]
+    },
+    "crt_initterm": {
+      "address": "0x6eddde",
+      "size": 6,
+      "sha256": "fb6de1387578e2fb1d7ddccd08d6b759ddd5878e8c5d5b1b2b0daa1fc06c6f03",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6eddde",
+            "targets": [
+              "_initterm"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Imported IAT slot and caller frame"
+        ],
+        "writes": [
+          "No writes before unsupported import boundary"
+        ],
+        "application_writes": false,
+        "evidence": "Original thunk dispatch and unchanged cdecl frame at import entry."
+      },
+      "limitations": [
+        "Import body unsupported and never returns; _initterm thunk is translated but unreachable before the earlier dependency stop."
+      ]
+    },
+    "first_initializer": {
+      "address": "0x6ed6be",
+      "size": 225,
+      "sha256": "ffe090128c3ccf3b0baddfa399c078cd6dbccdd005a9c04fbe211d2f5cbb9024",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [
+          "internal_empty_walk",
+          "initializer_zero",
+          "initializer_fp"
+        ],
+        "indirect": [
+          {
+            "site": "0x6ed724",
+            "targets": [
+              "__set_app_type"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          },
+          {
+            "site": "0x6ed72c",
+            "targets": [
+              "_encode_pointer"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          },
+          {
+            "site": "0x6ed73e",
+            "targets": [
+              "__p__fmode"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          },
+          {
+            "site": "0x6ed74c",
+            "targets": [
+              "__p__commode"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          },
+          {
+            "site": "0x6ed77e",
+            "targets": [
+              "__setusermatherr"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          },
+          {
+            "site": "0x6ed795",
+            "targets": [
+              "_configthreadlocale"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": true,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "internal_empty_walk": {
+      "address": "0x6edc26",
+      "size": 38,
+      "sha256": "aac940712c781f9374f57bad53f752d6eb34e550db885243b32d6051f38e23e5",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "initializer_zero": {
+      "address": "0x6ede49",
+      "size": 3,
+      "sha256": "4bc724f3b1d0caf4fe369c18cba3102e6c4ea057f63fe1587e3973134a7f755e",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "initializer_fp": {
+      "address": "0x6ede14",
+      "size": 43,
+      "sha256": "a315fd5c2183c99805299b6fa5bfe02ec2899966ae353e062511185f8a988c93",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [
+          "controlfp_tail",
+          "watson_tail"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "controlfp_tail": {
+      "address": "0x6ee012",
+      "size": 6,
+      "sha256": "591a4fbb00364709be9d5b289883d183df884378d62b9ad0163e5807800d383b",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 3,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6ee012",
+            "targets": [
+              "_controlfp_s"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "watson_tail": {
+      "address": "0x6ee00c",
+      "size": 6,
+      "sha256": "628c949236a0321407ec5ab1cf0cc9d6459577b13b9ebe70fb93ca1d8d862c6b",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 5,
+        "evidence": "Pinned original RET/cdecl or IAT-tail stack protocol, checked during bounded original execution."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6ee00c",
+            "targets": [
+              "_invoke_watson"
+            ],
+            "evidence": "Exact original IAT call; unsupported services stop before effects."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original x86 versus generated-native complete image/stack/TIB/CRT snapshots."
+      },
+      "limitations": [
+        "Normal pinned startup path only; latent indirect call and optional imports stop before effects."
+      ]
+    },
+    "crt_c_initialization": {
+      "address": "0x6ed480",
+      "size": 213,
+      "sha256": "59107faac4360da6343b3a81a2569e69de8110b88de93ddee11f55ad2a1b6e70",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "bounded-prefix",
+        "stack_argument_slots": 0,
+        "evidence": "Original special-frame CRT prefix; original branches, import returns and dependency entry frames are checked."
+      },
+      "dependencies": {
+        "direct": [
+          "seh_prolog",
+          "crt_amsg_exit",
+          "crt_initterm_e",
+          "crt_initterm"
+        ],
+        "indirect": [
+          {
+            "site": "0x6ed498",
+            "targets": [
+              "GetStartupInfoA"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed4be",
+            "targets": [
+              "InterlockedCompareExchange"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed4d8",
+            "targets": [
+              "Sleep"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed54f",
+            "targets": [
+              "InterlockedExchange"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Reviewed stack/frame, cookie, IAT and TIB; lock and initialization-state globals"
+        ],
+        "writes": [
+          "Reviewed frame/startup buffer; lock through atomic imports; original init-state and already-initialized globals"
+        ],
+        "application_writes": true,
+        "evidence": "Exact original-image/stack/TIB snapshots, original lock path and independent NULL-skip/callback-request postconditions."
+      },
+      "limitations": [
+        "Normal ordered C initialization; stop at unresolved C++ initialization target."
+      ]
+    },
+    "second_initializer": {
+      "address": "0x6eda45",
+      "size": 13,
+      "sha256": "b96daa2e0e19da4a44d98ba812dbfaef5deb1c896c490abbbbfbfc95f3847f6c",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original argument-free normal call/RET; nested SEH helpers use their special frame contract."
+      },
+      "dependencies": {
+        "direct": [
+          "cpu_probe"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": true,
+        "evidence": "Original-x86 and generated-native normal startup snapshots and exact frame/CPU contracts."
+      },
+      "limitations": [
+        "Normal CPU probe path only; exception filter/handler entries stop before execution."
+      ]
+    },
+    "cpu_probe": {
+      "address": "0x6ed9e3",
+      "size": 98,
+      "sha256": "61ca70bde51cfae8fb59959cd5c3d6840cb00422212ba4f3b635aaf24eb354aa",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original argument-free normal call/RET; nested SEH helpers use their special frame contract."
+      },
+      "dependencies": {
+        "direct": [
+          "sse_probe"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": false,
+        "evidence": "Original-x86 and generated-native normal startup snapshots and exact frame/CPU contracts."
+      },
+      "limitations": [
+        "Normal CPU probe path only; exception filter/handler entries stop before execution."
+      ]
+    },
+    "sse_probe": {
+      "address": "0x6ed993",
+      "size": 80,
+      "sha256": "dd5c2f22095d2780d10581241093f79597d8d76c7062e1edbede78495d508d81",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original argument-free normal call/RET; nested SEH helpers use their special frame contract."
+      },
+      "dependencies": {
+        "direct": [
+          "seh_prolog",
+          "seh_epilog"
+        ],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Mapped PE headers, selected globals, owned CRT data, initialized stack and exact IAT slots"
+        ],
+        "writes": [
+          "Original initializer globals and stack; imported mode pointers name owned CRT data"
+        ],
+        "application_writes": true,
+        "evidence": "Original-x86 and generated-native normal startup snapshots and exact frame/CPU contracts."
+      },
+      "limitations": [
+        "Normal CPU probe path only; exception filter/handler entries stop before execution."
+      ]
+    },
+    "seh_epilog": {
+      "address": "0x6edb91",
+      "size": 20,
+      "sha256": "39142b8d79823b8b3c0dd534ee99caf6c8cce4347b7608cfc004a14c873f7411",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "seh-epilog",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed original special frame/return protocol; differential contract in tools/seh_contract.py. Not ordinary cdecl."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie and scope/handler metadata, guest FS chain"
+        ],
+        "writes": [
+          "Reviewed stack frame and guest FS:[0]; no image writes"
+        ],
+        "application_writes": true,
+        "evidence": "Complete original-image/stack/TIB snapshots and independent expected record fields."
+      },
+      "limitations": [
+        "Registration/restore only; no exceptions, unwinding or handler execution.",
+        "Arithmetic EFLAGS and ordinary native EBP bridge remain incomplete."
+      ]
+    },
+    "filter_initializer": {
+      "address": "0x6edc0c",
+      "size": 14,
+      "sha256": "ff5dcdcdcd587807a549330fda9499590549bb907ec3e00b94144ace3077901e",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 0,
+        "evidence": "Reviewed initializer-table target; four reachable instructions, one stdcall argument, bare RET and zero EAX result. No frame or original caller arguments."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edc11",
+            "targets": [
+              "SetUnhandledExceptionFilter"
+            ],
+            "evidence": "Original absolute IAT call at 0x00700018, matching imported name."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Guest stack and original filter-service IAT slot."
+        ],
+        "writes": [
+          "Exactly the pushed callback at ESP-4 and API return VA at ESP-8; OS registration state is separate."
+        ],
+        "application_writes": false,
+        "evidence": "Original-x86 hooks and exact initialized image/stack postcondition; no FS or game-global access."
+      },
+      "limitations": [
+        "Local descriptive name, not a recovered symbol.",
+        "Registers callback 0x006EDBCA but does not execute it or implement SEH."
+      ]
+    }
+  },
+  "groups": {
+    "crt-c-initialization": {
+      "root": "crt_c_initialization",
+      "functions": [
+        "seh_prolog",
+        "crt_amsg_exit",
+        "crt_initterm_e",
+        "crt_initterm",
+        "first_initializer",
+        "internal_empty_walk",
+        "initializer_zero",
+        "initializer_fp",
+        "controlfp_tail",
+        "watson_tail",
+        "crt_c_initialization",
+        "second_initializer",
+        "cpu_probe",
+        "sse_probe",
+        "seh_epilog",
+        "filter_initializer"
+      ],
+      "validation_contract": "crt-c-initialization-v1",
+      "limitations": [
+        "Fail closed before unsupported exception/CPP targets."
+      ]
+    }
+  },
+  "imports": {
+    "GetStartupInfoA": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x70001c",
+      "site": "0x6ed498",
+      "token": "0xfe000060",
+      "stack_arguments": 1
+    },
+    "InterlockedCompareExchange": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700020",
+      "site": "0x6ed4be",
+      "token": "0xfe000070",
+      "stack_arguments": 3
+    },
+    "Sleep": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x7000a4",
+      "site": "0x6ed4d8",
+      "token": "0xfe000080",
+      "stack_arguments": 1
+    },
+    "InterlockedExchange": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700024",
+      "site": "0x6ed54f",
+      "token": "0xfe000090",
+      "stack_arguments": 2
+    },
+    "_amsg_exit": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x70017c",
+      "site": "0x6edc1a",
+      "token": "0xfe0000a0",
+      "stack_arguments": 1
+    },
+    "_initterm_e": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x70015c",
+      "site": "0x6edde4",
+      "token": "0xfe0000b0",
+      "stack_arguments": 2
+    },
+    "_initterm": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700160",
+      "site": "0x6eddde",
+      "token": "0xfe0000c0",
+      "stack_arguments": 2
+    },
+    "__set_app_type": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700140",
+      "site": "0x6ed724",
+      "token": "0xfe000100",
+      "stack_arguments": 1
+    },
+    "_encode_pointer": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x70018c",
+      "site": "0x6ed72c",
+      "token": "0xfe000110",
+      "stack_arguments": 1
+    },
+    "__p__fmode": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700144",
+      "site": "0x6ed73e",
+      "token": "0xfe000120",
+      "stack_arguments": 0
+    },
+    "__p__commode": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700148",
+      "site": "0x6ed74c",
+      "token": "0xfe000130",
+      "stack_arguments": 0
+    },
+    "__setusermatherr": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700154",
+      "site": "0x6ed77e",
+      "token": "0xfe000140",
+      "stack_arguments": 1
+    },
+    "_configthreadlocale": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700158",
+      "site": "0x6ed795",
+      "token": "0xfe000150",
+      "stack_arguments": 1
+    },
+    "_controlfp_s": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700350",
+      "site": "0x6ee012",
+      "token": "0xfe000160",
+      "stack_arguments": 3
+    },
+    "_invoke_watson": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700130",
+      "site": "0x6ee00c",
+      "token": "0xfe000170",
+      "stack_arguments": 5
+    },
+    "SetUnhandledExceptionFilter": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700018",
+      "site": "0x6edc11",
+      "token": "0xfe000050",
+      "stack_arguments": 1
+    }
+  },
+  "boundaries": {
+    "post_lock": {
+      "site": "0x6ed54b",
+      "target": "0x6ed555",
+      "evidence": "Original same-owner branch skips release; checked pre-next-stage breakpoint."
+    },
+    "init_failure": {
+      "site": "0x6ed51a",
+      "target": "0x6ed64d",
+      "evidence": "Static nonzero initializer-result exit; unreachable while _initterm_e stops at import entry."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+  "checked_inputs": 4194304000,
+  "max_exponent": 250,
+  "table_sha256": "83026b9b29dbe3720c551e35f8d43574a48bda109c3b764e63326d7efb7a8bd1",
+  "model": "(table[mantissa>>12]-((exponent-127)<<23))|sign",
+  "note": "RCPSS is implementation-specific; other CPU vendors may differ."
+}

@@ -1,0 +1,1357 @@
+{
+  "source": "Real Windows x86 MSVCR90 _stricmp in initial C locale",
+  "dll_sha256": "1e984b8d06618ed54733d00a2a3f44fde4c6cb11d9a2e4635c7c0312cde7b91a",
+  "pointer_bits": 32,
+  "results": [
+    {
+      "left": "",
+      "right": "",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": ".",
+      "result": -46,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "..",
+      "result": -46,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "a",
+      "result": -97,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "A",
+      "result": -97,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "abc",
+      "result": -97,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "ABC",
+      "result": -97,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "abD",
+      "result": -97,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "Profiles",
+      "result": -112,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "profile 1",
+      "result": -112,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "Z",
+      "result": -122,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "[",
+      "result": -91,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "_",
+      "result": -95,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "9",
+      "result": -57,
+      "errno": 1234
+    },
+    {
+      "left": "",
+      "right": "{",
+      "result": -123,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "",
+      "result": 46,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": ".",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "..",
+      "result": -46,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "a",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "A",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "abc",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "ABC",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "abD",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "Profiles",
+      "result": -66,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "profile 1",
+      "result": -66,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "Z",
+      "result": -76,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "[",
+      "result": -45,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "_",
+      "result": -49,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "9",
+      "result": -11,
+      "errno": 1234
+    },
+    {
+      "left": ".",
+      "right": "{",
+      "result": -77,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "",
+      "result": 46,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": ".",
+      "result": 46,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "..",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "a",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "A",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "abc",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "ABC",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "abD",
+      "result": -51,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "Profiles",
+      "result": -66,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "profile 1",
+      "result": -66,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "Z",
+      "result": -76,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "[",
+      "result": -45,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "_",
+      "result": -49,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "9",
+      "result": -11,
+      "errno": 1234
+    },
+    {
+      "left": "..",
+      "right": "{",
+      "result": -77,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "",
+      "result": 97,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": ".",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "..",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "a",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "A",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "abc",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "ABC",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "abD",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "Profiles",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "profile 1",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "Z",
+      "result": -25,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "[",
+      "result": 6,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "_",
+      "result": 2,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "9",
+      "result": 40,
+      "errno": 1234
+    },
+    {
+      "left": "a",
+      "right": "{",
+      "result": -26,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "",
+      "result": 97,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": ".",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "..",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "a",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "A",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "abc",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "ABC",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "abD",
+      "result": -98,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "Profiles",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "profile 1",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "Z",
+      "result": -25,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "[",
+      "result": 6,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "_",
+      "result": 2,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "9",
+      "result": 40,
+      "errno": 1234
+    },
+    {
+      "left": "A",
+      "right": "{",
+      "result": -26,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "",
+      "result": 97,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": ".",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "..",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "a",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "A",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "abc",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "ABC",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "abD",
+      "result": -1,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "Profiles",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "profile 1",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "Z",
+      "result": -25,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "[",
+      "result": 6,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "_",
+      "result": 2,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "9",
+      "result": 40,
+      "errno": 1234
+    },
+    {
+      "left": "abc",
+      "right": "{",
+      "result": -26,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "",
+      "result": 97,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": ".",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "..",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "a",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "A",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "abc",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "ABC",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "abD",
+      "result": -1,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "Profiles",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "profile 1",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "Z",
+      "result": -25,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "[",
+      "result": 6,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "_",
+      "result": 2,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "9",
+      "result": 40,
+      "errno": 1234
+    },
+    {
+      "left": "ABC",
+      "right": "{",
+      "result": -26,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "",
+      "result": 97,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": ".",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "..",
+      "result": 51,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "a",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "A",
+      "result": 98,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "abc",
+      "result": 1,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "ABC",
+      "result": 1,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "abD",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "Profiles",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "profile 1",
+      "result": -15,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "Z",
+      "result": -25,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "[",
+      "result": 6,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "_",
+      "result": 2,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "9",
+      "result": 40,
+      "errno": 1234
+    },
+    {
+      "left": "abD",
+      "right": "{",
+      "result": -26,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "",
+      "result": 112,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": ".",
+      "result": 66,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "..",
+      "result": 66,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "a",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "A",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "abc",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "ABC",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "abD",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "Profiles",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "profile 1",
+      "result": 83,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "Z",
+      "result": -10,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "[",
+      "result": 21,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "_",
+      "result": 17,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "9",
+      "result": 55,
+      "errno": 1234
+    },
+    {
+      "left": "Profiles",
+      "right": "{",
+      "result": -11,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "",
+      "result": 112,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": ".",
+      "result": 66,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "..",
+      "result": 66,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "a",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "A",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "abc",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "ABC",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "abD",
+      "result": 15,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "Profiles",
+      "result": -83,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "profile 1",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "Z",
+      "result": -10,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "[",
+      "result": 21,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "_",
+      "result": 17,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "9",
+      "result": 55,
+      "errno": 1234
+    },
+    {
+      "left": "profile 1",
+      "right": "{",
+      "result": -11,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "",
+      "result": 122,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": ".",
+      "result": 76,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "..",
+      "result": 76,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "a",
+      "result": 25,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "A",
+      "result": 25,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "abc",
+      "result": 25,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "ABC",
+      "result": 25,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "abD",
+      "result": 25,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "Profiles",
+      "result": 10,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "profile 1",
+      "result": 10,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "Z",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "[",
+      "result": 31,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "_",
+      "result": 27,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "9",
+      "result": 65,
+      "errno": 1234
+    },
+    {
+      "left": "Z",
+      "right": "{",
+      "result": -1,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "",
+      "result": 91,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": ".",
+      "result": 45,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "..",
+      "result": 45,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "a",
+      "result": -6,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "A",
+      "result": -6,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "abc",
+      "result": -6,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "ABC",
+      "result": -6,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "abD",
+      "result": -6,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "Profiles",
+      "result": -21,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "profile 1",
+      "result": -21,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "Z",
+      "result": -31,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "[",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "_",
+      "result": -4,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "9",
+      "result": 34,
+      "errno": 1234
+    },
+    {
+      "left": "[",
+      "right": "{",
+      "result": -32,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "",
+      "result": 95,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": ".",
+      "result": 49,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "..",
+      "result": 49,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "a",
+      "result": -2,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "A",
+      "result": -2,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "abc",
+      "result": -2,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "ABC",
+      "result": -2,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "abD",
+      "result": -2,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "Profiles",
+      "result": -17,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "profile 1",
+      "result": -17,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "Z",
+      "result": -27,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "[",
+      "result": 4,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "_",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "9",
+      "result": 38,
+      "errno": 1234
+    },
+    {
+      "left": "_",
+      "right": "{",
+      "result": -28,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "",
+      "result": 57,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": ".",
+      "result": 11,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "..",
+      "result": 11,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "a",
+      "result": -40,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "A",
+      "result": -40,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "abc",
+      "result": -40,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "ABC",
+      "result": -40,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "abD",
+      "result": -40,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "Profiles",
+      "result": -55,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "profile 1",
+      "result": -55,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "Z",
+      "result": -65,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "[",
+      "result": -34,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "_",
+      "result": -38,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "9",
+      "result": 0,
+      "errno": 1234
+    },
+    {
+      "left": "9",
+      "right": "{",
+      "result": -66,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "",
+      "result": 123,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": ".",
+      "result": 77,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "..",
+      "result": 77,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "a",
+      "result": 26,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "A",
+      "result": 26,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "abc",
+      "result": 26,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "ABC",
+      "result": 26,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "abD",
+      "result": 26,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "Profiles",
+      "result": 11,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "profile 1",
+      "result": 11,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "Z",
+      "result": 1,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "[",
+      "result": 32,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "_",
+      "result": 28,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "9",
+      "result": 66,
+      "errno": 1234
+    },
+    {
+      "left": "{",
+      "right": "{",
+      "result": 0,
+      "errno": 1234
+    }
+  ]
+}

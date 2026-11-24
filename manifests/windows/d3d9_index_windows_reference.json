@@ -1,0 +1,31 @@
+{
+  "scope": "Reached26208-byte WRITEONLY INDEX16 MANAGED index buffer",
+  "capture": {
+    "ib_create_hr": "00000000",
+    "ib_desc_hr": "00000000",
+    "ib_desc_bytes": "00000014",
+    "ib_format": "00000065",
+    "ib_type": "00000007",
+    "ib_usage": "00000008",
+    "ib_pool": "00000001",
+    "ib_size": "00006660",
+    "ib_lock_hr": "00000000",
+    "ib_unlock_hr": "00000000",
+    "ib_release": "00000000",
+    "ib_zero_hr": "8876086C",
+    "ib_zero_output": "00000000"
+  },
+  "identity": {
+    "trig_extension_sha256": null,
+    "buffer_extension_sha256": "51042efefd188c379a0d26d1c2804d14e6c177d62e39e3cd4840fe48bc12b39c",
+    "managed_texture_extension_sha256": "a81a277fb1dd2843420300462a5a5e8316c451862c53033dc8421f1d487da3a1",
+    "source_sha256": "c67cce8a1025aff0ee3f489d90e6f59dbf813c7532f6765fff856de8e42d93af",
+    "gamma_extension_sha256": null,
+    "texture_extension_sha256": "08d6d2a0bcb78c4bd3f4f3be63f53948557d80f9feb2bc06d7ebc4d7b194ce82",
+    "query_extension_sha256": null,
+    "device_extension_sha256": "d07622af0d72fdb8423f11870243c616d56a544e26e20b7fe5bd4d3ff60467be",
+    "extension_sha256": null,
+    "binary_sha256": "8302268626111cd82920173909e790e5eb182a60a555fd42e33d36c178fbf100",
+    "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
+  }
+}

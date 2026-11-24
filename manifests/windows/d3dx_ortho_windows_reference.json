@@ -1,0 +1,19 @@
+{
+  "function": "D3DXMatrixOrthoRH",
+  "dll": "d3dx9_40.dll",
+  "dll_sha256": "16fd909aeb68d0d1aca8529dc7f78880b97d6649d70ce8d03a2c858bc28e216b",
+  "selected_routine": "x87 at RVA 0x200586 (no CPU dispatch)",
+  "random_differential": {
+    "control_stable": true,
+    "digest": [
+      "784eb161",
+      "abadb8dc"
+    ],
+    "non_finite_cases": 18016,
+    "seed": "0x4f525448",
+    "count": 65536,
+    "generator": "per case: one word picks a 640x480 view when its low two bits are 0; four words w, h, zn, zf (as in capture_d3dx_rotation.py)",
+    "source_sha256": "ea3d6680a1ade5f0336e2600498a0e7c3d7925783e859342a2a447ebca3b0147",
+    "probe_sha256": "3359086f0ff718dee42b34562a35f5d41e11b7a9aa0a9b2964d1d752003480fa"
+  }
+}

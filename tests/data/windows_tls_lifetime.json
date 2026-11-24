@@ -1,0 +1,40 @@
+{
+  "pointer_bytes": 4,
+  "rows": [
+    {
+      "name": "main_free",
+      "value": 1,
+      "error": 1234
+    },
+    {
+      "name": "other_after_free",
+      "value": 0,
+      "error": 0
+    },
+    {
+      "name": "other_freed_set",
+      "value": 1,
+      "error": 1234
+    },
+    {
+      "name": "main_after_free",
+      "value": 0,
+      "error": 0
+    },
+    {
+      "name": "same_index",
+      "value": 1,
+      "error": 1234
+    },
+    {
+      "name": "main_after_realloc",
+      "value": 0,
+      "error": 0
+    },
+    {
+      "name": "other_after_realloc",
+      "value": 333,
+      "error": 0
+    }
+  ]
+}

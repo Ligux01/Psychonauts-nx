@@ -1,0 +1,292 @@
+{
+  "schema_version": 2,
+  "executable": {
+    "sha1": "21e9b89c80347c8360a8ce4b17ce45e7cd1d4a07",
+    "sha256": "cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3"
+  },
+  "revisions": {
+    "sh2": "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e",
+    "decomp": "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"
+  },
+  "functions": {
+    "seh_prolog": {
+      "address": "0x6edb4c",
+      "size": 69,
+      "sha256": "bd8a1ba7d914de51af6d95bb915bdc23e14f0896f731eb88b91b7334d9d2bbc6",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "seh-prolog",
+        "stack_argument_slots": 2,
+        "evidence": "Reviewed original special frame/return protocol; differential contract in tools/seh_contract.py. Not ordinary cdecl."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": []
+      },
+      "memory_contract": {
+        "reads": [
+          "Initialized guest stack, original cookie and scope/handler metadata, guest FS chain"
+        ],
+        "writes": [
+          "Reviewed stack frame and guest FS:[0]; no image writes"
+        ],
+        "application_writes": true,
+        "evidence": "Complete original-image/stack/TIB snapshots and independent expected record fields."
+      },
+      "limitations": [
+        "Registration/restore only; no exceptions, unwinding or handler execution.",
+        "Arithmetic EFLAGS and ordinary native EBP bridge remain incomplete."
+      ]
+    },
+    "crt_lock": {
+      "address": "0x6ed480",
+      "size": 213,
+      "sha256": "59107faac4360da6343b3a81a2569e69de8110b88de93ddee11f55ad2a1b6e70",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "bounded-prefix",
+        "stack_argument_slots": 0,
+        "evidence": "Original special-frame CRT prefix; original branches, import returns and dependency entry frames are checked."
+      },
+      "dependencies": {
+        "direct": [
+          "seh_prolog",
+          "crt_amsg_exit",
+          "crt_initterm_e",
+          "crt_initterm"
+        ],
+        "indirect": [
+          {
+            "site": "0x6ed498",
+            "targets": [
+              "GetStartupInfoA"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed4be",
+            "targets": [
+              "InterlockedCompareExchange"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed4d8",
+            "targets": [
+              "Sleep"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          },
+          {
+            "site": "0x6ed54f",
+            "targets": [
+              "InterlockedExchange"
+            ],
+            "evidence": "Original reviewed IAT call; scoped import behavior and independently observed return/boundary."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Reviewed stack/frame, cookie, IAT and TIB; lock and initialization-state globals"
+        ],
+        "writes": [
+          "Reviewed frame/startup buffer; lock through atomic imports; original init-state and already-initialized globals"
+        ],
+        "application_writes": true,
+        "evidence": "Full image/stack/TIB comparison and independent path-specific expected state."
+      },
+      "limitations": [
+        "Stops before _initterm_e/_amsg_exit/_initterm behavior; fourth contended Sleep entry or post-lock boundary.",
+        "Release tested only with preinitialized state 2; no completed initialization or general concurrency/Windows equivalence."
+      ]
+    },
+    "crt_amsg_exit": {
+      "address": "0x6edc1a",
+      "size": 6,
+      "sha256": "386491f7d983f004d70485a2ed74a35ca59031c0b7af3d37a5652dd1afcefd66",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 1,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edc1a",
+            "targets": [
+              "_amsg_exit"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Imported IAT slot and caller frame"
+        ],
+        "writes": [
+          "No writes before unsupported import boundary"
+        ],
+        "application_writes": false,
+        "evidence": "Original thunk dispatch and unchanged cdecl frame at import entry."
+      },
+      "limitations": [
+        "Import body unsupported and never returns; _initterm thunk is translated but unreachable before the earlier dependency stop."
+      ]
+    },
+    "crt_initterm_e": {
+      "address": "0x6edde4",
+      "size": 6,
+      "sha256": "83af8cf0a61dc1bd8680c5b9b475eedeeffe9daac2a9cad004fd8864e18b02d7",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6edde4",
+            "targets": [
+              "_initterm_e"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Imported IAT slot and caller frame"
+        ],
+        "writes": [
+          "No writes before unsupported import boundary"
+        ],
+        "application_writes": false,
+        "evidence": "Original thunk dispatch and unchanged cdecl frame at import entry."
+      },
+      "limitations": [
+        "Import body unsupported and never returns; _initterm thunk is translated but unreachable before the earlier dependency stop."
+      ]
+    },
+    "crt_initterm": {
+      "address": "0x6eddde",
+      "size": 6,
+      "sha256": "fb6de1387578e2fb1d7ddccd08d6b759ddd5878e8c5d5b1b2b0daa1fc06c6f03",
+      "abi": {
+        "status": "verified",
+        "calling_convention": "cdecl",
+        "stack_argument_slots": 2,
+        "evidence": "Pinned six-byte IAT tail thunk preserves actual caller frame; import entry only, no supplied DLL body."
+      },
+      "dependencies": {
+        "direct": [],
+        "indirect": [
+          {
+            "site": "0x6eddde",
+            "targets": [
+              "_initterm"
+            ],
+            "evidence": "Reviewed single original JMP through the exact imported IAT slot."
+          }
+        ]
+      },
+      "memory_contract": {
+        "reads": [
+          "Imported IAT slot and caller frame"
+        ],
+        "writes": [
+          "No writes before unsupported import boundary"
+        ],
+        "application_writes": false,
+        "evidence": "Original thunk dispatch and unchanged cdecl frame at import entry."
+      },
+      "limitations": [
+        "Import body unsupported and never returns; _initterm thunk is translated but unreachable before the earlier dependency stop."
+      ]
+    }
+  },
+  "groups": {
+    "crt-lock": {
+      "root": "crt_lock",
+      "functions": [
+        "crt_lock",
+        "seh_prolog",
+        "crt_amsg_exit",
+        "crt_initterm_e",
+        "crt_initterm"
+      ],
+      "validation_contract": "crt-lock-v1",
+      "limitations": [
+        "Bounded pre-initializer execution; no unknown initializer is bypassed."
+      ]
+    }
+  },
+  "imports": {
+    "GetStartupInfoA": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x70001c",
+      "site": "0x6ed498",
+      "token": "0xfe000060",
+      "stack_arguments": 1
+    },
+    "InterlockedCompareExchange": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700020",
+      "site": "0x6ed4be",
+      "token": "0xfe000070",
+      "stack_arguments": 3
+    },
+    "Sleep": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x7000a4",
+      "site": "0x6ed4d8",
+      "token": "0xfe000080",
+      "stack_arguments": 1
+    },
+    "InterlockedExchange": {
+      "dll": "KERNEL32.dll",
+      "iat": "0x700024",
+      "site": "0x6ed54f",
+      "token": "0xfe000090",
+      "stack_arguments": 2
+    },
+    "_amsg_exit": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x70017c",
+      "site": "0x6edc1a",
+      "token": "0xfe0000a0",
+      "stack_arguments": 1
+    },
+    "_initterm_e": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x70015c",
+      "site": "0x6edde4",
+      "token": "0xfe0000b0",
+      "stack_arguments": 2
+    },
+    "_initterm": {
+      "dll": "MSVCR90.dll",
+      "iat": "0x700160",
+      "site": "0x6eddde",
+      "token": "0xfe0000c0",
+      "stack_arguments": 2
+    }
+  },
+  "boundaries": {
+    "post_lock": {
+      "site": "0x6ed54b",
+      "target": "0x6ed555",
+      "evidence": "Original same-owner branch skips release; checked pre-next-stage breakpoint."
+    },
+    "init_failure": {
+      "site": "0x6ed51a",
+      "target": "0x6ed64d",
+      "evidence": "Static nonzero initializer-result exit; unreachable while _initterm_e stops at import entry."
+    }
+  }
+}

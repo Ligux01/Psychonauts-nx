@@ -1,0 +1,13 @@
+{
+  "description": "From the title, open the notebook, select Exit to Desktop, and confirm.",
+  "input": "400:0x39:10,1200:0x01:6,1400:0xD0:4,1500:0xD0:4,1600:0xD0:4,1900:0x1C:4,2200:0x1C:4",
+  "seconds": 60,
+  "frame_every": 0,
+  "environment": {
+    "PSYNX_RENDER_THREAD": "1",
+    "PSYNX_SOUND_OUTPUT": "0"
+  },
+  "expect": {
+    "stop": "player ended the run"
+  }
+}

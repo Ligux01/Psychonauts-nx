@@ -1,0 +1,7 @@
+{
+  "description": "title, brain menu, Enter turns the brain, Escape opens the notebook, Space closes it",
+  "input": "400:0x39:10,1300:0x1C:6,1700:0xD0:6,2000:0x1C:6,2400:0x01:6,2800:0x39:6",
+  "seconds": 400,
+  "frame_every": 100,
+  "expect": {"through_present": 3200}
+}

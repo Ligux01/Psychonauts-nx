@@ -1,0 +1,7 @@
+{
+  "description": "a connected XInput pad: the title shows (A); A starts the game",
+  "pad": "400:0x1000:10",
+  "seconds": 200,
+  "frame_every": 100,
+  "expect": {"through_present": 600}
+}

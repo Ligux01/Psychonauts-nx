@@ -1,0 +1,40 @@
+{
+  "pointer_bytes": 4,
+  "rows": [
+    {
+      "path": "plain.bin",
+      "result": 32,
+      "error": 1234
+    },
+    {
+      "path": "hidden.bin",
+      "result": 34,
+      "error": 1234
+    },
+    {
+      "path": "WorkResource",
+      "result": 16,
+      "error": 1234
+    },
+    {
+      "path": "missing.ini",
+      "result": 4294967295,
+      "error": 2
+    },
+    {
+      "path": "WorkResource\\..\\missing.ini",
+      "result": 4294967295,
+      "error": 2
+    },
+    {
+      "path": "WorkResource\\missing.ini",
+      "result": 4294967295,
+      "error": 2
+    },
+    {
+      "path": "Missing\\missing.ini",
+      "result": 4294967295,
+      "error": 3
+    }
+  ]
+}
