@@ -11,7 +11,6 @@ add one file from this page, and play. None of the game is included here.
 
 - ✅ A **Switch with homebrew** (Atmosphère and the Homebrew Menu; [switch.hacks.guide](https://switch.hacks.guide) shows how)
 - ✅ **Psychonauts on Steam**, the Windows version, installed on a PC
-- ✅ **6 GB free** on the Switch's SD card
 
 ---
 
