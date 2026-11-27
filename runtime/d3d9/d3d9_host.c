@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "../guest/host_thread.h"
 #ifndef PSYCH_D3D9_NO_GPU
 #include "d3d9_shader_glsl.h"
 #endif
@@ -160,6 +161,7 @@ typedef struct {
     int ps11;                /* ps_1_1: sampler types come from the bound textures */
     uint32_t declared_cubes; /* ps_2_x: samplers declared as cube maps */
 #ifndef PSYCH_D3D9_NO_GPU
+    uint64_t bytecode_hash;
     ShaderInfo *info; /* constants and flow-control values the stage defines itself */
     char *source;     /* GLSL not compiled yet (stage_shader); NULL once compiled */
     unsigned char *bytecode; /* ps_1_1: kept to compile cube variants */
@@ -203,6 +205,22 @@ static double profile_ms[PROFILE_COUNT];
 static uint32_t profile_draws;
 static uint64_t profile_uniform_writes, profile_uniform_reuses;
 static int profile_on = -1;
+/* Always on with PSYNX_PRESENT_LOG (the Switch log): where each frame's time went, in
+ * microseconds since the last log line. Waits are the game's thread blocked on the render
+ * thread (queue full, the previous present not finished, or a call that needs a reply);
+ * the render thread is busy whenever it is not idle waiting for commands; swap is the part
+ * of that in the window's swap. */
+static uint64_t split_wait_us, split_render_idle_us, split_swap_us;
+/* The game thread's CPU time (microseconds since its start) at its latest present, stored by
+ * psych_d9_host_present on that thread; the log line runs on the render thread when it is on.
+ * UINT64_MAX: the kernel cannot say. */
+static uint64_t split_game_cpu_us = UINT64_MAX;
+static void split_add(uint64_t *counter, double milliseconds) {
+    if (milliseconds > 0.0) __atomic_fetch_add(counter, (uint64_t)(milliseconds * 1000.0), __ATOMIC_RELAXED);
+}
+static double split_take(uint64_t *counter) {
+    return (double)__atomic_exchange_n(counter, 0, __ATOMIC_RELAXED) / 1000.0;
+}
 /* Host calls since the start, by kind (also printed with PSYNX_DRAW_PROFILE): requests by op,
  * transfers, occlusion data reads, clears and stretches. */
 static uint32_t calls_request[64], calls_transfer, calls_query_data, calls_clear, calls_stretch;
@@ -215,6 +233,18 @@ static double profile_mark(unsigned section, double since) {
     return now;
 }
 
+/* The render queue reports asynchronous GL errors at the next checked
+ * command. Diagnosing a single failing draw can opt into immediate checks. */
+static int check_gl_each_draw(void) {
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *value = getenv("PSYNX_GL_CHECK_DRAWS");
+        enabled = value && *value == '1';
+    }
+    return enabled;
+}
+
+static int render_on(void);
 static HostGl gl;
 static uint32_t target_texture;
 static uint32_t target_depth;
@@ -245,7 +275,8 @@ static uint32_t next_stage = 1;
 #endif
 static HostProgram programs[PROGRAM_LIMIT];
 static uint32_t draw_vertex_array;   /* OpenGL objects drawing uses; made at the first draw */
-static uint32_t draw_program, draw_input_mask;
+static uint32_t draw_program, draw_input_mask, draw_index_buffer;
+static int draw_fixed_state_valid;
 static struct {
     uint32_t handle, offset, stride, type;
 } draw_inputs[16];
@@ -496,6 +527,8 @@ static void device_release(void) {
     draw_vertex_array = 0;
     draw_program = 0;
     draw_input_mask = 0;
+    draw_index_buffer = 0;
+    draw_fixed_state_valid = 0;
     memset(draw_inputs, 0, sizeof draw_inputs);
     memset(draw_samplers, 0, sizeof draw_samplers);
     memset(draw_sampler_state, 0, sizeof draw_sampler_state);
@@ -680,6 +713,7 @@ static uint32_t targets_set(uint32_t color, uint32_t depth) {
             return refuse("depth-stencil target is not a depth-stencil surface");
     }
     if (psych_d9_platform_has_gpu()) {
+        int new_framebuffer = 0;
         if (!color && depth == PSYCH_D9_DEVICE_DEPTH) {
             gl.glBindFramebuffer(GL_FRAMEBUFFER, target_framebuffer);
         } else {
@@ -705,9 +739,14 @@ static uint32_t targets_set(uint32_t color, uint32_t depth) {
                 target_framebuffers[row].color = color;
                 target_framebuffers[row].depth = depth;
                 target_framebuffers[row].name = name;
+                new_framebuffer = 1;
             }
         }
-        if (gl.glGetError()) return refuse("render target binding");
+        /* Binding a known complete framebuffer is an asynchronous command on
+         * the render thread. glGetError would drain Mesa's queue at every target
+         * change. Keep the creation check and check queued GL work at Present. */
+        if ((new_framebuffer || !render_on() || check_gl_each_draw()) && gl.glGetError())
+            return refuse("render target binding");
     }
     current_color = color;
     current_depth = depth;
@@ -765,6 +804,7 @@ static uint32_t clear_locked(uint32_t flags, uint32_t color, float depth, uint32
     gl.glClearStencil((int32_t)stencil);
     gl.glClear(bits);
     gl.glDisable(GL_SCISSOR_TEST);
+    draw_fixed_state_valid = 0;
     if (gl.glGetError()) return refuse("clear");
     return 1;
 }
@@ -813,6 +853,7 @@ static uint32_t present_locked(void) {
             (presented_frames < (limit ? (uint32_t)strtoul(limit, NULL, 10) : 16u) || (step && presented_frames % step == 0)))
             save_frame(folder, presented_frames);
         gl.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        draw_fixed_state_valid = 0;
         gl.glDisable(GL_SCISSOR_TEST);
         gl.glColorMask(1, 1, 1, 1);
         /* The back buffer's first row is the top of the picture; the window's is the bottom. */
@@ -820,8 +861,9 @@ static uint32_t present_locked(void) {
             gl.glBlitFramebuffer(0, 0, (int32_t)back_width, (int32_t)back_height, 0, (int32_t)height, (int32_t)width, 0,
                                  GL_COLOR_BUFFER_BIT, GL_LINEAR);
         const int failed = gl.glGetError() != 0;
-        const double swap_began = profile_mark(PROFILE_COUNT, 0.0);
+        const double swap_began = profile_mark(PROFILE_COUNT, 0.0), swap_at = host_milliseconds();
         psych_d9_window_swap();
+        split_add(&split_swap_us, host_milliseconds() - swap_at);
         profile_mark(PROFILE_SWAP, swap_began);
         if (failed) return refuse("present: an OpenGL error since the last present (PSYNX_GL_CHECK_DRAWS=1 finds the draw)");
         /* Drawing continues on the targets that were current. */
@@ -860,6 +902,30 @@ static uint32_t present_locked(void) {
         fprintf(stderr, "present %u at %lld.%03ld s; shaders %u (%u compiled) in %.0f ms, programs %u linked in %.0f ms\n",
                 presented_frames, (long long)now.tv_sec, now.tv_nsec / 1000000, shaders_created, shaders_compiled, shader_milliseconds,
                 programs_linked, link_milliseconds);
+        /* The game thread's own CPU time tells the game's code from waiting on the render thread
+         * or on the GPU; the render thread's busy time tells driver work from GPU or display waits. */
+        static double split_cpu_before = -1.0, split_own_before = -1.0, split_wall_before;
+        static uint32_t split_frames_before;
+        const uint64_t game_us = __atomic_load_n(&split_game_cpu_us, __ATOMIC_RELAXED);
+        const double cpu = game_us == UINT64_MAX ? -1.0 : (double)game_us / 1000.0;
+        const double own = host_thread_cpu_ms(), wall = host_milliseconds();
+        const double wait = split_take(&split_wait_us), idle = split_take(&split_render_idle_us), swap = split_take(&split_swap_us);
+        const uint32_t frames = presented_frames - split_frames_before;
+        if (split_frames_before && frames && cpu >= 0.0 && split_cpu_before >= 0.0) {
+            const double elapsed = wall - split_wall_before;
+            if (render_on() && own >= 0.0 && split_own_before >= 0.0)
+                fprintf(stderr, "frame split: %.1f ms a frame; game thread %.1f ms CPU, %.1f ms waiting for drawing; "
+                        "render thread %.1f ms busy (%.1f ms CPU), %.1f ms of it in swap\n", elapsed / frames,
+                        (cpu - split_cpu_before) / frames, wait / frames, (elapsed > idle ? elapsed - idle : 0.0) / frames,
+                        (own - split_own_before) / frames, swap / frames);
+            else
+                fprintf(stderr, "frame split: %.1f ms a frame; game thread %.1f ms CPU, %.1f ms of the frame in swap\n",
+                        elapsed / frames, (cpu - split_cpu_before) / frames, swap / frames);
+        }
+        split_cpu_before = cpu;
+        split_own_before = own;
+        split_wall_before = wall;
+        split_frames_before = presented_frames;
         if (profile_on > 0)
             fprintf(stderr, "  host ms: draws %u uniforms %.0f inputs %.0f textures %.0f state %.0f draw %.0f upload %.0f swap %.0f\n",
                     profile_draws, profile_ms[PROFILE_UNIFORMS], profile_ms[PROFILE_INPUTS], profile_ms[PROFILE_TEXTURES],
@@ -1462,6 +1528,10 @@ static uint32_t shader_create_timed(const void *bytecode, size_t size) {
     char *kept = realloc(source, strlen(source) + 1);
     row->source = kept ? kept : source;
     row->info = info;
+    uint64_t hash = UINT64_C(14695981039346656037);
+    for (size_t i = 0; i < size; ++i)
+        hash = (hash ^ ((const uint8_t *)bytecode)[i]) * UINT64_C(1099511628211);
+    row->bytecode_hash = hash;
 #endif
     read_stage(row, bytecode, size);
 #ifndef PSYCH_D3D9_NO_GPU
@@ -2089,6 +2159,93 @@ static uint32_t gl_blend_factor(uint32_t factor) {
     return map[factor];
 }
 
+/* Clear, Present and StretchRect alter scissor or write masks. They invalidate
+ * the state retained here before the next draw. */
+static void draw_fixed_state(const PsychD9Draw *d, const DrawPlan *plan) {
+    const uint32_t *rs = d->render_state;
+    const int depth = rs[RS_ZENABLE] && plan->has_depth;
+    const int bias = ((rs[RS_DEPTHBIAS] | rs[RS_SLOPESCALEDEPTHBIAS]) & 0x7fffffffu) != 0;
+    const int blend = rs[RS_ALPHABLENDENABLE] != 0;
+    const int scissor = rs[RS_SCISSORTESTENABLE] != 0;
+    const uint32_t state[] = {
+        d->viewport[0], d->viewport[1], d->viewport[2], d->viewport[3], d->viewport[4], d->viewport[5],
+        depth ? rs[RS_ZFUNC] : 0, depth ? rs[RS_ZWRITEENABLE] : 0,
+        bias ? current_depth : 0, rs[RS_DEPTHBIAS], rs[RS_SLOPESCALEDEPTHBIAS], rs[RS_CULLMODE],
+        blend ? rs[RS_BLENDOP] : 0, blend ? rs[RS_SRCBLEND] : 0, blend ? rs[RS_DESTBLEND] : 0,
+        plan->stencil ? rs[RS_STENCILFUNC] : 0, plan->stencil ? rs[RS_STENCILREF] : 0,
+        plan->stencil ? rs[RS_STENCILMASK] : 0, plan->stencil ? rs[RS_STENCILWRITEMASK] : 0,
+        plan->stencil ? rs[RS_STENCILFAIL] : 0, plan->stencil ? rs[RS_STENCILZFAIL] : 0,
+        plan->stencil ? rs[RS_STENCILPASS] : 0, rs[RS_COLORWRITEENABLE], (uint32_t)scissor,
+        scissor ? d->scissor[0] : 0, scissor ? d->scissor[1] : 0,
+        scissor ? d->scissor[2] : 0, scissor ? d->scissor[3] : 0,
+    };
+    static uint32_t applied[sizeof state / sizeof *state];
+    if (draw_fixed_state_valid && !memcmp(applied, state, sizeof state)) return;
+    memcpy(applied, state, sizeof state);
+    draw_fixed_state_valid = 1;
+
+    gl.glViewport((int32_t)d->viewport[0], (int32_t)d->viewport[1], (int32_t)d->viewport[2], (int32_t)d->viewport[3]);
+    float near_z, far_z;
+    memcpy(&near_z, &d->viewport[4], sizeof near_z);
+    memcpy(&far_z, &d->viewport[5], sizeof far_z);
+    gl.glDepthRangef(near_z, far_z);
+    if (depth) {
+        gl.glEnable(GL_DEPTH_TEST);
+        gl.glDepthFunc(GL_NEVER + rs[RS_ZFUNC] - 1u);
+        gl.glDepthMask(rs[RS_ZWRITEENABLE] ? 1 : 0);
+    } else {
+        gl.glDisable(GL_DEPTH_TEST);
+    }
+    /* D3DRS_DEPTHBIAS is an offset in the depth range; OpenGL's units are the depth buffer's
+     * resolution: 2^-24 for the D24 surfaces, 2^-16 for D16. The slope factor means the same. */
+    float depth_bias, slope_bias;
+    memcpy(&depth_bias, &rs[RS_DEPTHBIAS], sizeof depth_bias);
+    memcpy(&slope_bias, &rs[RS_SLOPESCALEDEPTHBIAS], sizeof slope_bias);
+    if (depth_bias != 0.0f || slope_bias != 0.0f) {
+        uint32_t kind = 0, width = 0, height = 0, format = 75, name = 0;
+        if (current_depth && current_depth != PSYCH_D9_DEVICE_DEPTH)
+            (void)psych_d9_resource_describe(resources, current_depth, &kind, &width, &height, &format, &name);
+        gl.glEnable(0x8037u /* GL_POLYGON_OFFSET_FILL */);
+        gl.glPolygonOffset(slope_bias, depth_bias * (format == 80u ? 65536.0f : 16777216.0f));
+    } else {
+        gl.glDisable(0x8037u);
+    }
+    if (rs[RS_CULLMODE] == 1u) {
+        gl.glDisable(GL_CULL_FACE);
+    } else {
+        gl.glEnable(GL_CULL_FACE);
+        gl.glFrontFace(GL_CCW);
+        gl.glCullFace(rs[RS_CULLMODE] == 2u ? GL_BACK : GL_FRONT);
+    }
+    if (blend) {
+        static const uint32_t equation[6] = {0, 0x8006u, 0x800Au, 0x800Bu, 0x8007u, 0x8008u};
+        gl.glEnable(GL_BLEND);
+        gl.glBlendFunc(gl_blend_factor(rs[RS_SRCBLEND]), gl_blend_factor(rs[RS_DESTBLEND]));
+        gl.glBlendEquation(equation[rs[RS_BLENDOP]]);
+    } else {
+        gl.glDisable(GL_BLEND);
+    }
+    if (plan->stencil) {
+        /* D3DSTENCILOP 1..8: KEEP, ZERO, REPLACE, INCRSAT, DECRSAT, INVERT, INCR, DECR. */
+        static const uint32_t operation[9] = {0, 0x1E00u, 0, 0x1E01u, 0x1E02u, 0x1E03u, 0x150Au, 0x8507u, 0x8508u};
+        gl.glEnable(0x0B90u /* GL_STENCIL_TEST */);
+        gl.glStencilFunc(0x0200u /* GL_NEVER */ + rs[RS_STENCILFUNC] - 1u, (int32_t)rs[RS_STENCILREF], rs[RS_STENCILMASK]);
+        gl.glStencilOp(operation[rs[RS_STENCILFAIL]], operation[rs[RS_STENCILZFAIL]], operation[rs[RS_STENCILPASS]]);
+        gl.glStencilMask(rs[RS_STENCILWRITEMASK]);
+    } else {
+        gl.glDisable(0x0B90u);
+    }
+    const uint32_t mask = rs[RS_COLORWRITEENABLE];
+    gl.glColorMask(mask & 1u, (mask >> 1) & 1u, (mask >> 2) & 1u, (mask >> 3) & 1u);
+    if (scissor) {
+        gl.glEnable(GL_SCISSOR_TEST);
+        gl.glScissor((int32_t)d->scissor[0], (int32_t)d->scissor[1], (int32_t)(d->scissor[2] - d->scissor[0]),
+                     (int32_t)(d->scissor[3] - d->scissor[1]));
+    } else {
+        gl.glDisable(GL_SCISSOR_TEST);
+    }
+}
+
 static uint32_t draw_gl(const PsychD9Draw *d, const DrawPlan *plan) {
     const uint32_t *rs = d->render_state;
     if (!clip_control_available()) return refuse("draw: OpenGL clip control unavailable");
@@ -2221,73 +2378,17 @@ static uint32_t draw_gl(const PsychD9Draw *d, const DrawPlan *plan) {
     }
     if (active_unit) gl.glActiveTexture(GL_TEXTURE0);
     mark = profile_mark(PROFILE_TEXTURES, mark);
-    /* Fixed state. */
-    gl.glViewport((int32_t)d->viewport[0], (int32_t)d->viewport[1], (int32_t)d->viewport[2], (int32_t)d->viewport[3]);
-    float near_z, far_z;
-    memcpy(&near_z, &d->viewport[4], sizeof near_z);
-    memcpy(&far_z, &d->viewport[5], sizeof far_z);
-    gl.glDepthRangef(near_z, far_z);
-    if (rs[RS_ZENABLE] && plan->has_depth) {
-        gl.glEnable(GL_DEPTH_TEST);
-        gl.glDepthFunc(GL_NEVER + rs[RS_ZFUNC] - 1u);
-        gl.glDepthMask(rs[RS_ZWRITEENABLE] ? 1 : 0);
-    } else {
-        gl.glDisable(GL_DEPTH_TEST);
-    }
-    /* D3DRS_DEPTHBIAS is an offset in the depth range; OpenGL's units are the depth buffer's
-     * resolution: 2^-24 for the D24 surfaces, 2^-16 for D16. The slope factor means the same. */
-    float depth_bias, slope_bias;
-    memcpy(&depth_bias, &rs[RS_DEPTHBIAS], sizeof depth_bias);
-    memcpy(&slope_bias, &rs[RS_SLOPESCALEDEPTHBIAS], sizeof slope_bias);
-    if (depth_bias != 0.0f || slope_bias != 0.0f) {
-        uint32_t kind = 0, width = 0, height = 0, format = 75, name = 0;
-        if (current_depth && current_depth != PSYCH_D9_DEVICE_DEPTH)
-            (void)psych_d9_resource_describe(resources, current_depth, &kind, &width, &height, &format, &name);
-        gl.glEnable(0x8037u /* GL_POLYGON_OFFSET_FILL */);
-        gl.glPolygonOffset(slope_bias, depth_bias * (format == 80u ? 65536.0f : 16777216.0f));
-    } else {
-        gl.glDisable(0x8037u);
-    }
-    if (rs[RS_CULLMODE] == 1u) {
-        gl.glDisable(GL_CULL_FACE);
-    } else {
-        gl.glEnable(GL_CULL_FACE);
-        gl.glFrontFace(GL_CCW);
-        gl.glCullFace(rs[RS_CULLMODE] == 2u ? GL_BACK : GL_FRONT);
-    }
-    if (rs[RS_ALPHABLENDENABLE]) {
-        static const uint32_t equation[6] = {0, 0x8006u, 0x800Au, 0x800Bu, 0x8007u, 0x8008u};
-        gl.glEnable(GL_BLEND);
-        gl.glBlendFunc(gl_blend_factor(rs[RS_SRCBLEND]), gl_blend_factor(rs[RS_DESTBLEND]));
-        gl.glBlendEquation(equation[rs[RS_BLENDOP]]);
-    } else {
-        gl.glDisable(GL_BLEND);
-    }
-    if (plan->stencil) {
-        /* D3DSTENCILOP 1..8: KEEP, ZERO, REPLACE, INCRSAT, DECRSAT, INVERT, INCR, DECR. */
-        static const uint32_t operation[9] = {0, 0x1E00u, 0, 0x1E01u, 0x1E02u, 0x1E03u, 0x150Au, 0x8507u, 0x8508u};
-        gl.glEnable(0x0B90u /* GL_STENCIL_TEST */);
-        gl.glStencilFunc(0x0200u /* GL_NEVER */ + rs[RS_STENCILFUNC] - 1u, (int32_t)rs[RS_STENCILREF], rs[RS_STENCILMASK]);
-        gl.glStencilOp(operation[rs[RS_STENCILFAIL]], operation[rs[RS_STENCILZFAIL]], operation[rs[RS_STENCILPASS]]);
-        gl.glStencilMask(rs[RS_STENCILWRITEMASK]);
-    } else {
-        gl.glDisable(0x0B90u);
-    }
-    const uint32_t mask = rs[RS_COLORWRITEENABLE];
-    gl.glColorMask(mask & 1u, (mask >> 1) & 1u, (mask >> 2) & 1u, (mask >> 3) & 1u);
-    if (rs[RS_SCISSORTESTENABLE]) {
-        gl.glEnable(GL_SCISSOR_TEST);
-        gl.glScissor((int32_t)d->scissor[0], (int32_t)d->scissor[1], (int32_t)(d->scissor[2] - d->scissor[0]),
-                     (int32_t)(d->scissor[3] - d->scissor[1]));
-    } else {
-        gl.glDisable(GL_SCISSOR_TEST);
-    }
+    draw_fixed_state(d, plan);
     mark = profile_mark(PROFILE_STATE, mark);
     if (plan->indices) {
-        gl.glBindBuffer(0x8893u /* GL_ELEMENT_ARRAY_BUFFER, recorded in the vertex array */, plan->indices);
+        /* The buffer object is part of the private draw VAO. The host handle
+         * changes even when OpenGL reuses a released buffer name. */
+        if (draw_index_buffer != d->index_buffer) {
+            gl.glBindBuffer(0x8893u /* GL_ELEMENT_ARRAY_BUFFER */, plan->indices);
+            draw_index_buffer = d->index_buffer;
+        }
         gl.glDrawElementsBaseVertex(d->primitive, (int32_t)plan->vertices, 0x1403u /* GL_UNSIGNED_SHORT */,
                                     (const void *)(uintptr_t)(2u * d->start_index), d->base_vertex);
-        gl.glBindBuffer(0x8893u, 0);
     } else {
         gl.glDrawArrays(d->primitive, (int32_t)d->start_vertex, (int32_t)plan->vertices);
     }
@@ -2295,9 +2396,7 @@ static uint32_t draw_gl(const PsychD9Draw *d, const DrawPlan *plan) {
     /* glGetError makes a threaded driver finish its queue: by default errors are checked once
      * per present (present_locked), which still stops the run at that frame. PSYNX_GL_CHECK_DRAWS=1
      * checks after every draw, to find the draw that failed. */
-    static int check_each = -1;
-    if (check_each < 0) check_each = getenv("PSYNX_GL_CHECK_DRAWS") && *getenv("PSYNX_GL_CHECK_DRAWS") == '1';
-    if (check_each && gl.glGetError()) return refuse("draw");
+    if (check_gl_each_draw() && gl.glGetError()) return refuse("draw");
     return 1;
 }
 #endif
@@ -2355,6 +2454,7 @@ static uint32_t stretch_locked(uint32_t source, const uint32_t *source_rect, uin
     int failed = gl.glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE ||
                  gl.glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE;
     if (!failed) {
+        draw_fixed_state_valid = 0;
         gl.glDisable(GL_SCISSOR_TEST);
         gl.glColorMask(1, 1, 1, 1);
         gl.glBlitFramebuffer((int32_t)source_rect[0], (int32_t)source_rect[1], (int32_t)source_rect[2], (int32_t)source_rect[3],
@@ -2533,6 +2633,44 @@ static pthread_t render_thread;
 static pthread_mutex_t render_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t render_wake = PTHREAD_COND_INITIALIZER, render_progress = PTHREAD_COND_INITIALIZER;
 
+#ifndef PSYCH_D3D9_NO_GPU
+#include "d3d9_warmup.h"
+#define STARTUP_PROGRAM_COUNT (sizeof startup_programs / sizeof startup_programs[0])
+
+/* Only the render worker accesses this cursor. Once the observed 514-stage library
+ * has loaded, the game spends several seconds reading sound banks before its first
+ * present. Use idle queue time to compile one real pair, then service queued work. */
+static size_t warmup_cursor;
+#define STARTUP_STAGE_COUNT 514u
+
+static int warmup_program(size_t index) {
+    int ok = 1;
+    pthread_mutex_lock(&host_lock);
+    HostStage *v = stage_find(startup_programs[index].vertex);
+    HostStage *p = stage_find(startup_programs[index].pixel);
+    if (host_device && v && p && v->bytecode_hash == startup_programs[index].vertex_hash &&
+        p->bytecode_hash == startup_programs[index].pixel_hash && psych_d9_context_acquire()) {
+        if (gl.glGetError()) {
+            /* Attribute errors from preceding game work before issuing speculative GL. */
+            ok = 0;
+        } else if (!program_for(v, p, startup_programs[index].cubes)) {
+            fprintf(stderr, "graphics: shader warmup stopped: %s\n", host_error);
+            warmup_cursor = STARTUP_PROGRAM_COUNT;
+            /* program_for publishes only a successful link. Leave the real draw
+             * free to retry, as on the lazy path. */
+            /* GL provides a finite set of error flags. A persistently lost context
+             * must not leave the worker spinning here. */
+            for (unsigned i = 0; i < 8; ++i) {
+                if (!gl.glGetError()) break;
+                if (i == 7) ok = 0;
+            }
+        }
+    }
+    pthread_mutex_unlock(&host_lock);
+    return ok;
+}
+#endif
+
 static void *render_main(void *unused) {
     (void)unused;
 #ifdef __SWITCH__
@@ -2540,7 +2678,25 @@ static void *render_main(void *unused) {
 #endif
     pthread_mutex_lock(&render_lock);
     for (;;) {
-        while (render_done == render_issued) pthread_cond_wait(&render_wake, &render_lock);
+        while (render_done == render_issued) {
+#ifndef PSYCH_D3D9_NO_GPU
+            if (!render_last_present && !render_failed && next_stage == STARTUP_STAGE_COUNT + 1 &&
+                warmup_cursor < STARTUP_PROGRAM_COUNT && STARTUP_PROGRAM_COUNT < PROGRAM_LIMIT) {
+                pthread_mutex_unlock(&render_lock);
+                const int ok = warmup_program(warmup_cursor++);
+                pthread_mutex_lock(&render_lock);
+                if (!ok) {
+                    render_failed = 1;
+                    snprintf(render_error, sizeof render_error, "OpenGL error during startup");
+                    pthread_cond_broadcast(&render_progress);
+                }
+                continue;
+            }
+#endif
+            const double began = host_milliseconds();
+            pthread_cond_wait(&render_wake, &render_lock);
+            split_add(&split_render_idle_us, host_milliseconds() - began);
+        }
         const unsigned slot = (unsigned)(render_done % RENDER_COMMANDS);
         RenderReply *reply = render_ring[slot].reply;
         const int run_command = !render_failed || (reply && reply->teardown);
@@ -2573,8 +2729,9 @@ static int render_on(void) {
 
 /* The caller holds render_lock. A synchronous result lives with its waiting
  * caller, so it survives reuse of the command's ring slot. */
-static int render_queue(RenderRun run, const void *args, size_t size, RenderReply *reply, int present) {
-    const size_t padded = (size + 15u) & ~(size_t)15u;
+static int render_queue(RenderRun run, const void *args, size_t size,
+                        const void *payload, size_t payload_size, RenderReply *reply, int present) {
+    const size_t padded = (size + payload_size + 15u) & ~(size_t)15u;
     size_t at, bytes;
     for (;;) {
         /* Stop all game work after a failure. The context owner must still
@@ -2592,11 +2749,14 @@ static int render_queue(RenderRun run, const void *args, size_t size, RenderRepl
                          render_issued - render_done >= RENDER_COMMANDS;
         if (!full && (!present || render_done >= render_last_present)) break;
         if (full) ++render_space_waiters;
+        const double began = host_milliseconds();
         pthread_cond_wait(&render_progress, &render_lock);
+        split_add(&split_wait_us, host_milliseconds() - began);
         if (full) --render_space_waiters;
     }
     if (size) {
         memcpy(render_arena + at, args, size);
+        if (payload_size) memcpy(render_arena + at + size, payload, payload_size);
         render_arena_head = at + padded;
         render_arena_used += bytes;
     }
@@ -2615,11 +2775,13 @@ static int render_queue(RenderRun run, const void *args, size_t size, RenderRepl
 static uint32_t render_wait(RenderRun run, const void *args, int teardown) {
     RenderReply reply = {.teardown = teardown};
     pthread_mutex_lock(&render_lock);
-    if (!render_queue(run, args, 0, &reply, 0)) {
+    if (!render_queue(run, args, 0, NULL, 0, &reply, 0)) {
         pthread_mutex_unlock(&render_lock);
         return refuse(render_error);
     }
+    const double began = host_milliseconds();
     while (!reply.done) pthread_cond_wait(&render_progress, &render_lock);
+    split_add(&split_wait_us, host_milliseconds() - began);
     if (!reply.result && render_failed && !teardown) host_error = render_error;
     pthread_mutex_unlock(&render_lock);
     return reply.result;
@@ -2627,7 +2789,7 @@ static uint32_t render_wait(RenderRun run, const void *args, int teardown) {
 
 static uint32_t render_post(RenderRun run, const void *args, size_t size) {
     pthread_mutex_lock(&render_lock);
-    const int queued = render_queue(run, args, size, NULL, 0);
+    const int queued = render_queue(run, args, size, NULL, 0, NULL, 0);
     pthread_mutex_unlock(&render_lock);
     return queued ? 1u : refuse(render_error);
 }
@@ -2717,17 +2879,17 @@ uint32_t psych_d9_host_request(unsigned op, uint32_t a, uint32_t b, const char *
 typedef struct { unsigned op; uint32_t handle, part; const void *data; size_t size; } TransferArgs;
 static uint32_t transfer_run(const void *p) {
     const TransferArgs *a = p;
-    /* Buffer re-uploads carry their bytes right after the arguments (render_post copied both). */
+    /* A queued buffer upload stores its bytes directly after these arguments. */
     return transfer_entry(a->op, a->handle, a->part, a->data ? a->data : (const void *)(a + 1), a->size);
 }
 uint32_t psych_d9_host_transfer(unsigned op, uint32_t handle, uint32_t part, const void *data, size_t size) {
     if (!render_on()) return transfer_entry(op, handle, part, data, size);
     if (op == PSYCH_D9_OP_BUFFER_UPLOAD && data && size && size <= PSYCH_D9_BUFFER_BYTES) {
-        static unsigned char packed[sizeof(TransferArgs) + PSYCH_D9_BUFFER_BYTES];
         const TransferArgs a = {op, handle, part, NULL, size};
-        memcpy(packed, &a, sizeof a);
-        memcpy(packed + sizeof a, data, size);
-        return render_post(transfer_run, packed, sizeof a + size);
+        pthread_mutex_lock(&render_lock);
+        const int queued = render_queue(transfer_run, &a, sizeof a, data, size, NULL, 0);
+        pthread_mutex_unlock(&render_lock);
+        return queued ? 1u : refuse(render_error);
     }
     const TransferArgs a = {op, handle, part, data, size};
     return render_wait(transfer_run, &a, 0);
@@ -2775,13 +2937,15 @@ uint32_t psych_d9_host_present(void) {
     if (render_on()) {
         /* At most about one frame ahead: wait until the previous present has been shown. */
         pthread_mutex_lock(&render_lock);
-        const int queued = render_queue(present_run, NULL, 0, NULL, 1);
+        const int queued = render_queue(present_run, NULL, 0, NULL, 0, NULL, 1);
         pthread_mutex_unlock(&render_lock);
         result = queued ? 1u : refuse(render_error);
     } else {
         result = present_entry();
     }
     if (result) issued_frames++;
+    const double game_cpu = host_thread_cpu_ms();
+    __atomic_store_n(&split_game_cpu_us, game_cpu >= 0.0 ? (uint64_t)(game_cpu * 1000.0) : UINT64_MAX, __ATOMIC_RELAXED);
 #ifndef __SWITCH__
     present_diagnostics();
 #endif

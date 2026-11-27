@@ -2245,7 +2245,12 @@ static void cpp_service(void) {
 #endif
 #ifdef CPP_VIRTUALFREE
     if(token==CPP_VIRTUALFREE) {
-        if(MEM32(sp+12)==0x8000u) {
+        if (MEM32(sp+12)==0x8000u && !MEM32(sp+4) && !MEM32(sp+8)) {
+            /* A release with no reservation fails on Windows (ERROR_INVALID_ADDRESS).
+               The original resource destructor at 0x40B484 ignores this failure. */
+            MEM32(g_fs_base+0x34)=487u;
+            result=0;
+        } else if(MEM32(sp+12)==0x8000u) {
             /* MEM_RELEASE: the base of one reservation and size 0. Its committed pages are
                zeroed and made inaccessible; the range can be reserved again. */
             const uint32_t base=MEM32(sp+4);unsigned slot=0,count=0;

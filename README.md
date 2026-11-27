@@ -53,8 +53,14 @@ your B and its "B" means your A. **+** opens the pause menu.
 
 ## Questions
 
-**My PC saves?** They come along: whatever was in the Steam folder's `profiles` shows up in the
-game. New saves made on the Switch go to `switch/psychonauts-nx/userdata`.
+**My PC saves?** With the game closed, copy the Steam folder's whole `profiles` folder beside
+`Psychonauts.exe` on the SD card. Each profile needs its `Profile N- Name` file alongside
+its numbered saves (`SavedGame0` through `SavedGame6`). The profile file records which slots
+contain saves, so the game lists an individually downloaded checkpoint only after it has
+been added to a profile. Switch saves live in `switch/psychonauts-nx/userdata`. An existing
+profile file or save there takes precedence over the PC file with the same path. Back up
+`userdata` before moving saves. For a separate PC profile, use a profile number that is free
+on the Switch.
 
 **How do I update?** Download the new `psychonauts-nx.nro` and replace the old one. Your saves stay.
 
@@ -62,12 +68,23 @@ game. New saves made on the Switch go to `switch/psychonauts-nx/userdata`.
 the speeds Nintendo's own games use (never faster), and writes saves safely: if the battery dies
 while saving, your previous save is kept.
 
-**It is slow in places.** Busy areas can drop below 30 frames a second. It is being worked on.
+**It is slow in places.** Busy areas can drop below 30 FPS. The limit is the Switch's processor
+running the game's own code, so graphics settings change little; it is being worked on. You can
+still try the [performance preset](presets/performance/DisplaySettings.ini): with the game closed,
+copy it to `switch/psychonauts-nx/userdata/DisplaySettings.ini` (back up any file already there).
+It turns off shadows, advanced shading, full-screen effects and anti-aliasing.
 
 **It stops at start.** Make sure the whole Steam folder was copied (step 2) and that it is the
-Steam version (GOG, disc and Windows Store versions do not work). The file
-`switch/psychonauts-nx/psychonauts.log` on the SD card says what went wrong; please include it
-when you report a problem.
+Steam version (GOG, disc and Windows Store versions do not work).
+
+**Found a crash or bug?**
+1. **Don't start the game again yet.** Starting it again erases the log.
+2. Copy **`switch/psychonauts-nx/psychonauts.log`** from your SD card to your computer.
+3. [Open an issue](https://github.com/Ligux01/Psychonauts-nx/issues), attach the log, and say
+   what you were doing (for example "talking to a guard in Thorney Towers").
+
+If it happens every time at the same spot, also attach your `userdata` folder as a zip (your
+saves), so it can be reproduced.
 
 **Where do I get it?** Only from this page: **github.com/Ligux01/Psychonauts-nx**. It is free.
 If someone sold it to you, or it came from somewhere else, it may be changed or out of date.

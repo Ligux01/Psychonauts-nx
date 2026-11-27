@@ -71,8 +71,8 @@ uint32_t psych_d9_host_transfer(unsigned op, uint32_t handle, uint32_t part, con
 /* IDirect3DDevice9::Clear of one rectangle of the current targets, in target pixels with the
  * origin at the top left. flags: 1 colour, 2 depth, 4 stencil. color is a D3DCOLOR (ARGB).
  * Only the rectangle limits the clear, as in Direct3D: write masks do not. Returns 1.
- * Afterwards the scissor test is off and all write masks are on; drawing sets its own
- * state before every draw. */
+ * Afterwards the scissor test is off and all write masks are on. The next draw
+ * restores its own state. */
 uint32_t psych_d9_host_clear(uint32_t flags, uint32_t color, float depth, uint32_t stencil,
                              uint32_t x, uint32_t y, uint32_t width, uint32_t height);
 

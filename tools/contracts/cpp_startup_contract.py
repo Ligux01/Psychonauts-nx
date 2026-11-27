@@ -1113,12 +1113,16 @@ static inline void psychonauts_stack_probe_call(uint32_t va,void(*fn)(void)) {
                     if len(s.image_write_bytes)>self.image_write_budget:s.fault("image_write_budget");return True
                 result=1
             elif name=="VirtualFree":
-                # MEM_DECOMMIT of fully committed, page-aligned pages in one reservation only.
-                kept=decommit_ranges(s.virtual_commits,s.virtual_reservations,args[0],args[1],args[2])
-                if kept is None:finish(8,a);return True
-                u.mem_write(args[0],bytes(args[1]));u.mem_protect(args[0],args[1],0);s.virtual_commits[:]=kept
-                commit_regions(p["regions"],s.virtual_commits)
-                result=1
+                if args[:3] == [0, 0, 0x8000]:
+                    u.mem_write(K.TIB+0x34, struct.pack("<I", 487))
+                    result = 0
+                else:
+                    # MEM_DECOMMIT of fully committed, page-aligned pages in one reservation only.
+                    kept=decommit_ranges(s.virtual_commits,s.virtual_reservations,args[0],args[1],args[2])
+                    if kept is None:finish(8,a);return True
+                    u.mem_write(args[0],bytes(args[1]));u.mem_protect(args[0],args[1],0);s.virtual_commits[:]=kept
+                    commit_regions(p["regions"],s.virtual_commits)
+                    result=1
             elif name=="VirtualAlloc":
                 if args[0] and args[2:]==[0x1000,4]:
                     # MEM_COMMIT|PAGE_READWRITE inside an earlier reservation.

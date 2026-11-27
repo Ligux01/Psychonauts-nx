@@ -36,6 +36,7 @@
 #include <switch.h>
 #include <malloc.h>
 #include "../d3d9/d3d9_host.h"
+#include "version.h"
 
 #define PSYCHONAUTS_SWITCH_ROOT "sdmc:/switch/psychonauts-nx"
 
@@ -68,6 +69,15 @@ static void program_core_set(void) {
 void psychonauts_thread_core(int core) {
     const Result rc = svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core);
     if (R_FAILED(rc)) fprintf(stderr, "psychonauts: cannot move a thread to core %d (%08X)\n", core, (unsigned)rc);
+}
+double psychonauts_thread_cpu_ms(void) {
+    /* Ticks this thread ran on all cores: InfoType_ThreadTickCount from firmware 13.0.0, the
+       older id before it. */
+    u64 ticks = 0;
+    if (R_FAILED(svcGetInfo(&ticks, InfoType_ThreadTickCount, CUR_THREAD_HANDLE, UINT64_MAX)) &&
+        R_FAILED(svcGetInfo(&ticks, InfoType_ThreadTickCountDeprecated, CUR_THREAD_HANDLE, UINT64_MAX)))
+        return -1.0;
+    return (double)armTicksToNs(ticks) / 1e6;
 }
 struct thread_start { void *(*entry)(void *); void *argument; };
 static void *thread_start_main(void *packed) {
@@ -383,7 +393,18 @@ int main(int argc, char **argv) {
     psychonauts_stage("logs open");
     if (R_SUCCEEDED(threadCreate(&log_sync, log_sync_thread, NULL, NULL, 0x10000, 0x2B, -2))) threadStart(&log_sync);
     else fprintf(stderr, "psychonauts: no log thread; the log is written at the end only\n");
-    fprintf(stderr, "Psychonauts-NX game program (Horizon); game folder %s\n", PSYCHONAUTS_SWITCH_ROOT);
+    fprintf(stderr, "Psychonauts-NX %s game program (Horizon); game folder %s\n", PSYNX_VERSION, PSYCHONAUTS_SWITCH_ROOT);
+    {
+        /* The NRO header sits at the start of the loaded text, after NroStart (libnx nro.h);
+           elf2nro fills its build_id from the ELF note, the same id as the build's build.json. */
+        extern char __code_start[];
+        const NroHeader *nro = (const NroHeader *)(__code_start + sizeof(NroStart));
+        if (nro->magic == 0x304F524Eu) { /* "NRO0" */
+            fprintf(stderr, "build id ");
+            for (int i = 0; i < 20; i++) fprintf(stderr, "%02x", nro->build_id[i]);
+            fprintf(stderr, "\n");
+        } else fprintf(stderr, "build id unknown (no NRO header at the code start)\n");
+    }
     u64 total = 0;
     if (R_SUCCEEDED(svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0)))
         fprintf(stderr, "process memory %llu MiB%s\n", (unsigned long long)(total >> 20),

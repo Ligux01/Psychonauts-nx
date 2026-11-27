@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 
 TITLE = "Psychonauts-NX"
 AUTHOR = "Ligux01"
-VERSION = "0.5.0"
+VERSION = re.search(r'PSYNX_VERSION "([^"]+)"', (ROOT / "runtime/switch/version.h").read_text()).group(1)
 
 
 def sha256(path):
