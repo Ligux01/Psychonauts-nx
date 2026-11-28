@@ -69,10 +69,14 @@ the speeds Nintendo's own games use (never faster), and writes saves safely: if 
 while saving, your previous save is kept.
 
 **It is slow in places.** Busy areas can drop below 30 FPS. The limit is the Switch's processor
-running the game's own code, so graphics settings change little; it is being worked on. You can
-still try the [performance preset](presets/performance/DisplaySettings.ini): with the game closed,
-copy it to `switch/psychonauts-nx/userdata/DisplaySettings.ini` (back up any file already there).
-It turns off shadows, advanced shading, full-screen effects and anti-aliasing.
+running the game's own code, so graphics settings change little; it is being worked on. To save
+what it can, the Switch starts with the low [performance preset](presets/performance/DisplaySettings.ini):
+shadows, advanced shading, full-screen effects and anti-aliasing are off.
+
+**I want the full graphics.** With the game closed, copy the
+[full-effects preset](presets/full-effects/DisplaySettings.ini) to
+`switch/psychonauts-nx/userdata/DisplaySettings.ini`. Any `DisplaySettings.ini` there replaces the
+low default; delete it to go back.
 
 **It stops at start.** Make sure the whole Steam folder was copied (step 2) and that it is the
 Steam version (GOG, disc and Windows Store versions do not work).

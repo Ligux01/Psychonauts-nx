@@ -146,6 +146,18 @@ static uint32_t stdio_not_found(void) {
     return 0;
 }
 
+/* The release default for a missing DisplaySettings.ini: always on Switch; on desktop only
+ * with PSYNX_DEFAULT_DISPLAY_PRESET=1 (to check it), so desktop runs keep the game's defaults. */
+static int stdio_default_display_settings(const char *name) {
+    if (strcasecmp(name, "DisplaySettings.ini")) return 0;
+#ifdef __SWITCH__
+    return 1;
+#else
+    const char *on = getenv("PSYNX_DEFAULT_DISPLAY_PRESET");
+    return on && !strcmp(on, "1");
+#endif
+}
+
 static StdioStream *stdio_free_stream(void) {
     for (unsigned i = 0; i < STDIO_STREAMS; i++) {
         if (!stdio_streams[i].open) {
@@ -203,6 +215,25 @@ static uint32_t stdio_fopen(uint32_t name_address, uint32_t mode_address) {
     } else {
         if (cpp_userdata_deleted(actual) || !stdio_game_path(relative, path)) {
             lock_stop_note = NULL;
+            if (!cpp_userdata_deleted(actual) && stdio_default_display_settings(actual)) {
+                /* No DisplaySettings.ini anywhere: the release's default, the performance
+                 * preset (presets/performance/DisplaySettings.ini). A file the player puts in
+                 * userdata, even an empty one (the game's own defaults), takes its place. */
+                static const char preset[] = "[Global]\r\nShadows=false\r\nAdvancedShading=false\r\nFSFX=false\r\nFSAA=false\r\n";
+                StdioStream *stream = stdio_free_stream();
+                uint8_t *data = malloc(sizeof preset - 1u);
+                if (!data) lock_stop_at(8, process_crt_target);
+                memcpy(data, preset, sizeof preset - 1u);
+                stream->open = 1;
+                stream->output = NULL;
+                stream->text = text;
+                stream->data = data;
+                stream->size = sizeof preset - 1u;
+                stream->position = 0;
+                stream->at_end = 0;
+                stream->pushed = -1;
+                return stream->address;
+            }
             return stdio_not_found();
         }
         file = fopen(path, "rb");
