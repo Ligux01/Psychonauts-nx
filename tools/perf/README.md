@@ -25,3 +25,8 @@ Findings (2026-11-21, camp gameplay, `build/m4/gcov/analysis.txt`): 200 function
 executed generated lines; executed operations are integer memory 29%, x87 stack 24%, flags 18%
 (mostly removed by the compiler), float memory 12%, calls 1.3%. Estimated 72 million ARM
 instructions per gameplay frame in those 200 functions, half of them memory operations.
+
+Several levels (2026-11-29, `build/m8/v65`): `coverage_run.py` also takes a scenario file's path;
+`PSYNX_GAMEPLAY_LINES=FILE` points `estimate_arm.py`, `select_fast_functions.py` (parallel,
+`PSYNX_JOBS`) and `select_hot_functions.py` at another counts file. The current lists come from
+camp, Basic Braining and Asylum Grounds walks, each weighted per frame (`build/m8/v65/lines.py`).

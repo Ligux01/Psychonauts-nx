@@ -11,6 +11,9 @@ instructions drop), fast_function() rewrites the translated text so that, inside
   - the x87 stack is a local copy fp_s[8], indexed relative to the top at entry (fp_r), with the
     slots written since the last sync in fp_dirty: in the game's x87 code the depth at each point is
     a constant, so the compiler keeps the slots in machine registers;
+    the syncs (FP_LOAD, FP_SAVE) are written out slot by slot: as loops the compiler kept fp_s in
+    memory and copied all eight slots after every call (about 60 instructions a call), which made
+    call-heavy functions slower than the translator's text (2026-11-29);
   - the x87 control word is a local too (fp_cw, loaded with the stack): every operation's precision
     rounding (RECOMP_FP_PC) tests it, and fldcw writes both it and the global;
 
@@ -20,6 +23,16 @@ state at every call and return exactly as before, which the replay checks.
 
 Line numbers stay those of the translator's text (#line after inserted lines), so gcov counts and
 tools/perf/estimate_arm.py line up with the original functions.
+
+Frame shadows (frame_shadow(), for the functions of manifests/switch/frame_shadow_functions.json,
+chosen by tools/perf/select_frame_shadow.py where the estimate drops): in a fast function whose
+frame address never escapes (every use of ebp is a constant-offset access, the prologue, the
+epilogue or the frame's publication; no esp-relative access; one prologue), each 4-byte frame slot
+used only as MEM32/MEMF lives in a host variable. A store sets the variable and a dirty bit;
+RECOMP_REGS_SAVE, which runs before every call, return, tail jump, host helper, crossing and setjmp,
+also writes the dirty slots to guest memory at the frame base taken after the prologue (the
+epilogue has already moved ebp by the time a return saves), and RECOMP_REGS_LOAD reads every slot
+back. Guest memory is therefore exactly the translator's wherever anything else can see it.
 """
 import hashlib
 import json
@@ -42,9 +55,8 @@ FP_LOCAL = '''    double fp_s[8]; uint32_t fp_t0 = 0, fp_r = 0, fp_dirty = 0; ui
     #undef RECOMP_FP_PC
     #define RECOMP_FP_PC(x) (__builtin_expect((fp_cw & 0x300u) != 0, 1) ? (double)(x) : recomp_fp_round24_cold(x))
     #define FP_LOAD() do { fp_t0 = g_fp_top; fp_r = 0; fp_dirty = 0; fp_cw = g_fp_control_word; \\
-        for (unsigned _fi = 0; _fi < 8u; _fi++) fp_s[_fi] = g_fp_stack[(fp_t0 + _fi) & 7u]; } while (0)
-    #define FP_SAVE() do { for (unsigned _fi = 0; _fi < 8u; _fi++) \\
-        if (fp_dirty & (1u << _fi)) g_fp_stack[(fp_t0 + _fi) & 7u] = fp_s[_fi]; \\
+        fp_s[0] = g_fp_stack[(fp_t0 + 0u) & 7u]; fp_s[1] = g_fp_stack[(fp_t0 + 1u) & 7u]; fp_s[2] = g_fp_stack[(fp_t0 + 2u) & 7u]; fp_s[3] = g_fp_stack[(fp_t0 + 3u) & 7u]; fp_s[4] = g_fp_stack[(fp_t0 + 4u) & 7u]; fp_s[5] = g_fp_stack[(fp_t0 + 5u) & 7u]; fp_s[6] = g_fp_stack[(fp_t0 + 6u) & 7u]; fp_s[7] = g_fp_stack[(fp_t0 + 7u) & 7u]; } while (0)
+    #define FP_SAVE() do { if (fp_dirty & 1u) g_fp_stack[(fp_t0 + 0u) & 7u] = fp_s[0]; if (fp_dirty & 2u) g_fp_stack[(fp_t0 + 1u) & 7u] = fp_s[1]; if (fp_dirty & 4u) g_fp_stack[(fp_t0 + 2u) & 7u] = fp_s[2]; if (fp_dirty & 8u) g_fp_stack[(fp_t0 + 3u) & 7u] = fp_s[3]; if (fp_dirty & 16u) g_fp_stack[(fp_t0 + 4u) & 7u] = fp_s[4]; if (fp_dirty & 32u) g_fp_stack[(fp_t0 + 5u) & 7u] = fp_s[5]; if (fp_dirty & 64u) g_fp_stack[(fp_t0 + 6u) & 7u] = fp_s[6]; if (fp_dirty & 128u) g_fp_stack[(fp_t0 + 7u) & 7u] = fp_s[7]; \\
         g_fp_top = (fp_t0 + fp_r) & 7u; fp_dirty = 0; } while (0)
     #define fp_push(v) do { double _fp_value = (v); fp_r = (fp_r + 7u) & 7u; \\
         fp_s[fp_r] = _fp_value; fp_dirty |= 1u << fp_r; } while (0)
@@ -172,12 +184,111 @@ def _registers(body):
     return body[:head.start()] + prefix + body[head.start():start] + ' ' + MARK + code + suffix
 
 
-def fast_function(body):
-    """The fast form of one translated function's text (see the top). Idempotent."""
+SHADOW_LIST = ROOT / "manifests/switch/frame_shadow_functions.json"
+
+
+def shadow_selected():
+    """{address: True} for the functions of frame_shadow_functions.json, and a digest of the list."""
+    if not SHADOW_LIST.exists():
+        return {}, 'none'
+    text = SHADOW_LIST.read_text()
+    return {int(a, 16): True for a in json.loads(text)["functions"]}, hashlib.sha256(text.encode()).hexdigest()
+
+
+SHADOW_ACCESS = re.compile(r'\b(S?MEM(?:8|16|32|64|F|D))\(ebp \+ (-?(?:0x[0-9A-Fa-f]+|\d+))\)')
+SHADOW_ALLOWED = ('uint32_t ebp = 0;', 'ebp = g_ebp;', 'ebp = esp;', 'g_ebp = ebp;', 'g_seh_ebp = ebp;',
+                  'esp = ebp;', 'POP32(esp, ebp);', 'PUSH32(esp, ebp);')
+SHADOW_SIZE = {'MEM8': 1, 'SMEM8': 1, 'MEM16': 2, 'SMEM16': 2, 'MEM32': 4, 'SMEM32': 4, 'MEMF': 4,
+               'MEM64': 8, 'SMEM64': 8, 'MEMD': 8}
+SHADOW_STORE = re.compile(r'\b(MEM32|MEMF)\(ebp \+ (-?(?:0x[0-9A-Fa-f]+|\d+))\) = ([^;]+);')
+
+
+def frame_shadow(text):
+    """The frame-shadow form of a fast function's text (see the top), or None with the reason it
+    does not apply: (text or None, reason)."""
+    if MARK not in text:
+        return None, 'not fast'
+    head = text.index(MARK)
+    body = text[head:]
+    if body.count('ebp = esp;') != 1:
+        return None, 'not one prologue'
+    if SHADOW_ACCESS.search(body[:body.index('ebp = esp;')]):
+        return None, 'frame access before the prologue'
+    stripped = re.sub(r'/\*.*?\*/', '', SHADOW_ACCESS.sub('', body), flags=re.S)
+    for line in stripped.split('\n'):
+        if re.search(r'\bebp\b', line):
+            rest = line
+            for allowed in SHADOW_ALLOWED:
+                rest = rest.replace(allowed, '')
+            if re.search(r'\bebp\b', rest):
+                return None, 'ebp used otherwise'
+    if re.search(r'\bS?MEM(?:8|16|32|64|F|D)\(esp \+ ', stripped):
+        return None, 'esp-relative access'
+    widths = {}
+    for kind, offset in SHADOW_ACCESS.findall(body):
+        widths.setdefault(int(offset, 0), set()).add(kind)
+    slots = sorted(o for o, k in widths.items() if k <= {'MEM32', 'MEMF'})
+    for o, kinds in widths.items():
+        size = max(SHADOW_SIZE[k] for k in kinds)
+        slots = [s for s in slots if s == o or not (o < s + 4 and s < o + size)]
+    slots = slots[:64]
+    if not slots:
+        return None, 'no slots'
+    bit = {s: i for i, s in enumerate(slots)}
+    name = {s: ('sv_m%d' % -s if s < 0 else 'sv_p%d' % s) for s in slots}
+
+    def read(m):
+        offset = int(m.group(2), 0)
+        if offset not in name:
+            return m.group(0)
+        return name[offset] if m.group(1) == 'MEM32' else 'recomp_sv_f(%s)' % name[offset]
+
+    def write(m):
+        kind, offset, value = m.group(1), int(m.group(2), 0), m.group(3)
+        if offset not in name:
+            return m.group(0)
+        value = SHADOW_ACCESS.sub(read, value)
+        converted = '(uint32_t)(%s)' % value if kind == 'MEM32' else 'recomp_sv_u((float)(%s))' % value
+        return '%s = %s; sv_dirty |= (uint64_t)1 << %d;' % (name[offset], converted, bit[offset])
+    new = SHADOW_ACCESS.sub(read, SHADOW_STORE.sub(write, body))
+    for s in slots:
+        if re.search(r'\bS?MEM(?:8|16|32|64|F|D)\(ebp \+ %s\)' % re.escape(str(s)), new):
+            return None, 'slot left in another form'
+    address = {s: '0x%08Xu' % (s & 0xffffffff) for s in slots}
+    load = ' '.join('%s = MEM32(sv_base + %s);' % (name[s], address[s]) for s in slots)
+    new = new.replace('ebp = esp;', 'ebp = esp; sv_base = ebp; sv_live = 1; %s' % load, 1)
+    declarations = 'uint32_t sv_base = 0, sv_live = 0, %s; uint64_t sv_dirty = 0;' % ', '.join(name[s] + ' = 0' for s in slots)
+    if new.count('    uint32_t ebp = 0;') != 1:
+        return None, 'no frame declaration'
+    new = new.replace('    uint32_t ebp = 0;', '    uint32_t ebp = 0; ' + declarations, 1)
+    flush = ', '.join('(sv_dirty & ((uint64_t)1 << %d) ? (void)(MEM32(sv_base + %s) = %s) : (void)0)'
+                      % (bit[s], address[s], name[s]) for s in slots)
+    reload = ', '.join('(void)(%s = MEM32(sv_base + %s))' % (name[s], address[s]) for s in slots)
+    prefix = text[:head]
+    saves = re.subn(r'#define RECOMP_REGS_SAVE\(\) \(\(void\)\((.*)\)\)\n',
+                    lambda m: '#define RECOMP_REGS_SAVE() ((void)(%s, %s, sv_dirty = 0))\n' % (m.group(1), flush), prefix, count=1)
+    prefix = saves[0]
+    loads = re.subn(r'#define RECOMP_REGS_LOAD\(\) \(\(void\)\((.*)\)\)\n',
+                    lambda m: '#define RECOMP_REGS_LOAD() ((void)(%s, sv_live ? (%s, (void)0) : (void)0))\n' % (m.group(1), reload),
+                    prefix, count=1)
+    prefix = loads[0]
+    if saves[1] != 1 or loads[1] != 1:
+        return None, 'no register sync macros'
+    return prefix + new, '%d slots' % len(slots)
+
+
+def fast_function(body, shadow=False):
+    """The fast form of one translated function's text (see the top), with frame shadows when
+    `shadow` and they apply. Idempotent."""
     if MARK in body or 'recomp_setjmp_slot' in body:
         return body
     if FP_MACROS in body:
         head, rest = body.split(FP_MACROS, 1)
         after_block = head.count('\n') + FP_MACROS.count('\n') + 1
         body = head + FP_LOCAL + '#line %d\n' % after_block + _x87(rest, after_block)
-    return _registers(body)
+    body = _registers(body)
+    if shadow:
+        shadowed, _ = frame_shadow(body)
+        if shadowed:
+            body = shadowed
+    return body

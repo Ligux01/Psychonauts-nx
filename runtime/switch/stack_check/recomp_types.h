@@ -14,8 +14,12 @@
  * name, stored at a fast function's entry and after every call returns; host calls store "host"
  * and their token (sh2_calls_host.c). A host global, never guest memory: the replay is untouched.
  * Weak, so builds without the sampler link too. */
-#if defined(__SWITCH__) && !defined(PSYNX_PROFILE_HERE)
+#if defined(__SWITCH__)
 __attribute__((weak)) const char *volatile psynx_profile_at;
+#endif
+/* Only the profile build stores the marker (tools/switch/build_game.py --profile-markers, which
+ * defines PSYNX_PROFILE_MARKERS): it costs about five instructions after every call. */
+#if defined(__SWITCH__) && defined(PSYNX_PROFILE_MARKERS) && !defined(PSYNX_PROFILE_HERE)
 #define PSYNX_PROFILE_HERE() ((void)(psynx_profile_at = __func__))
 #elif !defined(PSYNX_PROFILE_HERE)
 #define PSYNX_PROFILE_HERE() ((void)0)

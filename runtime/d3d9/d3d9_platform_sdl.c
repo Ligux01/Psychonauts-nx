@@ -9,6 +9,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #ifdef __SWITCH__
 #include <EGL/egl.h>
 #include <switch.h>
@@ -126,12 +127,75 @@ void psych_d9_window_drawable(uint32_t *width, uint32_t *height) {
 
 void psych_d9_window_swap(void) {
     if (!window) return;
+#ifndef __SWITCH__
+    /* PSYNX_FPS_CAP=N (desktop diagnosis): at most N pictures a second, so a real-clock run
+     * (PSYNX_REAL_CLOCK=1) can play at the console's rate (about 20) instead of hundreds. */
+    {
+        static double cap = -1.0;
+        static Uint64 next;
+        if (cap < 0.0) {
+            const char *text = getenv("PSYNX_FPS_CAP");
+            cap = text && *text ? strtod(text, NULL) : 0.0;
+        }
+        if (cap > 0.0) {
+            const Uint64 hz = SDL_GetPerformanceFrequency(), step = (Uint64)((double)hz / cap);
+            Uint64 now = SDL_GetPerformanceCounter();
+            if (next > now) SDL_Delay((Uint32)((next - now) * 1000u / hz));
+            now = SDL_GetPerformanceCounter();
+            next = (next && now < next + step ? next : now) + step;
+        }
+    }
+#endif
 #ifdef __SWITCH__
-    /* Adaptive vsync on the console: waiting for the display only pays while frames keep up with
-     * it (menus at 60). A slower frame (gameplay at 12-27 frames a second, hardware v19-v22) would
-     * also wait for the next refresh, on average half a refresh (about 8 ms) for nothing, so the
-     * swap stops waiting while frames take longer than about 1.2 refreshes, and waits again once
-     * they are back under one. */
+    /* Steady pacing on the console, opt-in (an empty file named fps-steady beside the NRO sets
+     * PSYNX_PACING=steady; otherwise the adaptive vsync below: v66 had it on by default and it felt
+     * less responsive, the menus most, owner 2026-11-29). Gameplay frames of 30-80 ms (hardware
+     * 2026-11-29) were each shown as soon as ready, so the time between pictures wobbled from frame
+     * to frame. Here each frame is shown a whole number of refreshes after the last one: the
+     * smallest number (1 to 4: 60, 30, 20 or 15 pictures a second) that holds 80% of the recent
+     * frames' production times (the time from the end of one swap to the start of the next, so the
+     * pacing wait itself does not count). Slower frames raise the interval at the next check (every
+     * 30 frames); a lower one has to hold for three checks first. The game measures its own frame
+     * time, so motion follows the steadier pictures. The Switch EGL config allows any interval. */
+    static int pacing = -1;
+    if (pacing < 0) {
+        const char *mode = getenv("PSYNX_PACING");
+        pacing = mode && !strcmp(mode, "steady");
+    }
+    if (pacing) {
+        static Uint64 swap_end;
+        static double ready[60];
+        static unsigned frames, interval, lower_checks;
+        const Uint64 hz = SDL_GetPerformanceFrequency(), now = SDL_GetPerformanceCounter();
+        if (!interval) {
+            interval = 1;
+            SDL_GL_SetSwapInterval(1);
+        }
+        if (swap_end && hz) ready[frames++ % 60u] = 1000.0 * (double)(now - swap_end) / (double)hz;
+        if (frames >= 60u && frames % 30u == 0) {
+            double sorted[60];
+            memcpy(sorted, ready, sizeof sorted);
+            for (unsigned i = 1; i < 60u; i++)
+                for (unsigned j = i; j && sorted[j - 1] > sorted[j]; j--) {
+                    const double swap = sorted[j]; sorted[j] = sorted[j - 1]; sorted[j - 1] = swap;
+                }
+            const double p80 = sorted[47];
+            unsigned want = (unsigned)(p80 / (1000.0 / 60.0) + 0.95);
+            want = want < 1u ? 1u : want > 4u ? 4u : want;
+            if (want < interval) want = ++lower_checks >= 3u ? want : interval;
+            else lower_checks = 0;
+            if (want != interval) {
+                interval = want;
+                lower_checks = 0;
+                SDL_GL_SetSwapInterval((int)interval);
+                fprintf(stderr, "pacing: a picture every %u refreshes (%u a second); 80%% of recent frames took up to %.0f ms\n",
+                        interval, 60u / interval, p80);
+            }
+        }
+        SDL_GL_SwapWindow(window);
+        swap_end = SDL_GetPerformanceCounter();
+        return;
+    }
     {
         static Uint64 last;
         static int waiting = 1;
@@ -167,7 +231,17 @@ int psych_d9_platform_quit_requested(void) {
     }
     padUpdate(&pad);
     const u64 both = HidNpadButton_Plus | HidNpadButton_Minus;
-    return (padGetButtons(&pad) & both) == both;
+    /* Held for 2 seconds: one present with both down ended the game (owner's 0.5.4-test run,
+     * 2026-12-02: the game "just closed" in the camera tutorial, whose hints name + for the
+     * journal; the log showed this stop, reason 13). */
+    static u64 held_since;
+    const u64 now = armGetSystemTick();
+    if ((padGetButtons(&pad) & both) != both) {
+        held_since = 0;
+        return 0;
+    }
+    if (!held_since) held_since = now;
+    return armTicksToNs(now - held_since) >= 2000000000ull;
 #else
     return 0;
 #endif

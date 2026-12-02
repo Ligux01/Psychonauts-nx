@@ -645,16 +645,50 @@ static uint32_t sound_midi_open(uint32_t sp){
 /* WINMM multimedia timers. AudioDrv starts one periodic timer (timeSetEvent(minimum period, 0,
  * 0x30101590, this, TIME_PERIODIC), 0x3010194F) whose callback mixes and feeds OpenAL. On Windows
  * it runs on the system's timer thread every period. Here it is a guest thread of its own (its
- * own thread block and stack, guest_threads.h) that is always ready: it runs the callback once
- * each time it gets the turn, which is whenever a running guest thread gives the turn up (Sleep,
- * waits) and at every present (sound_frame_tick), then hands the turn on. So the callback runs about
- * once per game frame rather than every millisecond; AudioDrv's mixer reads how many buffers OpenAL has played, so it keeps up as long
- * as its buffers last that long. One timer at a time; timeKillEvent ends it at its next turn.
+ * own thread block and stack, guest_threads.h) that is always ready: each time it gets the turn,
+ * which is whenever a running guest thread gives the turn up (Sleep, waits) and at every present
+ * (sound_frame_tick), it runs the callback once for every period that has passed since the last
+ * call (none when less than one has), then hands the turn on. The turns come about once a frame,
+ * so the calls come in bursts rather than evenly; AudioDrv's mixer reads how many buffers OpenAL
+ * has played, so it keeps up as long as its buffers last that long. One timer at a time;
+ * timeKillEvent ends it at its next turn.
  * Each run of the callback is recorded as a thread start and return (roadmap V1). */
-static struct {uint32_t callback,user;int live;unsigned slot;} sound_timer;
-/* Live mixing: how often the mixer callback ran (real time), printed every 300 presents. */
-static struct {uint64_t last,longest;uint32_t turns;} sound_turns;
+static struct {uint32_t callback,user,period_ms;int live;unsigned slot;uint64_t due;} sound_timer;
+/* The timer's period: the minimum timeGetDevCaps reports, so the one AudioDrv asks for. AudioDrv
+ * tells ISACT that period when it starts the timer (0x30101964: period * 1000 microseconds), and
+ * ISACT moves its own clock on by that much at every call: its sounds' positions, fades and ends
+ * (a voice line ends after its length in calls). At one call a turn, about once a frame, ISACT's
+ * clock ran 20 to 40 times slower than the real one: a four-second line lasted minutes, and
+ * conversations waited for it (owner's Switch 0.5.4-test, 2026-12-02: cutscenes moved on only
+ * at a button; desktop with the real clock at 20 frames a second: Coach Oleander's talk never
+ * started). So each turn makes as many calls as periods have passed (sound_timer_calls), as the
+ * Windows timer would have, and the period is 10 ms rather than 1, ten times fewer calls for the
+ * same clock. 10 ms is a period Windows timers offer (and the default timer resolution). */
+#define SOUND_TIMER_PERIOD_MS 10u
 static uint64_t sound_now_ns(void){struct timespec now;clock_gettime(CLOCK_MONOTONIC,&now);return (uint64_t)now.tv_sec*1000000000u+(uint64_t)now.tv_nsec;}
+#define SOUND_TIMER_CATCH_UP 25u /* at most 250 ms of calls in one turn; the rest of a stall is let go */
+/* The clock the calls follow: the real one where OpenAL mixes live (the console), otherwise the
+ * game's (virtual) clock, as the rest of the sound path does, so a run repeats. 0: none yet. */
+static uint64_t sound_timer_clock(void){
+    if(al_live())return sound_now_ns();
+    if(!timing_valid())return 0;
+    int ok=1;const uint64_t now=timing_sample(timing_index?timing_index-1u:0u,&ok);
+    return ok?now:0;
+}
+/* How many of the timer's periods (the delay timeSetEvent asked for) have passed since the last
+ * call: the calls this turn makes (0 to SOUND_TIMER_CATCH_UP). */
+static unsigned sound_timer_calls(void){
+    const uint64_t now=sound_timer_clock(),period=(uint64_t)sound_timer.period_ms*1000000u;
+    if(!now)return 1u;
+    if(!sound_timer.due||now<sound_timer.due-period){sound_timer.due=now+period;return 1u;}
+    if(now<sound_timer.due)return 0u;
+    uint64_t calls=(now-sound_timer.due)/period+1u;
+    if(calls>SOUND_TIMER_CATCH_UP){calls=SOUND_TIMER_CATCH_UP;sound_timer.due=now+period;}
+    else sound_timer.due+=calls*period;
+    return (unsigned)calls;
+}
+/* Live mixing: how often the mixer callback ran (real time), printed every 300 presents. */
+static struct {uint64_t last,longest;uint32_t turns,calls;} sound_turns;
 static void *sound_timer_main(void *argument) {
     const unsigned self=(unsigned)(uintptr_t)argument;
     guest_thread *t=&guest_threads[self];
@@ -664,31 +698,34 @@ static void *sound_timer_main(void *argument) {
         while(guest_current!=self)pthread_cond_wait(&t->wake,&guest_baton);
         if(!sound_timer.live||sound_timer.slot!=self)break;
         pthread_mutex_unlock(&guest_baton);
-        g_fs_base=t->tib;
-        g_eax=g_ecx=g_edx=g_ebx=g_esi=g_edi=g_ebp=g_seh_ebp=0;
-        g_df=0;g_fp_top=0;g_fp_control_word=0x027f;
-        g_esp=t->stack_top;
-        /* TimeProc(id, message 0, user, 0, 0), CALLBACK (stdcall) */
-        PUSH32(g_esp,0u);PUSH32(g_esp,0u);PUSH32(g_esp,sound_timer.user);PUSH32(g_esp,0u);PUSH32(g_esp,1u);
-        PUSH32(g_esp,GUEST_THREAD_RETURN);
-        recomp_func_t callback=guest_threads_lookup(sound_timer.callback);
-        if(!callback)guest_threads_stop(9,sound_timer.callback);
         al_bridge_advance(); /* OpenAL plays up to the game's current time before the mixer looks */
-        /* Recorded like a guest thread's start and return (guest_threads.h): the callback starts
-         * from a full register state of its own and returns to an address outside guest code. */
-        guest_threads_resume(sound_timer.callback);
+        const unsigned calls=sound_timer_calls();
+        for(unsigned call=0;call<calls;call++){
+            g_fs_base=t->tib;
+            g_eax=g_ecx=g_edx=g_ebx=g_esi=g_edi=g_ebp=g_seh_ebp=0;
+            g_df=0;g_fp_top=0;g_fp_control_word=0x027f;
+            g_esp=t->stack_top;
+            /* TimeProc(id, message 0, user, 0, 0), CALLBACK (stdcall) */
+            PUSH32(g_esp,0u);PUSH32(g_esp,0u);PUSH32(g_esp,sound_timer.user);PUSH32(g_esp,0u);PUSH32(g_esp,1u);
+            PUSH32(g_esp,GUEST_THREAD_RETURN);
+            recomp_func_t callback=guest_threads_lookup(sound_timer.callback);
+            if(!callback)guest_threads_stop(9,sound_timer.callback);
+            /* Recorded like a guest thread's start and return (guest_threads.h): the callback starts
+             * from a full register state of its own and returns to an address outside guest code. */
+            guest_threads_resume(sound_timer.callback);
 #ifdef GUEST_RUN
-        GUEST_RUN(RECOMP_ABI_CALL(sound_timer.callback,callback));
+            GUEST_RUN(RECOMP_ABI_CALL(sound_timer.callback,callback));
 #else
-        RECOMP_ABI_CALL(sound_timer.callback,callback);
+            RECOMP_ABI_CALL(sound_timer.callback,callback);
 #endif
-        guest_threads_returned();
+            guest_threads_returned();
+            if(g_esp!=t->stack_top)guest_threads_stop(9,sound_timer.callback);
+        }
         if(al_live()){
             const uint64_t now=sound_now_ns();
             if(sound_turns.last&&now-sound_turns.last>sound_turns.longest)sound_turns.longest=now-sound_turns.last;
-            sound_turns.last=now;sound_turns.turns++;
+            sound_turns.last=now;sound_turns.turns++;sound_turns.calls+=calls;
         }
-        if(g_esp!=t->stack_top)guest_threads_stop(9,sound_timer.callback);
         pthread_mutex_lock(&guest_baton);
         t->state=THREAD_READY;
         const unsigned next=guest_threads_pick();
@@ -717,9 +754,9 @@ static void sound_frame_tick(void){
     static uint32_t presents;static uint64_t since;
     if(al_live()&&++presents%300u==0u){
         const uint64_t now=sound_now_ns();
-        if(since)fprintf(stderr,"sound mixer: %u turns in %.1f s, longest gap %.1f ms; output ran dry %u times so far\n",
-                         sound_turns.turns,(double)(now-since)/1e9,(double)sound_turns.longest/1e6,al_live_restarts);
-        since=now;sound_turns.turns=0;sound_turns.longest=0;
+        if(since)fprintf(stderr,"sound mixer: %u turns, %u calls in %.1f s, longest gap %.1f ms; output ran dry %u times so far\n",
+                         sound_turns.turns,sound_turns.calls,(double)(now-since)/1e9,(double)sound_turns.longest/1e6,al_live_restarts);
+        since=now;sound_turns.turns=sound_turns.calls=0;sound_turns.longest=0;
     }
 }
 /* Live mixing (the console) only: a turn for the timer thread also when the game reads
@@ -737,11 +774,12 @@ static void sound_counter_tick(void){
     if(t-last<8000000u)return;
     last=t;guest_threads_yield();
 }
-/* timeGetDevCaps(caps, size 8): the minimum and maximum periods Windows reports, 1 and 1,000,000 ms. */
+/* timeGetDevCaps(caps, size 8): the minimum and maximum periods, SOUND_TIMER_PERIOD_MS (see there;
+ * Windows XP reports 1) and 1,000,000 ms. */
 static uint32_t sound_time_caps(uint32_t sp){
     const uint32_t caps=SOUND_ARG(0);
     if(SOUND_ARG(1)!=8u||!process_access(caps,8,3))SOUND_STOP();
-    MEM32(caps)=1u;MEM32(caps+4)=1000000u;
+    MEM32(caps)=SOUND_TIMER_PERIOD_MS;MEM32(caps+4)=1000000u;
     return 0;
 }
 static uint32_t sound_time_set(uint32_t sp){
@@ -760,7 +798,7 @@ static uint32_t sound_time_set(uint32_t sp){
     MEM32(tib+0x00)=0xffffffffu;MEM32(tib+0x04)=t->stack_top;MEM32(tib+0x08)=t->stack_low;MEM32(tib+0x18)=tib;
     MEM32(tib+0x20)=MEM32(guest_threads[0].tib+0x20);MEM32(tib+0x24)=t->id;
     pthread_cond_init(&t->wake,NULL);
-    sound_timer.callback=callback;sound_timer.user=user;sound_timer.live=1;sound_timer.slot=slot;
+    sound_timer.callback=callback;sound_timer.user=user;sound_timer.live=1;sound_timer.slot=slot;sound_timer.period_ms=delay;sound_timer.due=0;
     t->state=THREAD_NEW;
     pthread_attr_t attribute;pthread_attr_init(&attribute);pthread_attr_setstacksize(&attribute,64u<<20);
     if(host_thread_create(&t->host,&attribute,sound_timer_main,(void *)(uintptr_t)slot))SOUND_STOP();

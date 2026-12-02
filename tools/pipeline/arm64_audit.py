@@ -41,7 +41,36 @@ STACK_CHECK=V.ROOT/"runtime/switch/stack_check"
 # code finds this recomp_types.h ahead of the translator's.
 FAST_FUNCTIONS=["-I",str(V.ROOT/"runtime/guest/fast_functions")]
 def switch_abi_flags():
-    return [] if os.environ.get("PSYNX_SWITCH_ABI_CHECK")=="full" else ["-DPSYNX_ABI_CHECK_STACK_ONLY","-I",str(STACK_CHECK)]
+    # PSYNX_SWITCH_PROFILE_MARKERS=1 (tools/switch/build_game.py --profile-markers): the profile build,
+    # whose translated functions store their name for the hardware profile (profile_sampler.c).
+    markers=["-DPSYNX_PROFILE_MARKERS"] if os.environ.get("PSYNX_SWITCH_PROFILE_MARKERS")=="1" else []
+    return markers+([] if os.environ.get("PSYNX_SWITCH_ABI_CHECK")=="full" else ["-DPSYNX_ABI_CHECK_STACK_ONLY","-I",str(STACK_CHECK)])
+# Profile-guided compilation (PSYNX_PGO, tools/switch/build_game.py --pgo-train / --pgo-use, and
+# the desktop for checking the mechanism):
+#   generate:DIR  every object counts its branches and calls; the program writes the counts (.gcda,
+#                 named after each object's path) under DIR at exit and every few minutes
+#                 (runtime/switch/switch_main.c), sdmc:/switch/psychonauts-nx/pgo on the console;
+#   use:DIR       the compiler lays code out by those counts. Objects with no counts (code the
+#                 training did not run) stay optimized as usual (-fprofile-partial-training); a
+#                 function whose source changed since the training loses its counts instead of
+#                 failing the build. The counts' digest is in the flags, so cached objects follow them.
+def pgo_flags():
+    setting=os.environ.get("PSYNX_PGO","")
+    if not setting:return [],[]
+    kind,_,folder=setting.partition(":")
+    if kind=="generate":
+        flags=["-fprofile-generate","-fprofile-update=single","-fprofile-dir="+folder,"-DPSYNX_PGO_TRAINING"]
+        return flags,["-fprofile-generate"]
+    if kind=="use":
+        import hashlib
+        root=Path(folder)
+        files=sorted(root.rglob("*.gcda"))
+        if not files:raise ValueError("PSYNX_PGO=use: no .gcda files under %s"%root)
+        digest=hashlib.sha256()
+        for f in files:digest.update(f.name.encode());digest.update(f.read_bytes())
+        return ["-fprofile-use","-fprofile-dir="+str(root.resolve()),"-fprofile-partial-training","-Wno-missing-profile",
+                "-Wno-error=coverage-mismatch","-Wno-coverage-mismatch","-DPSYNX_PGO_PROFILE=0x"+digest.hexdigest()[:16]],[]
+    raise ValueError("PSYNX_PGO must be generate:DIR or use:DIR")
 # -mtp=el0: thread-local variables through TPIDR_EL0, which every thread running the program's
 # code sets to libnx's thread pointer first (runtime/guest/host_thread.h); -mtp=soft made each
 # access a call to __aarch64_read_tp. -ftls-model=local-exec -mtls-size=12: the program is one static
@@ -69,16 +98,18 @@ def target_settings(target):
         os.environ["DEVKITPRO"]=str(SWITCH_TOOLCHAIN)
         # GCC 15 makes int-to-pointer conversions errors; the host GCC 13 that builds the
         # verified desktop configurations warns about them. Keep the same diagnostic level.
-        cflags=[*SWITCH_FLAGS,*FAST_FUNCTIONS,*switch_abi_flags(),"-isystem",str(libnx/"include"),"-isystem",str(portlibs/"include"),
+        pgo_c,pgo_l=pgo_flags()
+        cflags=[*SWITCH_FLAGS,*FAST_FUNCTIONS,*switch_abi_flags(),*pgo_c,"-isystem",str(libnx/"include"),"-isystem",str(portlibs/"include"),
                 "-Wno-error=int-conversion"]
-        ldflags=["-specs="+str(libnx/"switch.specs"),*SWITCH_FLAGS[:4],"-L",str(libnx/"lib"),"-L",str(portlibs/"lib")]
+        ldflags=["-specs="+str(libnx/"switch.specs"),*SWITCH_FLAGS[:4],*pgo_l,"-L",str(libnx/"lib"),"-L",str(portlibs/"lib")]
         return str(compiler),cflags,ldflags,[]
     if target=="native":
         compiler=shutil.which("gcc")
         if not compiler:raise ToolchainUnavailable("Missing native GCC.")
         # PSYNX_COVERAGE=1: measurement only (gcov line counts of the generated code).
         if os.environ.get("PSYNX_COVERAGE")=="1":return compiler,["-m64",*FAST_FUNCTIONS,"--coverage"],["--coverage"],[]
-        return compiler,["-m64",*FAST_FUNCTIONS],[],[]
+        pgo_c,pgo_l=pgo_flags()
+        return compiler,["-m64",*FAST_FUNCTIONS,*pgo_c],pgo_l,[]
     if target!="aarch64":raise ValueError("Unknown compilation target.")
     compiler=shutil.which("aarch64-linux-gnu-gcc")
     runner=shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")

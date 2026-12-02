@@ -14,11 +14,12 @@ the desktop build ignores the list.
 """
 import collections
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COUNTS = ROOT / 'build/m4/gcov/gameplay-lines.json'
+COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/m4/gcov/gameplay-lines.json'))
 LIST = ROOT / 'manifests/switch/hot_functions.json'
 
 
@@ -38,7 +39,7 @@ def main():
         running += count
     LIST.write_text(json.dumps(dict(
         description='Translated functions placed together in the Switch build\'s hot code '
-                    '(tools/perf/select_hot_functions.py), busiest first, from camp gameplay line counts',
+                    '(tools/perf/select_hot_functions.py), busiest first, from gameplay line counts (%s)' % os.environ.get('PSYNX_GAMEPLAY_SOURCE', 'camp'),
         share_of_executed_lines=round(running / total, 4), functions=chosen), indent=1) + '\n')
     print('%d functions, %.2f%% of executed generated lines' % (len(chosen), 100.0 * running / total))
 

@@ -66,6 +66,27 @@ static void program_core_set(void) {
     const Result rc = svcSetThreadCoreMask(CUR_THREAD_HANDLE, PROGRAM_CORE, 1u << PROGRAM_CORE);
     if (R_FAILED(rc)) fprintf(stderr, "psychonauts: cannot move a thread to core %d (%08X)\n", PROGRAM_CORE, (unsigned)rc);
 }
+#ifdef PSYNX_PGO_TRAINING
+#include <dirent.h>
+void __gcov_dump(void);
+void __gcov_reset(void);
+/* .gcda files under pgo/ (any depth): the training build's own check that its counts reach the card. */
+static unsigned pgo_count_in(const char *dir, int depth) {
+    unsigned files = 0;
+    DIR *d = depth < 16 ? opendir(dir) : NULL;
+    if (!d) return 0;
+    for (struct dirent *e; (e = readdir(d));) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        const size_t n = strlen(e->d_name);
+        if (n > 5 && !strcmp(e->d_name + n - 5, ".gcda")) { files++; continue; }
+        char path[768];
+        if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) < (int)sizeof path) files += pgo_count_in(path, depth + 1);
+    }
+    closedir(d);
+    return files;
+}
+unsigned psychonauts_pgo_files(void) { return pgo_count_in(PSYCHONAUTS_SWITCH_ROOT "/pgo", 0); }
+#endif
 void psychonauts_thread_core(int core) {
     const Result rc = svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core);
     if (R_FAILED(rc)) fprintf(stderr, "psychonauts: cannot move a thread to core %d (%08X)\n", core, (unsigned)rc);
@@ -436,12 +457,44 @@ int main(int argc, char **argv) {
     if (profile_performance) setenv("PSYNX_DRAW_PROFILE", "1", 0);
     fprintf(stderr, "diagnostics: performance profile %s, frame capture %s\n",
             profile_performance ? "on" : "off", capture_frames ? "on" : "off");
+#ifdef PSYNX_PGO_TRAINING
+    /* tools/switch/build_game.py --pgo-train: the counts go to pgo/ next to the NRO, one file per
+     * object under the build machine's folder names (libgcov makes the folders). Written once here,
+     * before the game starts, so the log says at once whether the SD card takes them. */
+    {
+        mkdir(PSYCHONAUTS_SWITCH_ROOT "/pgo", 0777);
+        fprintf(stderr, "training build: slower on purpose; counts go to " PSYCHONAUTS_SWITCH_ROOT "/pgo\n");
+        struct timespec began, ended;
+        clock_gettime(CLOCK_MONOTONIC, &began);
+        __gcov_dump();
+        __gcov_reset();
+        clock_gettime(CLOCK_MONOTONIC, &ended);
+        const unsigned files = psychonauts_pgo_files();
+        fprintf(stderr, "pgo: test write made %u count files in %.1f s%s\n", files,
+                (double)(ended.tv_sec - began.tv_sec) + (double)(ended.tv_nsec - began.tv_nsec) / 1e9,
+                files ? "" : " -- THE COUNTS CANNOT BE WRITTEN; this session will not help");
+    }
+#endif
+#ifdef PSYNX_PROFILE_MARKERS
+    const int profile_functions = profile_performance;
+    fprintf(stderr, "profile build: function markers built in\n");
+#else
+    /* The release build stores no function markers (they cost instructions after every call), so
+     * the sampler would have nothing to count: profile.txt needs tools/switch/build_game.py
+     * --profile-markers. The draw breakdown (PSYNX_DRAW_PROFILE) still works. */
+    const int profile_functions = 0;
+    if (profile_performance) fprintf(stderr, "performance profile: draw breakdown only; profile.txt needs a profile build\n");
+#endif
     /* Interactive play: game time follows the console's clock (guest_timing_fixture.h). */
     setenv("PSYNX_REAL_CLOCK", "1", 0);
     setenv("PSYNX_STARTUP_SCREEN", "1", 0);
     /* OpenGL runs on a thread of its own (d3d9_host.c, PSYNX_RENDER_THREAD), the default since v38
      * (owner, 2026-11-21: a refused draw may stop the run at the next host call that waits). An
      * (empty) file named no-render-thread next to the NRO keeps everything on the game's thread. */
+    /* Steady pacing (d3d9_platform_sdl.c) only with an (empty) file named fps-steady next to the NRO:
+     * on by default in v66, it felt less responsive to the owner, the menus most (2026-11-29). */
+    if (access(PSYCHONAUTS_SWITCH_ROOT "/fps-steady", F_OK) == 0) setenv("PSYNX_PACING", "steady", 0);
+    fprintf(stderr, "pacing: %s\n", getenv("PSYNX_PACING") ? "steady (fps-steady file present)" : "free");
     const int render_thread = access(PSYCHONAUTS_SWITCH_ROOT "/no-render-thread", F_OK) != 0;
     if (render_thread) setenv("PSYNX_RENDER_THREAD", "1", 0);
     fprintf(stderr, "render thread: %s\n", render_thread ? "on" : "off (no-render-thread file present)");
@@ -450,7 +503,7 @@ int main(int argc, char **argv) {
     fprintf(stderr, "start at %lld.%03ld s\n", (long long)now.tv_sec, now.tv_nsec / 1000000);
     atexit(release_at_exit);
 
-    if (profile_performance) psychonauts_profile_start(); /* profile_sampler.c: profile.txt next to the NRO */
+    if (profile_functions) psychonauts_profile_start(); /* profile_sampler.c: profile.txt next to the NRO */
     pthread_attr_t attribute;
     pthread_t thread;
     pthread_attr_init(&attribute);
@@ -467,7 +520,7 @@ int main(int argc, char **argv) {
     mutexUnlock(&program_lock);
     pthread_detach(thread);
     fprintf(stderr, "psychonauts: program returned %d\n", program_status);
-    if (profile_performance) psychonauts_profile_end();
+    if (profile_functions) psychonauts_profile_end();
     /* The whole process ends here instead of returning to the homebrew loader. Threads the run
      * leaves behind (guest threads waiting for their turn, the log thread) keep their stacks
      * mapped from the heap until they are closed (libnx threadCreate: svcMapMemory), and the

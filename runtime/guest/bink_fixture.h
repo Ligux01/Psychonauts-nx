@@ -20,7 +20,10 @@
  *     movie opens (bink_video_ffmpeg.c) and plays on an OpenAL source of the game's context from
  *     the first frame; BinkSetVolume sets its gain (32768 is full volume), and BinkWait holds a
  *     frame back until the sound has reached its time, so the pictures follow the sound as the
- *     DLL's do. Without an OpenAL context yet, the movie plays silent and unpaced as before.
+ *     DLL's do. When the pictures are behind the sound instead (a device slower than the movie),
+ *     BinkNextFrame skips the ones whose time has passed (bink_catch_up), so they keep together
+ *     with the sound playing on; the DLL, under the game's BINKNOSKIP, would hold the sound back.
+ *     Without an OpenAL context yet, the movie plays silent and unpaced as before.
  *
  * Not implemented, and stops the run: opening from memory or a file handle, BinkSetSoundSystem
  * and BinkOpenDirectSound, copy formats other than the game's (flags 0x80000003, offset 0,0),
@@ -142,11 +145,31 @@ static int bink_sound_ahead(BinkMovie *movie) {
     const double frame_time = (double)(frame - 1u) * movie->header.frame_rate_div / movie->header.frame_rate;
     return (double)offset / movie->rate < frame_time;
 }
+/* The frame BinkNextFrame moves to: `next`, or with the sound already past the time of the frames
+ * after it, the last of those whose time has come. The game shows whatever frame number it finds
+ * after BinkNextFrame and ends the movie when it equals Frames (0x489233), so the number never
+ * goes past Frames. Without this the pictures fell behind the sound on a console that shows
+ * fewer pictures a second than the movie has (owner's Switch 0.5.4-test: 20 presents a second
+ * for the 30-frame intro, the talking well behind the voices). The DLL keeps them together
+ * either way; under BINKNOSKIP it holds the sound back instead, which plays in gaps. */
+static uint32_t bink_catch_up(BinkMovie *movie, uint32_t next) {
+    if (!movie->source || !movie->playing || !movie->rate || !movie->header.frame_rate) return next;
+    ALint state = 0, offset = 0;
+    alGetSourcei(movie->source, AL_SOURCE_STATE, &state);
+    if (state != AL_PLAYING) return next;
+    alGetSourcei(movie->source, AL_SAMPLE_OFFSET, &offset);
+    const double sound = (double)offset / movie->rate, frame_seconds = (double)movie->header.frame_rate_div / movie->header.frame_rate;
+    /* Frame n is shown from (n - 1) * frame_seconds. */
+    while (next < movie->header.frames && (double)next * frame_seconds <= sound) next++;
+    return next;
+}
 static void bink_sound_close(BinkMovie *movie) {
     if (movie->source) { alSourceStop(movie->source); alSourcei(movie->source, AL_BUFFER, 0); } /* kept for the next movie */
     if (movie->buffer) alDeleteBuffers(1, &movie->buffer);
     movie->source = movie->buffer = 0;movie->playing = 0;
 }
+#else
+static uint32_t bink_catch_up(BinkMovie *movie, uint32_t next) { (void)movie; return next; } /* no sound to follow */
 #endif
 
 static BinkMovie bink_movies[BINK_MOVIES];
@@ -213,10 +236,14 @@ static uint32_t bink_open(uint32_t name_address, uint32_t flags, uint32_t token)
 /* BinkDoFrame: decodes the picture of the current frame. Frames come in order. */
 static uint32_t bink_do_frame(BinkMovie *movie, uint32_t token) {
     const uint32_t frame = MEM32(movie->address + 0x0c);
-    if (!movie->video || frame < movie->decoded || frame > movie->decoded + 1u) lock_stop_at(8, token);
-    if (frame == movie->decoded + 1u) {
-        if (!psych_bink_video_decode_next(movie->video)) lock_stop_at(8, token);
-        movie->decoded++;
+    if (!movie->video || frame < movie->decoded || frame > movie->header.frames) lock_stop_at(8, token);
+    if (frame > movie->decoded) {
+        /* Pictures BinkNextFrame skipped (bink_catch_up) are decoded, as later ones need them, but
+         * never converted or shown. */
+        while (movie->decoded < frame) {
+            if (!psych_bink_video_decode_next(movie->video)) lock_stop_at(8, token);
+            movie->decoded++;
+        }
 #ifdef SH2_SOUND_DLLS
         if (movie->decoded == 1u && movie->source && !movie->playing) { alSourcePlay(movie->source); movie->playing = 1; }
         /* PSYNX_BINK_TRACE=1 (roadmap V3): how far the sound is ahead of each new picture. */
@@ -227,9 +254,13 @@ static uint32_t bink_do_frame(BinkMovie *movie, uint32_t token) {
             const double picture = (double)(frame - 1u) * movie->header.frame_rate_div / movie->header.frame_rate;
             const double lead = (double)offset / movie->rate - picture;
             static double worst; if (lead > worst) worst = lead;
-            if (frame % 30u == 1u || frame == movie->header.frames)
+            static uint32_t printed; /* frames may be skipped (bink_catch_up): one line per 30 */
+            if (frame < printed) printed = 0;
+            if (frame >= printed + 30u || frame == 1u || frame == movie->header.frames) {
+                printed = frame;
                 fprintf(stderr, "bink: frame %u of %u, picture %.3f s, sound ahead by %.3f s (most so far %.3f s)\n",
                         frame, movie->header.frames, picture, lead, worst);
+            }
         }
 #endif
     }
@@ -301,7 +332,7 @@ static uint32_t bink_call(uint32_t sp, uint32_t token) {
     if (token == BINK_NEXTFRAME) {
         const uint32_t frame = MEM32(movie->address + 0x0c);
         if (frame >= movie->header.frames) lock_stop_at(8, token);
-        MEM32(movie->address + 0x0c) = frame + 1u;
+        MEM32(movie->address + 0x0c) = bink_catch_up(movie, frame + 1u);
         return g_eax; /* returns nothing */
     }
     /* BinkClose */

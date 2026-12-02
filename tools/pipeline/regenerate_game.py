@@ -443,11 +443,11 @@ def translate(catalog,out,live_calls=False,dll=False):
  ft._find_used_registers=MethodType(used_registers,ft)
  ft.lifter.used_registers=set()
  helper_state={k:sorted(v)if isinstance(v,(set,frozenset))else v for k,v in vars(ft.lifter).items()if k.upper()in('SEH_PROLOGS','SEH_EPILOGS','SETJMP_FNS','LONGJMP_FNS')}
- from tools.pipeline.fast_functions import fast_function,selected,hot_function,hot_selected
- fast,fast_digest=selected();hot,hot_digest=hot_selected()
+ from tools.pipeline.fast_functions import fast_function,selected,hot_function,hot_selected,shadow_selected
+ fast,fast_digest=selected();hot,hot_digest=hot_selected();shadow,shadow_digest=shadow_selected()
  env=key([SCHEMA,catalog['input_sha256'],translation_inputs(),inspect.getsource(translate),inspect.getsource(RecordedMetadata),helper_state,live_calls,
           inspect.getsource(setjmp_wrap),inspect.getsource(setjmp_entries),inspect.getsource(is_setjmp_call),inspect.getsource(setjmp_frames),
-          V.digest(V.ROOT/'tools/pipeline/fast_functions.py'),fast_digest,hot_digest]+([dll]if dll else[]));cache=destination(V.ROOT/'build/translation-cache/whole-game');hits=misses=0;invalidations=collections.Counter();results=[];bodies=[]
+          V.digest(V.ROOT/'tools/pipeline/fast_functions.py'),fast_digest,hot_digest]+([shadow_digest] if shadow else [])+([dll]if dll else[]));cache=destination(V.ROOT/'build/translation-cache/whole-game');hits=misses=0;invalidations=collections.Counter();results=[];bodies=[]
  for r in rows:
   a=r['address'];k=key([env,r]);meta=cache/(k+'.json');source=cache/(k+'.c');record=None
   reason='no_matching_input_fingerprint'
@@ -468,7 +468,7 @@ def translate(catalog,out,live_calls=False,dll=False):
     if 'RECOMP_UNIMPL'in body or '/* FAILED:'in body:raise Rejected('unsupported_instruction',str(ft.lifter.unimplemented))
     if re.search(r'unknown flag|cannot (?:make|compute).*condition',body,re.I):raise Rejected('unsupported_flag_semantics','unresolved flag/condition output')
     body=setjmp_frames(body)
-    if a in fast and not dll:body=fast_function(body)  # tools/pipeline/fast_functions.py
+    if a in fast and not dll:body=fast_function(body,shadow=a in shadow)  # tools/pipeline/fast_functions.py
     if a in hot and not dll:body=hot_function(body,a)  # placement in the Switch build's hot code
     write(source,body);record.update(status='translated',source_sha256=V.digest(source),category=None)
    except Exception as e:record.update(category=getattr(e,'category','other_translation_failure'),reason=str(e))

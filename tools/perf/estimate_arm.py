@@ -15,7 +15,9 @@ FLAGS = [*EXTRA, '-std=c11', '-march=armv8-a+crc+crypto', '-mtune=cortex-a57', '
          '-isystem', str(B / 'libnx/include'), '-O2', '-g', '-fwrapv', '-fno-strict-aliasing', '-DRECOMP_ABI_CHECK',
          '-DPSYNX_ABI_CHECK_STACK_ONLY', '-I', str(ROOT / 'runtime/guest/fast_functions'),
          '-I', str(ROOT / 'runtime/switch/stack_check'), '-I', str(ROOT / 'references/sh2-nx/third_party/xboxrecomp/templates/runtime')]
-counts = json.load(open(ROOT / 'build/m4/gcov/gameplay-lines.json'))
+# PSYNX_GAMEPLAY_LINES: another counts file of the same form (several levels, 2026-11-29).
+COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/m4/gcov/gameplay-lines.json'))
+counts = json.load(open(COUNTS))
 per_fn = collections.defaultdict(dict)
 for key, value in counts.items():
     name, line = key.rsplit(':', 1)

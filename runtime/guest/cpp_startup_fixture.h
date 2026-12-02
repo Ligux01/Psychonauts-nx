@@ -773,9 +773,15 @@ static _Noreturn void cpp_crt_exit(uint32_t status) {
 }
 #endif
 
-static void cpp_service(void) {
+static void cpp_service_body(void) {
     if(CPP_SERVICE_FULL() || !process_access(g_esp,4,1))exit(91);
     uint32_t token=process_crt_target,sp=g_esp,ret=MEM32(sp),argc=0,result=0;
+    /* The argument count depends on the token alone (constants, pure token tests, a constant
+       table), so it is worked out once per token. */
+    static struct {uint32_t token,argc;uint8_t kept;} cpp_arity_memo[1024];
+    const unsigned arity_key=(token^token>>10)&1023u;
+    if(cpp_arity_memo[arity_key].kept&&cpp_arity_memo[arity_key].token==token)argc=cpp_arity_memo[arity_key].argc;
+    else {
     if(token==CPP_DECODE || token==CPP_ONEXIT)argc=1;
     else if(token==CPP_MAINARGS)argc=5;
 #ifdef PROCESS_HEAP
@@ -849,6 +855,8 @@ static void cpp_service(void) {
         if(known[key].row>=0)argc=cpp_import_arity[known[key].row][1];
     }
 #endif
+    cpp_arity_memo[arity_key].token=token;cpp_arity_memo[arity_key].argc=argc;cpp_arity_memo[arity_key].kept=1;
+    }
     if(!process_access(sp,4+argc*4,1))exit(91);
     uint32_t *row;
     int folded=0;
@@ -870,7 +878,14 @@ static void cpp_service(void) {
      * service call was a large share of start-up time, 2026-11-20). */
     static int stop_set=-1;static uint32_t stop_token;
     if(stop_set<0){const char *stop=getenv("PSYCHONAUTS_CPP_STOP_TOKEN");stop_set=stop!=NULL;if(stop)stop_token=(uint32_t)strtoul(stop,NULL,0);}
-    if((stop_set && token==stop_token) ||
+    /* Whether the token is answered here depends on the token alone (constants, the stop token
+       read once, and pure token tests), so it is decided once per token: the test below is
+       about 140 comparisons spread over the whole function, and ran on every import call. A
+       token that stops is never remembered. */
+    static struct {uint32_t token;uint8_t kept;} cpp_answered[1024];
+    const unsigned answered_key=(token^token>>10)&1023u;
+    if(cpp_answered[answered_key].kept && cpp_answered[answered_key].token==token);
+    else if((stop_set && token==stop_token) ||
        (token!=CPP_DECODE && token!=CPP_ONEXIT && token!=CPP_MAINARGS
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_EXIT)
        && token!=CPP_IMPORT_EXIT
@@ -1281,6 +1296,40 @@ static void cpp_service(void) {
        && token!=CPP_IMPORT__ISMBBLEAD
 #endif
        ))lock_stop_at(8,token);
+    else{cpp_answered[answered_key].token=token;cpp_answered[answered_key].kept=1;}
+    /* The busiest imports of gameplay go straight to their own branch of the chain below (one
+       if-else statement: a branch's end leads to the stack adjustment after the chain, as when
+       the chain reaches it), instead of passing up to 125 earlier comparisons first. */
+#if defined(SH2_WINDOW_CREATION) && defined(CPP_IMPORT_MEMCPY)
+    if(token==CPP_IMPORT_MEMCPY)goto cpp_hot_memcpy;
+#endif
+#ifdef CPP_MEMSET
+    if(token==CPP_MEMSET)goto cpp_hot_memset;
+#endif
+#if defined(SH2_DIRECTORY_SERVICES) && defined(CPP_IMPORT__STRICMP)
+    if(token==CPP_IMPORT__STRICMP)goto cpp_hot_stricmp;
+#endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_LONGJMP)
+    if(token==CPP_IMPORT_LONGJMP)goto cpp_hot_longjmp;
+#endif
+#if defined(PROCESS_HEAP) && defined(CPP_SETJMP3)
+    if(token==CPP_SETJMP3)goto cpp_hot_setjmp3;
+#endif
+#ifdef CPP_QPF
+    if(token==CPP_QPC)goto cpp_hot_qpc;
+#endif
+#if defined(SH2_WINDOW_CREATION) && defined(CPP_IMPORT_READFILE)
+    if(token==CPP_IMPORT_READFILE)goto cpp_hot_readfile;
+#endif
+#if defined(SH2_WINDOW_CREATION) && defined(CPP_IMPORT_SETFILEPOINTER)
+    if(token==CPP_IMPORT_SETFILEPOINTER)goto cpp_hot_setfilepointer;
+#endif
+#if defined(SH2_ENGINE_SERVICES) && defined(CPP_IMPORT_GETFILEATTRIBUTESA)
+    if(token==CPP_IMPORT_GETFILEATTRIBUTESA)goto cpp_hot_getfileattributes;
+#endif
+#ifdef CPP_STRSTR
+    if(token==CPP_STRSTR)goto cpp_hot_strstr;
+#endif
 #if defined(SH2_DINPUT_SERVICES) && defined(CPP_IMPORT__2)
     if(token==CPP_IMPORT__2){
 #ifdef PSYCH_D3D9_NATIVE
@@ -1503,13 +1552,13 @@ static void cpp_service(void) {
     } else
 #endif
 #ifdef CPP_IMPORT_SETFILEPOINTER
-    if(token==CPP_IMPORT_SETFILEPOINTER) {
+    if(token==CPP_IMPORT_SETFILEPOINTER) { cpp_hot_setfilepointer:;
         uint32_t args[4];for(unsigned i=0;i<4;i++)args[i]=MEM32(sp+4+4*i);
         result=cpp_seek_file(args);
     } else
 #endif
 #ifdef CPP_IMPORT_READFILE
-    if(token==CPP_IMPORT_READFILE) {
+    if(token==CPP_IMPORT_READFILE) { cpp_hot_readfile:;
         uint32_t args[5];for(unsigned i=0;i<5;i++)args[i]=MEM32(sp+4+4*i);
         result=cpp_read_file(args);
     } else
@@ -1573,7 +1622,7 @@ static void cpp_service(void) {
     } else
 #endif
 #ifdef CPP_IMPORT_MEMCPY
-    if(token==CPP_IMPORT_MEMCPY) {
+    if(token==CPP_IMPORT_MEMCPY) { cpp_hot_memcpy:;
         uint32_t dst=MEM32(sp+4),src=MEM32(sp+8),n=MEM32(sp+12);
         if(n>0x100000 || !process_access(dst,n?n:1,3) || !process_access(src,n?n:1,1))exit(91);
         if(n && (uint64_t)dst<src+(uint64_t)n && (uint64_t)src<dst+(uint64_t)n)lock_stop_at(8,token);
@@ -1653,7 +1702,7 @@ static void cpp_service(void) {
     if(token==CPP_LASTERROR) {result=MEM32(g_fs_base+0x34);} else
 #endif
 #if defined(SH2_DIRECTORY_SERVICES) && defined(CPP_IMPORT__STRICMP)
-    if(token==CPP_IMPORT__STRICMP) {result=cpp_ascii_stricmp(MEM32(sp+4),MEM32(sp+8));} else
+    if(token==CPP_IMPORT__STRICMP) {cpp_hot_stricmp:; result=cpp_ascii_stricmp(MEM32(sp+4),MEM32(sp+8));} else
 #endif
 #if defined(SH2_DIRECTORY_SERVICES) && defined(CPP_IMPORT_FINDFIRSTFILEA)
     if(token==CPP_IMPORT_FINDFIRSTFILEA) {result=cpp_find_first(MEM32(sp+4),MEM32(sp+8));} else
@@ -1665,7 +1714,7 @@ static void cpp_service(void) {
     if(token==CPP_IMPORT_FINDCLOSE) {result=cpp_find_close(MEM32(sp+4));} else
 #endif
 #if defined(SH2_ENGINE_SERVICES) && defined(CPP_IMPORT_GETFILEATTRIBUTESA)
-    if(token==CPP_IMPORT_GETFILEATTRIBUTESA) {
+    if(token==CPP_IMPORT_GETFILEATTRIBUTESA) { cpp_hot_getfileattributes:;
 #ifdef SH2_PATH_SERVICES
         result=cpp_attributes(MEM32(sp+4));
 #else
@@ -1836,7 +1885,7 @@ static void cpp_service(void) {
 #endif
 #endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_LONGJMP)
-    if(token==CPP_IMPORT_LONGJMP) {
+    if(token==CPP_IMPORT_LONGJMP) { cpp_hot_longjmp:;
         /* longjmp(jmp_buf, value): does not return on success; any refusal stops the run. */
         if(!process_access(sp+4,8,1) || !process_access(MEM32(sp+4),40,1))lock_stop_at(8,token);
         const nonlocal_status why=guest_longjmp(MEM32(sp+4),MEM32(sp+8),rec_jump);
@@ -1863,7 +1912,7 @@ static void cpp_service(void) {
     } else
 #endif
 #ifdef CPP_STRSTR
-    if(token==CPP_STRSTR) {
+    if(token==CPP_STRSTR) { cpp_hot_strstr:;
         uint32_t start=MEM32(sp+4);
         /* Any readable zero-terminated strings; the game searches whole text files. */
         const char *haystack=cpp_checked_string(start,0x1000000u),*needle=cpp_checked_string(MEM32(sp+8),0x1000000u);
@@ -2147,7 +2196,7 @@ static void cpp_service(void) {
     } else
 #endif
 #ifdef CPP_QPF
-    if(token==CPP_QPF || token==CPP_QPC) {
+    if(token==CPP_QPF || token==CPP_QPC) { cpp_hot_qpc:;
         uint32_t dest=MEM32(sp+4);
         if(!process_access(dest,8,3))exit(91);
         uint64_t value=1000000000ull; /* SH2 nanosecond frequency contract. */
@@ -2433,7 +2482,7 @@ static void cpp_service(void) {
         static uint32_t iob;if(!iob)iob=galloc(640);result=iob;
 #endif
 #ifdef CPP_SETJMP3
-    } else if(token==CPP_SETJMP3) {
+    } else if(token==CPP_SETJMP3) { cpp_hot_setjmp3:;
         /* First return only, as VC90 fills the buffer; longjmp stays a guarded stop. */
         const uint32_t buffer=MEM32(sp+4);
         if(MEM32(sp+8) || !process_access(buffer,40,3) || g_fs_base!=PROCESS_TIB)lock_stop_at(8,token);
@@ -2473,7 +2522,7 @@ static void cpp_service(void) {
         result=dest;
 #endif
 #ifdef CPP_MEMSET
-    } else if(token==CPP_MEMSET) {
+    } else if(token==CPP_MEMSET) { cpp_hot_memset:;
         uint32_t dest=MEM32(sp+4),fill=MEM32(sp+8),size=MEM32(sp+12);
         if(size>0x100000u || (size && !process_access(dest,size,3)))exit(91);
         if(size)memset((void *)XBOX_PTR(dest),(int)fill,size);
@@ -2493,6 +2542,13 @@ static void cpp_service(void) {
         MEM32(MEM32(sp+12))=PROCESS_CRT+0x210;
     }
     uint32_t returned_sp=sp+4;
+    /* How far the import pops the guest stack depends on the token alone (constants and pure
+       token tests below), so it is worked out once per token: about 70 comparisons on every
+       import call before. */
+    static struct {uint32_t token,pop;uint8_t kept;} cpp_pops[1024];
+    const unsigned pop_key=(token^token>>10)&1023u;
+    if(cpp_pops[pop_key].kept && cpp_pops[pop_key].token==token)returned_sp=sp+cpp_pops[pop_key].pop;
+    else {
 #if defined(SH2_SOUND_DLLS) && defined(CPP_IMPORT__1)
     if(token==CPP_IMPORT__1)returned_sp=sp+16; /* DirectSoundCreate: three arguments */
 #endif
@@ -2714,8 +2770,62 @@ static void cpp_service(void) {
     if(token==CPP_IMPORT_DEFWINDOWPROCA)returned_sp=sp+20;
 #endif
 #endif
+    cpp_pops[pop_key].token=token;cpp_pops[pop_key].pop=returned_sp-sp;cpp_pops[pop_key].kept=1;
+    }
     row[6]=folded?row[6]*33u+result:result;row[7]=returned_sp;
     g_eax=result;g_esp=returned_sp;
+}
+/* Where a stutter's time went (hardware 2026-11-29: freezes of about 1.1 s with no shader work):
+ * every import call is timed with the monotonic clock, and the graphics host reports a slow
+ * frame's import total and its slowest call, with the file a handle names
+ * (psynx_host_calls_take, d3d9_host.c). Nothing here reaches guest memory or the replay. */
+#include <time.h>
+static struct {double total_ms,slowest_ms;uint32_t calls,slowest_token,slowest_arg,depth;char slowest_name[96];} cpp_frame_calls;
+/* Two reads per import call, so the cheapest clock: the console's 19.2 MHz system counter (a
+ * register), the desktop's coarse clock (a few milliseconds; slow calls are tens of them). */
+static double cpp_now_ms(void){
+#ifdef __SWITCH__
+    uint64_t ticks;__asm__ volatile("mrs %0, cntpct_el0":"=r"(ticks));return (double)ticks/19200.0;
+#elif defined(CLOCK_MONOTONIC_COARSE)
+    struct timespec t;clock_gettime(CLOCK_MONOTONIC_COARSE,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;
+#else
+    struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;
+#endif
+}
+static void cpp_service(void) {
+    const uint32_t token=process_crt_target,arg=process_access(g_esp+4,4,1)?MEM32(g_esp+4):0u;
+    const double began=cpp_now_ms();
+    cpp_frame_calls.depth++;
+    cpp_service_body();
+    cpp_frame_calls.depth--;
+    const double ms=cpp_now_ms()-began;
+    if(!cpp_frame_calls.depth){cpp_frame_calls.total_ms+=ms;cpp_frame_calls.calls++;}
+    if(ms<=cpp_frame_calls.slowest_ms)return;
+    cpp_frame_calls.slowest_ms=ms;cpp_frame_calls.slowest_token=token;cpp_frame_calls.slowest_arg=arg;
+    cpp_frame_calls.slowest_name[0]=0;
+    /* A file handle names its file; a string argument (CreateFileA, GetFileAttributesA) is the name. */
+    const unsigned slot=(arg-0x0f080100u)/16u;
+    if(arg>=0x0f080100u&&(arg-0x0f080100u)%16u==0&&slot<CPP_FILE_SLOTS&&cpp_files[slot].file)
+        snprintf(cpp_frame_calls.slowest_name,sizeof cpp_frame_calls.slowest_name,"%s",cpp_files[slot].host);
+    else if(arg&&process_access(arg,1,1)){
+        unsigned n=0;
+        while(n+1<sizeof cpp_frame_calls.slowest_name&&process_access(arg+n,1,1)){
+            const uint8_t c=MEM8(arg+n);
+            if(!c)break;
+            if(c<0x20||c>0x7e){n=0;break;} /* not a name */
+            cpp_frame_calls.slowest_name[n++]=(char)c;
+        }
+        cpp_frame_calls.slowest_name[n]=0;
+    }
+}
+/* The import calls since the last take, as text for the stutter line; then starts over. */
+void psynx_host_calls_take(char *out,size_t size){
+    snprintf(out,size,"imports %u calls %.0f ms, slowest %08X(%08X)%s%s %.0f ms",cpp_frame_calls.calls,cpp_frame_calls.total_ms,
+             cpp_frame_calls.slowest_token,cpp_frame_calls.slowest_arg,cpp_frame_calls.slowest_name[0]?" ":"",
+             cpp_frame_calls.slowest_name,cpp_frame_calls.slowest_ms);
+    const uint32_t depth=cpp_frame_calls.depth;
+    memset(&cpp_frame_calls,0,sizeof cpp_frame_calls);
+    cpp_frame_calls.depth=depth;
 }
 static void cpp_save(uint32_t *out) {
     /* Committed reservations sit outside the compared arena image; hash them instead. */

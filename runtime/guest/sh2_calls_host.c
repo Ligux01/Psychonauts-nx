@@ -227,7 +227,7 @@ volatile uint32_t psynx_profile_token;
 recomp_func_t recomp_lookup_kernel(uint32_t va) {
 #ifdef SH2_PROCESS_FIXTURE
     const recomp_func_t host = process_lookup(va);
-#ifdef __SWITCH__
+#if defined(__SWITCH__) && defined(PSYNX_PROFILE_MARKERS)
     if (host) {
         psynx_profile_token = va;
         psynx_profile_at = psynx_profile_host;

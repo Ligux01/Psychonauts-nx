@@ -58,10 +58,15 @@ static struct {uint32_t va,size;} process_commits[1024];
 static unsigned process_commit_count;
 static int process_access(uint32_t va,uint32_t size,uint32_t permission) {
     if(!size || (uint64_t)va+size>0x100000000ull)return 0;
-    /* The fixed regions first: most checks are there, and they never overlap the commits. */
+    /* The fixed regions first: most checks are there, and they never overlap the commits. They
+     * never change, so the one that answered last is tried first (the same answer: a region
+     * that holds the range with the permissions is enough, whichever it is). */
+    static size_t last_region;
+    if(va>=process_regions[last_region].va && (uint64_t)va+size<=(uint64_t)process_regions[last_region].va+process_regions[last_region].size &&
+       (process_regions[last_region].permissions&permission)==permission)return 1;
     for(size_t i=0;i<sizeof(process_regions)/sizeof(*process_regions);i++)
         if(va>=process_regions[i].va && (uint64_t)va+size<=(uint64_t)process_regions[i].va+process_regions[i].size &&
-           (process_regions[i].permissions&permission)==permission)return 1;
+           (process_regions[i].permissions&permission)==permission){last_region=i;return 1;}
 #ifdef SH2_SOUND_DLLS
     for(unsigned i=0;i<process_dll_region_count;i++)
         if(va>=process_dll_regions[i].va && (uint64_t)va+size<=(uint64_t)process_dll_regions[i].va+process_dll_regions[i].size &&

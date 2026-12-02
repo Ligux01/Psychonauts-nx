@@ -12,7 +12,7 @@ The translator's text comes from the whole-game build's objects, which hold the 
 functions already listed; --sources DIR names a folder with the translator's own text of the N
 functions (function-XXXXXXXX.c, the object file's two-line prefix included) for a new selection.
 """
-import json, sys, tempfile
+import concurrent.futures, json, os, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -20,6 +20,16 @@ from tools.perf import estimate_arm as E
 from tools.pipeline.fast_functions import fast_function, LIST
 
 SOURCES = ROOT / 'build/m3/whole-game-codeptr-v1/objects'
+
+
+def measure(job):
+    """Both estimates of one function (its own object file name in work, so jobs run apart)."""
+    base, fast, work, name = job
+    b = E.estimate(base, name, work)[0]
+    try:
+        return name, b, E.estimate(fast, name, work)[0], None
+    except SystemExit as error:
+        return name, b, None, str(error)[:300]
 
 
 def main():
@@ -37,12 +47,12 @@ def main():
                 raise SystemExit(name + ': already in its fast form; pass --sources with the translator\'s text')
             (base / name).write_text(text)
             (fast / name).write_text(fast_function(text))
-            b = E.estimate(base, name, work)[0]
-            try:
-                f = E.estimate(fast, name, work)[0]
-            except SystemExit as error:
-                print('not admitted (does not compile):', name, str(error)[:300])
-                f = None
+        # PSYNX_JOBS functions at a time (default 8): the compiles are independent.
+        with concurrent.futures.ProcessPoolExecutor(int(os.environ.get('PSYNX_JOBS', '8'))) as pool:
+            measured = list(pool.map(measure, [(base, fast, work, name) for name in hot]))
+        for name, b, f, error in measured:
+            if error:
+                print('not admitted (does not compile):', name, error)
             base_total += b
             if f is not None and f < b:
                 chosen.append(name)
@@ -58,7 +68,7 @@ def main():
                     '(tools/perf/select_fast_functions.py)',
         measured_functions=len(hot), estimated_change='%.1f%%' % (100.0 * (fast_total - base_total) / base_total),
         functions=addresses), indent=1) + '\n')
-    (ROOT / 'build/m4/gcov/fast-selection.json').write_text(json.dumps(rows, indent=1) + '\n')
+    (E.COUNTS.parent / 'fast-selection.json').write_text(json.dumps(rows, indent=1) + '\n')
     print('chose %d of %d; estimated executed instructions %.1f%% for them all' % (
         len(addresses), len(hot), 100.0 * (fast_total - base_total) / base_total))
 

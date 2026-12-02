@@ -25,6 +25,7 @@ struct PsychBinkVideo {
     AVPacket *packet;
     int stream;
     int have_picture;
+    int converted_stale; /* the decoded picture is not yet in `converted` (a skipped picture never is) */
     int draining;
     unsigned char *converted; /* width * 4 bytes per row, height rows */
 };
@@ -122,8 +123,9 @@ int psych_bink_video_decode_next(PsychBinkVideo *video) {
     for (;;) {
         const int received = avcodec_receive_frame(video->codec, video->frame);
         if (received == 0) {
-            video->have_picture = convert(video);
-            return video->have_picture;
+            /* Converted when copied: pictures skipped to keep up with the sound never are. */
+            video->have_picture = video->converted_stale = 1;
+            return 1;
         }
         if (received != AVERROR(EAGAIN) || video->draining) return 0;
         /* The decoder wants more input: the next packet of the video stream. */
@@ -143,6 +145,10 @@ int psych_bink_video_decode_next(PsychBinkVideo *video) {
 
 int psych_bink_video_copy_bgr0(PsychBinkVideo *video, unsigned char *pixels, size_t pitch, uint32_t rows) {
     if (!video || !video->have_picture || !pixels) return 0;
+    if (video->converted_stale) {
+        if (!convert(video)) return 0;
+        video->converted_stale = 0;
+    }
     const size_t row_bytes = (size_t)video->codec->width * 4u;
     if (pitch < row_bytes) return 0;
     if (rows > (uint32_t)video->codec->height) rows = (uint32_t)video->codec->height;

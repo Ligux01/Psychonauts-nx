@@ -24,8 +24,12 @@
  * name, stored at a fast function's entry and after every call returns; host calls store "host"
  * and their token (sh2_calls_host.c). A host global, never guest memory: the replay is untouched.
  * Weak, so builds without the sampler link too. */
-#if defined(__SWITCH__) && !defined(PSYNX_PROFILE_HERE)
+#if defined(__SWITCH__)
 __attribute__((weak)) const char *volatile psynx_profile_at;
+#endif
+/* Only the profile build stores the marker (tools/switch/build_game.py --profile-markers, which
+ * defines PSYNX_PROFILE_MARKERS): it costs about five instructions after every call. */
+#if defined(__SWITCH__) && defined(PSYNX_PROFILE_MARKERS) && !defined(PSYNX_PROFILE_HERE)
 #define PSYNX_PROFILE_HERE() ((void)(psynx_profile_at = __func__))
 #elif !defined(PSYNX_PROFILE_HERE)
 #define PSYNX_PROFILE_HERE() ((void)0)
@@ -58,6 +62,10 @@ typedef double recomp_fast_f64 __attribute__((may_alias, aligned(1)));
 #define MEMF_PLAIN(a)   (*(recomp_fast_f32 *)RECOMP_FAST_PTR(a))
 #define MEMD_PLAIN(a)   (*(recomp_fast_f64 *)RECOMP_FAST_PTR(a))
 
+/* Frame shadows (tools/pipeline/fast_functions.py frame_shadow): a slot is kept as its 32 bits;
+ * MEMF reads and writes reinterpret them. */
+static inline float recomp_sv_f(uint32_t v) { float f; __builtin_memcpy(&f, &v, 4); return f; }
+static inline uint32_t recomp_sv_u(float f) { uint32_t v; __builtin_memcpy(&v, &f, 4); return v; }
 /* The guest memory's host offset, read once at entry: game code always runs with the same value
  * (only the replay recorder changes it, pointing it at its second view while host code runs and
  * back before control returns to game code), but a plain store could alias the global, which made

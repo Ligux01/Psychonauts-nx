@@ -43,13 +43,27 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def build(out, whole_game, profile_path, sound=None, full_abi_check=False):
+def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profile_markers=False, pgo=None):
     # The checked build keeps the translator's full per-call ABI check; the default (fast) build
     # checks only the stack pointer (runtime/switch/stack_check/recomp_types.h).
     if full_abi_check:
         os.environ["PSYNX_SWITCH_ABI_CHECK"] = "full"
     else:
         os.environ.pop("PSYNX_SWITCH_ABI_CHECK", None)
+    # The profile build stores each translated function's name for profile.txt (runtime/switch/
+    # profile_sampler.c); the release build leaves the markers out (about five instructions a call).
+    if profile_markers:
+        os.environ["PSYNX_SWITCH_PROFILE_MARKERS"] = "1"
+    else:
+        os.environ.pop("PSYNX_SWITCH_PROFILE_MARKERS", None)
+    # Profile-guided compilation (tools/pipeline/arm64_audit.py pgo_flags): the training build
+    # writes its counts on the SD card; the final build reads them from a folder here.
+    if pgo == "train":
+        os.environ["PSYNX_PGO"] = "generate:sdmc:/switch/psychonauts-nx/pgo"
+    elif pgo:
+        os.environ["PSYNX_PGO"] = "use:" + str(Path(pgo).resolve())
+    else:
+        os.environ.pop("PSYNX_PGO", None)
     # The whole game's Switch objects follow the same choice (cached when already current).
     subprocess.run([sys.executable, str(ROOT / "tools/pipeline/regenerate_game.py"), "--live-calls", "--output",
                     str(whole_game), "--targets", "switch", "--optimizations", "O2"], check=True,
@@ -113,6 +127,7 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False):
     report = dict(version=VERSION, profile=str(profile_path), profile_sha256=sha256(profile_path),
                   sound=str(sound) if sound is not None else None,
                   abi_check="full" if full_abi_check else "stack pointer only",
+                  profile_markers=bool(profile_markers), pgo=pgo,
                   whole_game=str(whole_game), program_build=str(path.parent), game_state=state,
                   files={n: dict(sha256=sha256(out / n), bytes=(out / n).stat().st_size) for n in names},
                   build_id=[line.split(":", 1)[1].strip() for line in build_id.splitlines() if "Build ID" in line],
@@ -132,10 +147,17 @@ def main():
                         help="the checked build: the translator's full per-call ABI check (slower)")
     parser.add_argument("--sound", type=Path, default=None,
                         help="a tools/sound/build_dlls.py folder with Switch objects: build with the game's sound")
+    parser.add_argument("--profile-markers", action="store_true",
+                        help="the profile build: function markers for profile.txt (slower)")
+    parser.add_argument("--pgo-train", action="store_true",
+                        help="the profile-guided training build: counts branches and calls (slower)")
+    parser.add_argument("--pgo-use", type=Path, default=None,
+                        help="a folder with the training build's counts (the SD card's pgo folder)")
     arguments = parser.parse_args()
     if arguments.out.exists():
         parser.error("%s exists; give a new folder" % arguments.out)
-    report = build(arguments.out, arguments.whole_game, arguments.profile, arguments.sound, arguments.full_abi_check)
+    report = build(arguments.out, arguments.whole_game, arguments.profile, arguments.sound, arguments.full_abi_check,
+                   arguments.profile_markers, "train" if arguments.pgo_train else arguments.pgo_use)
     print(json.dumps({k: v for k, v in report.items() if k != "game_state"}, indent=1))
 
 

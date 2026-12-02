@@ -215,6 +215,8 @@ static uint64_t split_wait_us, split_render_idle_us, split_swap_us;
  * psych_d9_host_present on that thread; the log line runs on the render thread when it is on.
  * UINT64_MAX: the kernel cannot say. */
 static uint64_t split_game_cpu_us = UINT64_MAX;
+/* The same waits since the game thread's last present, for the stutter line (present_stutter). */
+static uint64_t frame_wait_us;
 static void split_add(uint64_t *counter, double milliseconds) {
     if (milliseconds > 0.0) __atomic_fetch_add(counter, (uint64_t)(milliseconds * 1000.0), __ATOMIC_RELAXED);
 }
@@ -966,9 +968,19 @@ static uint32_t present_entry(void) {
 void psych_d9_host_keyboard(uint8_t state[256]) {
     const char *script = getenv("PSYNX_INPUT_SCRIPT");
     if (!script || !*script) {
-        pthread_mutex_lock(&host_lock);
-        psych_d9_platform_keyboard(state);
-        pthread_mutex_unlock(&host_lock);
+        /* Read once per frame (issued presents): PeekMessageA reads the keyboard at every call
+         * with an empty queue and DirectInput at every GetDeviceState, and SDL changes its state
+         * only at the event pump at each present (hardware 2026-11-22: PeekMessageA about 2% of
+         * the game thread). */
+        static uint32_t polled_frame = UINT32_MAX;
+        static uint8_t polled[256];
+        if (polled_frame != issued_frames) {
+            pthread_mutex_lock(&host_lock);
+            psych_d9_platform_keyboard(polled);
+            pthread_mutex_unlock(&host_lock);
+            polled_frame = issued_frames;
+        }
+        memcpy(state, polled, 256);
         return;
     }
     memset(state, 0, 256);
@@ -1147,10 +1159,23 @@ int psych_d9_host_pad(unsigned index, uint8_t state[16]) {
             p = *end == ',' ? end + 1 : end + strlen(end);
         }
     } else {
-        pthread_mutex_lock(&host_lock);
-        const int connected = index < 4u && psych_d9_platform_pad(index, &pad);
-        pthread_mutex_unlock(&host_lock);
-        if (!connected) return 0;
+        /* The host's controllers are read once per pad per frame (issued presents): the game asks
+         * for each pad's state several times a frame and XInputSetState asks again whether it is
+         * connected, and every read updated all of SDL's controllers (hardware 2026-11-22: about
+         * 4% of the game thread). The state cannot change between two reads of one frame anyway
+         * on the Switch, where SDL updates the pads at its next event pump. */
+        static uint32_t polled_frame[4] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
+        static int polled_connected[4];
+        static PsychD9Pad polled[4];
+        if (index >= 4u) return 0;
+        if (polled_frame[index] != issued_frames) {
+            pthread_mutex_lock(&host_lock);
+            polled_connected[index] = psych_d9_platform_pad(index, &polled[index]);
+            pthread_mutex_unlock(&host_lock);
+            polled_frame[index] = issued_frames;
+        }
+        if (!polled_connected[index]) return 0;
+        pad = polled[index];
     }
     if (memcmp(&pad, &last[index], sizeof pad)) packets[index]++;
     last[index] = pad;
@@ -1188,9 +1213,18 @@ uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity) {
             p = *end == ',' ? end + 1 : end + strlen(end);
         }
     } else {
-        pthread_mutex_lock(&host_lock);
-        psych_d9_platform_mouse(&dx, &dy, &buttons);
-        pthread_mutex_unlock(&host_lock);
+        /* Read once per frame (issued presents), as the keyboard: SDL's motion and buttons change
+         * only at the event pump at each present, so a second read in a frame gave no motion and
+         * the same buttons anyway, and every read waited for the host lock, which the render
+         * thread holds while it draws (desktop sample 2026-11-29: the game thread's commonest wait). */
+        static uint32_t polled_frame = UINT32_MAX, polled_buttons;
+        if (polled_frame != issued_frames) {
+            pthread_mutex_lock(&host_lock);
+            psych_d9_platform_mouse(&dx, &dy, &polled_buttons);
+            pthread_mutex_unlock(&host_lock);
+            polled_frame = issued_frames;
+        }
+        buttons = polled_buttons;
     }
     /* New events, dropped (as DirectInput's buffer overflows) when the queue is full. */
     uint32_t fresh[2 + 5][2], n = 0;
@@ -2048,6 +2082,14 @@ static uint32_t program_for(const HostStage *vertex, HostStage *pixel, uint32_t 
     }
     *free_row = (HostProgram){vertex->handle, pixel->handle, cubes, name};
     recent[key] = (uint16_t)(free_row - programs);
+    /* PSYNX_PROGRAM_TRACE=1: every program made, in the form d3d9_warmup.h is generated from
+     * (tools/graphics/warmup_pairs.py). */
+    static int trace = -1;
+    if (trace < 0) trace = getenv("PSYNX_PROGRAM_TRACE") != NULL;
+    if (trace)
+        fprintf(stderr, "warm pair %u %016llx %u %016llx %u at %u\n", (unsigned)vertex->handle,
+                (unsigned long long)vertex->bytecode_hash, (unsigned)pixel->handle,
+                (unsigned long long)pixel->bytecode_hash, (unsigned)cubes, presented_frames);
     return name;
 }
 
@@ -2639,8 +2681,16 @@ static pthread_cond_t render_wake = PTHREAD_COND_INITIALIZER, render_progress = 
 
 /* Only the render worker accesses this cursor. Once the observed 514-stage library
  * has loaded, the game spends several seconds reading sound banks before its first
- * present. Use idle queue time to compile one real pair, then service queued work. */
+ * present. Use idle queue time to compile one real pair, then service queued work.
+ * The list is longer than that time (pairs of every level seen, hardware 2026-11-29: each first
+ * use cost about 80 ms of a frame), so warm-up goes on whenever the game has not presented for
+ * WARMUP_GAP_MS (a level load or another pause): a compile then delays nothing on screen. */
 static size_t warmup_cursor;
+#define WARMUP_GAP_MS 250.0
+#endif
+/* When the render thread last finished a present (render thread only): warm-up waits for a pause. */
+static double render_presented_ms;
+#ifndef PSYCH_D3D9_NO_GPU
 #define STARTUP_STAGE_COUNT 514u
 
 static int warmup_program(size_t index) {
@@ -2680,8 +2730,10 @@ static void *render_main(void *unused) {
     for (;;) {
         while (render_done == render_issued) {
 #ifndef PSYCH_D3D9_NO_GPU
-            if (!render_last_present && !render_failed && next_stage == STARTUP_STAGE_COUNT + 1 &&
-                warmup_cursor < STARTUP_PROGRAM_COUNT && STARTUP_PROGRAM_COUNT < PROGRAM_LIMIT) {
+            const int warmup_left = !render_failed && next_stage == STARTUP_STAGE_COUNT + 1 &&
+                warmup_cursor < STARTUP_PROGRAM_COUNT && STARTUP_PROGRAM_COUNT < PROGRAM_LIMIT;
+            const double paused = render_last_present ? host_milliseconds() - render_presented_ms : WARMUP_GAP_MS;
+            if (warmup_left && paused >= WARMUP_GAP_MS) {
                 pthread_mutex_unlock(&render_lock);
                 const int ok = warmup_program(warmup_cursor++);
                 pthread_mutex_lock(&render_lock);
@@ -2692,11 +2744,27 @@ static void *render_main(void *unused) {
                 }
                 continue;
             }
-#endif
+            const double began = host_milliseconds();
+            if (warmup_left) {
+                /* Wake when the pause would be long enough, unless work comes first. */
+                struct timespec until;
+                clock_gettime(CLOCK_REALTIME, &until);
+                const double wait_ms = WARMUP_GAP_MS - paused + 1.0;
+                const long long ns = (long long)until.tv_nsec + (long long)(wait_ms * 1e6);
+                until.tv_sec += (time_t)(ns / 1000000000LL);
+                until.tv_nsec = (long)(ns % 1000000000LL);
+                pthread_cond_timedwait(&render_wake, &render_lock, &until);
+            } else {
+                pthread_cond_wait(&render_wake, &render_lock);
+            }
+            split_add(&split_render_idle_us, host_milliseconds() - began);
+        }
+#else
             const double began = host_milliseconds();
             pthread_cond_wait(&render_wake, &render_lock);
             split_add(&split_render_idle_us, host_milliseconds() - began);
         }
+#endif
         const unsigned slot = (unsigned)(render_done % RENDER_COMMANDS);
         RenderReply *reply = render_ring[slot].reply;
         const int run_command = !render_failed || (reply && reply->teardown);
@@ -2752,6 +2820,7 @@ static int render_queue(RenderRun run, const void *args, size_t size,
         const double began = host_milliseconds();
         pthread_cond_wait(&render_progress, &render_lock);
         split_add(&split_wait_us, host_milliseconds() - began);
+        split_add(&frame_wait_us, host_milliseconds() - began);
         if (full) --render_space_waiters;
     }
     if (size) {
@@ -2782,6 +2851,7 @@ static uint32_t render_wait(RenderRun run, const void *args, int teardown) {
     const double began = host_milliseconds();
     while (!reply.done) pthread_cond_wait(&render_progress, &render_lock);
     split_add(&split_wait_us, host_milliseconds() - began);
+    split_add(&frame_wait_us, host_milliseconds() - began);
     if (!reply.result && render_failed && !teardown) host_error = render_error;
     pthread_mutex_unlock(&render_lock);
     return reply.result;
@@ -2930,8 +3000,68 @@ static void present_diagnostics(void) {
 #endif
 static uint32_t present_run(const void *unused) {
     (void)unused;
-    return present_entry();
+    const uint32_t result = present_entry();
+    render_presented_ms = host_milliseconds();
+    return result;
 }
+/* The game's import calls since the last call (runtime/guest/cpp_startup_fixture.h); absent in
+ * builds without the guest runtime. */
+__attribute__((weak)) void psynx_host_calls_take(char *out, size_t size);
+
+/* One line for every frame of the game's thread over 100 ms (with PSYNX_PRESENT_LOG, so on every
+ * Switch run): where the time went. The game thread's own CPU, its waits on the render thread,
+ * the shaders and programs the render thread made meanwhile, and the import calls (their total
+ * and the slowest, with its file). Hardware 2026-11-29 showed freezes of about a second with no
+ * shader work that the minute lines could not explain. */
+static void present_stutter(void) {
+    static double last_wall = -1.0, last_cpu = -1.0, last_shader_ms, last_link_ms;
+    static uint32_t last_compiled, last_linked;
+    static int on = -1;
+    if (on < 0) on = getenv("PSYNX_PRESENT_LOG") != NULL;
+    const double wall = host_milliseconds(), cpu = host_thread_cpu_ms();
+    double shader_ms, link_ms;
+    __atomic_load(&shader_milliseconds, &shader_ms, __ATOMIC_RELAXED);
+    __atomic_load(&link_milliseconds, &link_ms, __ATOMIC_RELAXED);
+    const uint32_t compiled = __atomic_load_n(&shaders_compiled, __ATOMIC_RELAXED);
+    const uint32_t linked = __atomic_load_n(&programs_linked, __ATOMIC_RELAXED);
+    const double wait = split_take(&frame_wait_us);
+    char calls[192] = "";
+    if (psynx_host_calls_take) psynx_host_calls_take(calls, sizeof calls);
+    if (on && last_wall >= 0.0 && wall - last_wall > 100.0)
+        fprintf(stderr, "stutter at present %u: %.0f ms; game thread %.0f ms CPU, %.0f ms waiting for drawing; "
+                "render thread compiled %u shaders (%.0f ms) and linked %u programs (%.0f ms); %s\n",
+                issued_frames, wall - last_wall, cpu >= 0.0 && last_cpu >= 0.0 ? cpu - last_cpu : -1.0, wait,
+                compiled - last_compiled, shader_ms - last_shader_ms, linked - last_linked, link_ms - last_link_ms, calls);
+    last_wall = wall;
+    last_cpu = cpu;
+    last_shader_ms = shader_ms;
+    last_link_ms = link_ms;
+    last_compiled = compiled;
+    last_linked = linked;
+}
+
+#ifdef PSYNX_PGO_TRAINING
+/* The profile-guided training build (tools/pipeline/arm64_audit.py pgo_flags): the counts are
+ * written every five minutes as well as at exit, on the game's thread between two frames, so a
+ * session that ends without a clean exit still leaves most of them (every five minutes: about
+ * 3,000 files, a pause each time). libgcov adds each write to
+ * the files already there; the reset keeps counts from being written twice. */
+void __gcov_dump(void);
+void __gcov_reset(void);
+__attribute__((weak)) unsigned psychonauts_pgo_files(void); /* runtime/switch/switch_main.c */
+static void pgo_write_counts(void) {
+    static double last = -1.0;
+    const double now = host_milliseconds();
+    if (last < 0.0) last = now;
+    if (now - last < 300000.0) return;
+    last = now;
+    __gcov_dump();
+    __gcov_reset();
+    fprintf(stderr, "pgo: counts written in %.0f ms (%u files)\n", host_milliseconds() - now,
+            psychonauts_pgo_files ? psychonauts_pgo_files() : 0u);
+}
+#endif
+
 uint32_t psych_d9_host_present(void) {
     uint32_t result;
     if (render_on()) {
@@ -2946,6 +3076,10 @@ uint32_t psych_d9_host_present(void) {
     if (result) issued_frames++;
     const double game_cpu = host_thread_cpu_ms();
     __atomic_store_n(&split_game_cpu_us, game_cpu >= 0.0 ? (uint64_t)(game_cpu * 1000.0) : UINT64_MAX, __ATOMIC_RELAXED);
+    present_stutter();
+#ifdef PSYNX_PGO_TRAINING
+    pgo_write_counts();
+#endif
 #ifndef __SWITCH__
     present_diagnostics();
 #endif
