@@ -44,6 +44,7 @@ static ALCdevice *al_bridge_devices[AL_BRIDGE_SLOTS];
  * game counts the sources it can have (it takes them all, and AudioDrv after it): the game sees one
  * fewer than the device has (255 of OpenAL Soft's 256). */
 static ALuint al_bridge_movie_source;
+static ALCcontext *al_bridge_movie_context; /* the context that source belongs to */
 static ALCcontext *al_bridge_contexts[AL_BRIDGE_SLOTS];
 static uint32_t al_bridge_context_device[AL_BRIDGE_SLOTS];
 static ALCint al_bridge_rates[AL_BRIDGE_SLOTS];
@@ -90,7 +91,7 @@ static uint32_t al_bridge_create_context(uint32_t handle,uint32_t attributes) {
     if(!device)lock_stop_at(8,process_crt_target);
     /* The game's pairs, then the loopback render format: stereo float at the game's frequency
      * (44,100 Hz when it names none). */
-    ALCint list[72];unsigned count=0;ALCint rate=44100;
+    ALCint list[80];unsigned count=0;ALCint rate=44100;
     if(attributes){
         for(uint32_t at=attributes;;at+=8u){
             if(count>=64||!process_access(at,4,1))lock_stop_at(8,process_crt_target);
@@ -99,7 +100,7 @@ static uint32_t al_bridge_create_context(uint32_t handle,uint32_t attributes) {
             if(!process_access(at+4u,4,1))lock_stop_at(8,process_crt_target);
             const ALCint value=(ALCint)MEM32(at+4u);
             if(key==ALC_FREQUENCY){rate=value;continue;}
-            if(key==ALC_FORMAT_CHANNELS_SOFT||key==ALC_FORMAT_TYPE_SOFT)lock_stop_at(8,process_crt_target);
+            if(key==ALC_FORMAT_CHANNELS_SOFT||key==ALC_FORMAT_TYPE_SOFT||key==ALC_MONO_SOURCES||key==ALC_STEREO_SOURCES)lock_stop_at(8,process_crt_target);
             list[count++]=key;list[count++]=value;
         }
     }
@@ -107,17 +108,28 @@ static uint32_t al_bridge_create_context(uint32_t handle,uint32_t attributes) {
     if(rate<8000||rate>192000||!supported||!supported(device,rate,ALC_STEREO_SOFT,ALC_FLOAT_SOFT))lock_stop_at(8,process_crt_target);
     list[count++]=ALC_FORMAT_CHANNELS_SOFT;list[count++]=ALC_STEREO_SOFT;
     list[count++]=ALC_FORMAT_TYPE_SOFT;list[count++]=ALC_FLOAT_SOFT;
-    list[count++]=ALC_FREQUENCY;list[count++]=rate;list[count]=0;
+    list[count++]=ALC_FREQUENCY;list[count++]=rate;
+    /* 257 sources, OpenAL Soft's 256 and one more (asked as 257 mono, 0 stereo: OpenAL Soft 1.21 and 1.23 both
+     * take the larger of that and 256 and subtract the stereo ones): AudioDrv makes exactly 256 and goes to an error
+     * path when one is refused (0x301107D6), and the movies keep one of their own (below).
+     * PSYNX_AL_SOURCES=N (diagnosis) asks for N instead: 256 tries the fallback in sound_al_gen. */
+    const char *sources=getenv("PSYNX_AL_SOURCES");
+    list[count++]=ALC_MONO_SOURCES;list[count++]=sources&&*sources?atoi(sources):257;list[count++]=ALC_STEREO_SOURCES;list[count++]=0;list[count]=0;
     unsigned n=0;while(n<AL_BRIDGE_SLOTS&&al_bridge_contexts[n])n++;
     if(n==AL_BRIDGE_SLOTS)lock_stop_at(8,process_crt_target);
     ALCcontext *context=alcCreateContext(device,list);
     if(!context)return 0;
     al_bridge_rates[n]=rate;
+    /* The movies' source, set aside before AudioDrv takes its 256 (the context has 257, above). Again in each new context once the context it was
+     * made in is gone: the game makes a context, probes 47 sources, destroys it and makes the one it
+     * keeps, and with the source left in the first one, movies used source 1 of the second, which is
+     * AudioDrv's (0.5.3: "OpenAL refused the movie's sound", the intro silent and unpaced). */
     if(!al_bridge_movie_source){
         ALCcontext *previous=alcGetCurrentContext();
         alcMakeContextCurrent(context);alGetError();
         alGenSources(1,&al_bridge_movie_source);
         if(alGetError()!=AL_NO_ERROR)al_bridge_movie_source=0;
+        else al_bridge_movie_context=context;
         alcMakeContextCurrent(previous);
     }
     al_bridge_contexts[n]=context;al_bridge_context_device[n]=handle;
@@ -130,6 +142,7 @@ static uint32_t al_bridge_destroy_context(uint32_t handle) {
     pthread_mutex_lock(&al_live_lock);
     alcDestroyContext(context);
     pthread_mutex_unlock(&al_live_lock);
+    if(context==al_bridge_movie_context){al_bridge_movie_source=0;al_bridge_movie_context=NULL;} /* went with it */
     al_bridge_contexts[(handle-AL_BRIDGE_CONTEXT)/16u]=NULL;
     return 0;
 }

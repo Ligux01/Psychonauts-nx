@@ -547,10 +547,28 @@ static void sound_names_in(uint32_t sp,unsigned count_arg,unsigned names_arg,ALu
     if(*count>256u||(*count&&!process_access(SOUND_ARG(names_arg),4u**count,1)))SOUND_STOP();
     for(uint32_t i=0;i<*count;i++)names[i]=MEM32(SOUND_ARG(names_arg)+4u*i);
 }
+/* An OpenAL error the bridge read before AudioDrv could (sound_al_gen): its next alGetError answers it. */
+static ALenum sound_al_pending;
 static uint32_t sound_al_gen(uint32_t sp,int buffers){
     const uint32_t count=SOUND_ARG(0),out=SOUND_ARG(1);ALuint names[256];
     if(count>256u||(count&&!process_access(out,4u*count,3)))SOUND_STOP();
-    if(buffers)alGenBuffers((ALsizei)count,names);else alGenSources((ALsizei)count,names);
+    if(buffers)alGenBuffers((ALsizei)count,names);
+    else{
+        const ALenum earlier=alGetError(); /* AudioDrv has not read it yet: kept for its alGetError */
+        if(earlier!=AL_NO_ERROR&&!sound_al_pending)sound_al_pending=earlier;
+        alGenSources((ALsizei)count,names);
+        /* AudioDrv first: if OpenAL refuses a source while the movies' one is set aside in this
+         * context (a context without the 257th, openal_bridge.h), that one is given to AudioDrv and
+         * movies play without sound (paced by the clock, bink_fixture.h). AudioDrv still sees the
+         * first refusal's error only if the second try fails too. */
+        const ALenum refused=count?alGetError():AL_NO_ERROR;
+        if(refused!=AL_NO_ERROR&&al_bridge_movie_source&&al_bridge_movie_context==alcGetCurrentContext()){
+            alDeleteSources(1,&al_bridge_movie_source);al_bridge_movie_source=0;al_bridge_movie_context=NULL;
+            fprintf(stderr,"OpenAL: a source short for AudioDrv; the movies' source given to it (movies without sound)\n");
+            alGenSources((ALsizei)count,names);
+        }
+        else if(refused!=AL_NO_ERROR&&!sound_al_pending)sound_al_pending=refused;
+    }
     for(uint32_t i=0;i<count;i++)MEM32(out+4u*i)=names[i];
     return g_eax;
 }
@@ -573,7 +591,11 @@ static uint32_t sound_al_buffer_data(uint32_t sp){
 }
 static uint32_t sound_al_distance_model(uint32_t sp){alDistanceModel((ALenum)SOUND_ARG(0));return g_eax;}
 static uint32_t sound_al_get_enum(uint32_t sp){return (uint32_t)alGetEnumValue(cpp_checked_string(SOUND_ARG(0),128));}
-static uint32_t sound_al_get_error(uint32_t sp){(void)sp;return (uint32_t)alGetError();}
+static uint32_t sound_al_get_error(uint32_t sp){
+    (void)sp;
+    if(sound_al_pending){const ALenum error=sound_al_pending;sound_al_pending=AL_NO_ERROR;alGetError();return (uint32_t)error;}
+    return (uint32_t)alGetError();
+}
 static uint32_t sound_al_extension(uint32_t sp){return alIsExtensionPresent(cpp_checked_string(SOUND_ARG(0),128));}
 /* alGetProcAddress(name): NULL, ERROR none: the extension functions AudioDrv may ask for (EAX)
  * are not offered; alIsExtensionPresent answers for them as OpenAL Soft does. */
@@ -662,11 +684,13 @@ static struct {uint32_t callback,user,period_ms;int live;unsigned slot;uint64_t 
  * conversations waited for it (owner's Switch 0.5.4-test, 2026-12-02: cutscenes moved on only
  * at a button; desktop with the real clock at 20 frames a second: Coach Oleander's talk never
  * started). So each turn makes as many calls as periods have passed (sound_timer_calls), as the
- * Windows timer would have, and the period is 10 ms rather than 1, ten times fewer calls for the
- * same clock. 10 ms is a period Windows timers offer (and the default timer resolution). */
-#define SOUND_TIMER_PERIOD_MS 10u
+ * Windows timer would have, and the period is 20 ms rather than 1: twenty times fewer calls for
+ * the same clock, about as many a second as the one-a-turn calls before (41-60 on the console), so
+ * the game thread spends no more on them (10 ms cost 0.4 ms a frame at 20 frames a second, desktop).
+ * AudioDrv's buffers hold a second of sound, so 20 ms between refills is ample. */
+#define SOUND_TIMER_PERIOD_MS 20u
 static uint64_t sound_now_ns(void){struct timespec now;clock_gettime(CLOCK_MONOTONIC,&now);return (uint64_t)now.tv_sec*1000000000u+(uint64_t)now.tv_nsec;}
-#define SOUND_TIMER_CATCH_UP 25u /* at most 250 ms of calls in one turn; the rest of a stall is let go */
+#define SOUND_TIMER_CATCH_UP 13u /* at most 260 ms of calls in one turn; the rest of a stall is let go */
 /* The clock the calls follow: the real one where OpenAL mixes live (the console), otherwise the
  * game's (virtual) clock, as the rest of the sound path does, so a run repeats. 0: none yet. */
 static uint64_t sound_timer_clock(void){

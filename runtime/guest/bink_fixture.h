@@ -95,6 +95,7 @@ typedef struct {
     ALuint source, buffer; /* the movie's sound, when it has some */
     unsigned rate;
     int playing;
+    uint64_t started_ns; /* live mixing without the movie's sound: when the first picture was shown */
 #endif
 } BinkMovie;
 #ifdef SH2_SOUND_DLLS
@@ -102,7 +103,7 @@ static uint32_t bink_sound_track; /* the first track id BinkSetSoundTrack chose,
 static int bink_sound_chosen;
 /* Decodes the chosen track and puts it in an OpenAL buffer and source, not yet playing. */
 static void bink_sound_open(BinkMovie *movie, const char *path) {
-    movie->source = movie->buffer = 0;movie->playing = 0;
+    movie->source = movie->buffer = 0;movie->playing = 0;movie->started_ns = 0;
     if (!bink_sound_chosen || !alcGetCurrentContext()) return;
     unsigned index = UINT32_MAX;
     for (unsigned i = 0; i < movie->header.tracks; i++) if (movie->header.track_ids[i] == bink_sound_track) index = i;
@@ -128,22 +129,39 @@ static void bink_sound_open(BinkMovie *movie, const char *path) {
         error = alGetError();
     }
     if (error != AL_NO_ERROR) {
-        fprintf(stderr, "Bink: OpenAL refused the movie's sound at %s: %X (%u Hz, %u channels, %zu frames)\n", step, error, rate, channels, frames);
+        ALint state = 0, type = 0, queued = 0, attached = 0;
+        alGetSourcei(al_bridge_movie_source, AL_SOURCE_STATE, &state);alGetSourcei(al_bridge_movie_source, AL_SOURCE_TYPE, &type);
+        alGetSourcei(al_bridge_movie_source, AL_BUFFERS_QUEUED, &queued);alGetSourcei(al_bridge_movie_source, AL_BUFFER, &attached);
+        fprintf(stderr, "Bink: OpenAL refused the movie's sound at %s: %X (%u Hz, %u channels, %zu frames); source %u: is %d, state %X, type %X, queued %d, buffer %d\n",
+                step, error, rate, channels, frames, al_bridge_movie_source, (int)alIsSource(al_bridge_movie_source), state, type, queued, attached);
         movie->source = 0; return;
     }
     movie->rate = rate;
 }
 /* Whether the sound is still short of the current frame's time: BinkWait's answer. */
+static uint64_t bink_now_ns(void) { struct timespec now; clock_gettime(CLOCK_MONOTONIC, &now); return (uint64_t)now.tv_sec * 1000000000u + (uint64_t)now.tv_nsec; }
+/* How far the movie has played, in seconds, by its sound; or, where OpenAL mixes live (the console)
+ * and the movie has no sound of its own (none decoded, or no source: 0.5.3), by the real clock from
+ * its first picture, so it is still shown at its own speed. -1: neither (it is not paced). */
+static double bink_played(BinkMovie *movie) {
+    if (movie->source && movie->playing) {
+        al_bridge_advance(); /* the sound has played up to the game's current time (openal_bridge.h) */
+        ALint state = 0, offset = 0;
+        alGetSourcei(movie->source, AL_SOURCE_STATE, &state);
+        if (state != AL_PLAYING) return -1.0;
+        alGetSourcei(movie->source, AL_SAMPLE_OFFSET, &offset);
+        return (double)offset / movie->rate;
+    }
+    if (movie->started_ns) return (double)(bink_now_ns() - movie->started_ns) / 1e9;
+    return -1.0;
+}
+/* Whether the sound is still short of the current frame's time: BinkWait's answer. */
 static int bink_sound_ahead(BinkMovie *movie) {
-    if (!movie->source || !movie->playing) return 0;
-    al_bridge_advance(); /* the sound has played up to the game's current time (openal_bridge.h) */
-    ALint state = 0, offset = 0;
-    alGetSourcei(movie->source, AL_SOURCE_STATE, &state);
-    if (state != AL_PLAYING) return 0;
-    alGetSourcei(movie->source, AL_SAMPLE_OFFSET, &offset);
+    const double played = bink_played(movie);
+    if (played < 0.0) return 0;
     const uint32_t frame = MEM32(movie->address + 0x0c);
     const double frame_time = (double)(frame - 1u) * movie->header.frame_rate_div / movie->header.frame_rate;
-    return (double)offset / movie->rate < frame_time;
+    return played < frame_time;
 }
 /* The frame BinkNextFrame moves to: `next`, or with the sound already past the time of the frames
  * after it, the last of those whose time has come. The game shows whatever frame number it finds
@@ -153,12 +171,9 @@ static int bink_sound_ahead(BinkMovie *movie) {
  * for the 30-frame intro, the talking well behind the voices). The DLL keeps them together
  * either way; under BINKNOSKIP it holds the sound back instead, which plays in gaps. */
 static uint32_t bink_catch_up(BinkMovie *movie, uint32_t next) {
-    if (!movie->source || !movie->playing || !movie->rate || !movie->header.frame_rate) return next;
-    ALint state = 0, offset = 0;
-    alGetSourcei(movie->source, AL_SOURCE_STATE, &state);
-    if (state != AL_PLAYING) return next;
-    alGetSourcei(movie->source, AL_SAMPLE_OFFSET, &offset);
-    const double sound = (double)offset / movie->rate, frame_seconds = (double)movie->header.frame_rate_div / movie->header.frame_rate;
+    if (!movie->header.frame_rate) return next;
+    const double sound = bink_played(movie), frame_seconds = (double)movie->header.frame_rate_div / movie->header.frame_rate;
+    if (sound < 0.0) return next;
     /* Frame n is shown from (n - 1) * frame_seconds. */
     while (next < movie->header.frames && (double)next * frame_seconds <= sound) next++;
     return next;
@@ -246,13 +261,14 @@ static uint32_t bink_do_frame(BinkMovie *movie, uint32_t token) {
         }
 #ifdef SH2_SOUND_DLLS
         if (movie->decoded == 1u && movie->source && !movie->playing) { alSourcePlay(movie->source); movie->playing = 1; }
+        if (movie->decoded == 1u && !movie->source && al_live()) movie->started_ns = bink_now_ns();
         /* PSYNX_BINK_TRACE=1 (roadmap V3): how far the sound is ahead of each new picture. */
         static int trace = -1;
         if (trace < 0) { const char *t = getenv("PSYNX_BINK_TRACE"); trace = t && *t == '1'; }
-        if (trace && movie->source && movie->playing && movie->rate) {
-            ALint offset = 0; alGetSourcei(movie->source, AL_SAMPLE_OFFSET, &offset);
+        const double played = trace ? bink_played(movie) : -1.0; /* the sound's time, or the clock's */
+        if (trace && played >= 0.0) {
             const double picture = (double)(frame - 1u) * movie->header.frame_rate_div / movie->header.frame_rate;
-            const double lead = (double)offset / movie->rate - picture;
+            const double lead = played - picture;
             static double worst; if (lead > worst) worst = lead;
             static uint32_t printed; /* frames may be skipped (bink_catch_up): one line per 30 */
             if (frame < printed) printed = 0;
