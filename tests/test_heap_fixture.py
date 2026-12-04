@@ -4,7 +4,7 @@ from pathlib import Path
 from tools.contracts import guest_process as P;from tools.contracts import startup_spec as K;from tools.validation import validate_recomp as V
 from tools.pipeline import prepare_executable as A;from tools.validation import validate_sh2_backend as S;from tools.validation import validate_sh2_calls as C
 from tools.pipeline.arm64_audit import binary_name,target_settings
-BUILD=V.ROOT/'build/phase49/heap16-fixture'
+BUILD=V.ROOT/'build/fixtures/phase49/heap16-fixture'
 class ExpandedHeapFixture(unittest.TestCase):
  @classmethod
  def setUpClass(cls):

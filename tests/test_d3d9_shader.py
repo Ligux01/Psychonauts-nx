@@ -100,17 +100,17 @@ class ShaderContracts(unittest.TestCase):
    self.assertTrue(window.sh2_window_destroy(identifier))
 
  def test_authored_pixels_against_native_windows(self):
-  out=ROOT/'build/phase44/subsystem-pixel-comparison.json'
+  out=ROOT/'build/fixtures/phase44/subsystem-pixel-comparison.json'
   p=subprocess.run([sys.executable,'-m','tools.graphics.shader_contract','--out',str(out)],cwd=ROOT,capture_output=True,text=True,timeout=60)
   self.assertEqual(p.returncode,0,p.stdout+p.stderr);result=json.loads(out.read_text());self.assertTrue(result['passed']);self.assertEqual(len(result['cases']),55)
   depth=next(c['depth_after_first_draw']for c in result['cases']if c['name']=='depth_output');self.assertTrue(all(abs(v-.25)<1e-6 for v in depth))
-  negative=ROOT/'build/phase44/subsystem-pixel-negative-exp.json'
+  negative=ROOT/'build/fixtures/phase44/subsystem-pixel-negative-exp.json'
   p=subprocess.run([sys.executable,'-m','tools.graphics.shader_contract','--out',str(negative),'--negative-exp'],cwd=ROOT,capture_output=True,text=True,timeout=60)
   self.assertEqual(p.returncode,1,p.stdout+p.stderr);r=json.loads(negative.read_text());self.assertFalse(r['passed']);self.assertEqual([c['name']for c in r['cases']if not c['passed']],['EXP_base_two'])
-  negative=ROOT/'build/phase44/subsystem-pixel-negative-kill-w.json'
+  negative=ROOT/'build/fixtures/phase44/subsystem-pixel-negative-kill-w.json'
   p=subprocess.run([sys.executable,'-m','tools.graphics.shader_contract','--out',str(negative),'--negative-kill-w'],cwd=ROOT,capture_output=True,text=True,timeout=60)
   self.assertEqual(p.returncode,1,p.stdout+p.stderr);r=json.loads(negative.read_text());self.assertFalse(r['passed']);self.assertEqual([c['name']for c in r['cases']if not c['passed']],['texkill_negative_w'])
-  negative=ROOT/'build/phase44/subsystem-pixel-negative-loop-precision.json'
+  negative=ROOT/'build/fixtures/phase44/subsystem-pixel-negative-loop-precision.json'
   p=subprocess.run([sys.executable,'-m','tools.graphics.shader_contract','--out',str(negative),'--negative-loop-precision'],cwd=ROOT,capture_output=True,text=True,timeout=60)
   self.assertEqual(p.returncode,1,p.stdout+p.stderr);r=json.loads(negative.read_text());self.assertFalse(r['passed']);self.assertEqual([c['name']for c in r['cases']if not c['passed']],['loop_integer_precision'])
 

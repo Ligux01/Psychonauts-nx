@@ -1,6 +1,6 @@
 {
   "scope": "Native D3DX disassembly counts for authored programs; baseline two MOV instructions for arithmetic rows, one MOV for control constructs.",
-  "source": "build/phase44/windows/slot-probe.c",
+  "source": "build/fixtures/phase44/windows/slot-probe.c",
   "source_sha256": "14be579781e3aef5dc4124efdce3c335c7bfb59d66fbb2a795d42fc6c4a9cb71",
   "rows": [
     {
@@ -448,5 +448,5 @@
       "slots": 6
     }
   ],
-  "texture_oracle": "build/phase44/windows/slot-extra.json"
+  "texture_oracle": "build/fixtures/phase44/windows/slot-extra.json"
 }

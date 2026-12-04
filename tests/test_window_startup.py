@@ -53,7 +53,7 @@ class OriginalWindowStartup(unittest.TestCase):
 
     def test_no_window_provider_cannot_return_a_synthetic_hwnd(self):
         for target in self.targets:
-            env=dict(os.environ,PSYCHONAUTS_WINDOW_SOCKET=str(V.ROOT/"build/phase21/absent-provider.sock"))
+            env=dict(os.environ,PSYCHONAUTS_WINDOW_SOCKET=str(V.ROOT/"build/fixtures/phase21/absent-provider.sock"))
             t,plan,c,v,o,n=self.sample(1648,target=target,opt="O2",env=env,budgets=self.budgets)
             self.assertEqual(t.compare(n,o,v,c,0),[])
             self.assertEqual(o["stop"][:2],[8,int(t.imports["CreateWindowExA"]["token"],16)])
@@ -76,7 +76,7 @@ class OriginalWindowStartup(unittest.TestCase):
             altered["extra"][-72-56+offset]^=1
             self.assertIn("native_full_execution_trace",t.compare(altered,o,v,c,0))
     def test_native_windows_reference_and_original_registration_provenance(self):
-        observations=json.loads((V.ROOT/"build/phase21/windows-creation.json").read_text())
+        observations=json.loads((V.ROOT/"build/fixtures/phase21/windows-creation.json").read_text())
         normal=observations["observations"][0]
         self.assertTrue(normal["created"])
         self.assertEqual([x["message"]for x in normal["creation"]],[0x24,0x81,0x83,1])
@@ -89,13 +89,13 @@ class OriginalWindowStartup(unittest.TestCase):
         bad=copy.deepcopy(manifest);bad["functions"][name]["abi"]["calling_convention"]="cdecl"
         with self.assertRaises(ValueError):M.validate(bad)
         self.assertNotIn(r"\nvoid",W.process_adapter(B.ID).preamble())
-        crt=json.loads((V.ROOT/"build/phase21/windows-crt.json").read_text())
+        crt=json.loads((V.ROOT/"build/fixtures/phase21/windows-crt.json").read_text())
         for row in crt["memmove"]:
             expected=bytearray(range(16));dst,src,count=(row[x]for x in("dst","src","count"))
             expected[dst:dst+count]=expected[src:src+count]
             self.assertEqual(row["buffer"],list(expected))
             self.assertEqual(row["result_offset"],dst)
-        files=json.loads((V.ROOT/"build/phase21/windows-file.json").read_text())
+        files=json.loads((V.ROOT/"build/fixtures/phase21/windows-file.json").read_text())
         self.assertEqual([row["returned"]for row in files["probes"]],[64,5,0])
         self.assertTrue(all(row["tail_unchanged"]for row in files["probes"]))
         self.assertEqual(files["seeks"][3]["last_error"],131)

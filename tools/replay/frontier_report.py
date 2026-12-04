@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
     PYTHONPATH=.:build/recomp-deps python3 tools/replay/frontier_report.py build/CHECK-FOLDER
-        [--whole-game build/m3/whole-game-codeptr-v1] [--json OUT.json] [--unanswered]
+        [--whole-game build/game-code/whole-game-program] [--json OUT.json] [--unanswered]
 
 --unanswered prints every imported Windows function the runtime does not answer yet, one
 per line with the number of references to it in the executable (roadmap T5): the list a
@@ -24,7 +24,7 @@ from tools.replay.stops import ROOT, classify, inventory
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("check", type=Path)
-parser.add_argument("--whole-game", type=Path, default=ROOT / "build/m3/whole-game-codeptr-v1")
+parser.add_argument("--whole-game", type=Path, default=ROOT / "build/game-code/whole-game-program")
 parser.add_argument("--json", type=Path, default=None)
 parser.add_argument("--unanswered", action="store_true", help="list every unanswered import with its reference count")
 arguments = parser.parse_args()

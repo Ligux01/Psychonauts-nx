@@ -261,7 +261,7 @@ static ALCint al_live_rate;
 static uint32_t al_live_restarts;
 static void *al_live_main(void *unused) {
     (void)unused;
-    host_thread_core(2); /* away from the game's core */
+    host_thread_core(host_spare_core()); /* away from the game's core: 3 with four cores, else 2 */
     ALCdevice *output=alcOpenDevice(NULL);
     const ALCint attributes[]={ALC_FREQUENCY,al_live_rate,ALC_REFRESH,100,0}; /* 10 ms device periods where honoured */
     ALCcontext *context=output?alcCreateContext(output,attributes):NULL;

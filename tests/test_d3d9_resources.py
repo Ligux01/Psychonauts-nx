@@ -4,7 +4,7 @@ from tools.pipeline.arm64_audit import target_settings
 ROOT=Path(__file__).resolve().parents[1]
 class NativeResourceCore(unittest.TestCase):
  def test_host_api_native_arm64_owner_resolver_and_before_effect_guards(self):
-  out=ROOT/'build/phase47/core-abi';out.mkdir(parents=True,exist_ok=True);rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase47/core-abi';out.mkdir(parents=True,exist_ok=True);rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in ('O0','O2'):

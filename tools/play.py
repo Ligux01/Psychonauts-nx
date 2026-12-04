@@ -56,9 +56,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ROOT / "manifests/scenarios"
-WHOLE_GAME = ROOT / "build/m3/whole-game-codeptr-v1"
+WHOLE_GAME = ROOT / "build/game-code/whole-game-program"
 PROFILE = ROOT / "manifests/profiles/engine_frame_profile.json"
-SOUND_DLLS = ROOT / "build/m6/sound-v12"
+SOUND_DLLS = ROOT / "build/game-code/sound-dlls/desktop"
 STOP_WORDS = 400
 STOP_REASON_WORD = 384
 STOP_NAMES = {
@@ -287,7 +287,7 @@ def main():
         return check(scenario, arguments.out, arguments.check, headless=arguments.headless)
     os.environ.setdefault("TMPDIR", str(ROOT / "build/tmp"))
     if arguments.no_build:
-        found = sorted((ROOT / "build/manifest-validation").glob("cpp-auto-1648-profile-*/native-O2" +
+        found = sorted((ROOT / "build/cache/manifest-validation").glob("cpp-auto-1648-profile-*/native-O2" +
                                                                    ("-headless" if arguments.headless else "")),
                        key=lambda p: p.stat().st_mtime)
         if not found:

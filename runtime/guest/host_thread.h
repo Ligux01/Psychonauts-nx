@@ -15,6 +15,10 @@ int psychonauts_thread_create(pthread_t *thread, const pthread_attr_t *attribute
 /* Moves the calling thread to another core (switch_main.c: the game's threads start on core 1). */
 void psychonauts_thread_core(int core);
 #define host_thread_core(core) psychonauts_thread_core(core)
+/* The core for host threads that do not run the game's code: 3 when the process has four cores
+ * (started from a four-core forwarder), else 2. */
+int psychonauts_spare_core(void);
+#define host_spare_core() psychonauts_spare_core()
 /* CPU time the calling thread has run, in milliseconds; negative when the kernel cannot say. */
 double psychonauts_thread_cpu_ms(void);
 #define host_thread_cpu_ms psychonauts_thread_cpu_ms
@@ -22,6 +26,7 @@ double psychonauts_thread_cpu_ms(void);
 #include <time.h>
 #define host_thread_create pthread_create
 #define host_thread_core(core) ((void)(core))
+#define host_spare_core() 2
 static inline double host_thread_cpu_ms(void) {
     struct timespec cpu;
     if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu)) return -1.0;

@@ -32,7 +32,7 @@ class FirstInitializerMetadata(unittest.TestCase):
 class FirstInitializerExecution(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (W.V.ROOT/"build/phase13").mkdir(parents=True,exist_ok=True)
+        (W.V.ROOT/"build/fixtures/phase13").mkdir(parents=True,exist_ok=True)
         cls.report=W.run_group("crt-first-initializer",MANIFEST,32)
         cls.arm=W.run_group("crt-first-initializer",MANIFEST,32,target="aarch64") if os.environ.get("PSYCHONAUTS_RUN_ARM64_TESTS")=="1" else None
         import capstone
@@ -85,7 +85,7 @@ class FirstInitializerExecution(unittest.TestCase):
                 evidence.append({"target":target,"token":hex(token),"site":hex(site),
                     "original_instructions_executed":len(o["trace"]),"completed_callbacks":0,
                     "memory_registers_and_walker_match":True})
-        (W.V.ROOT/"build/phase13/frontiers.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        (W.V.ROOT/"build/fixtures/phase13/frontiers.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
     def test_mode_variables_encoding_and_fp_state_have_independent_postconditions(self):
         c,v,o,n=self.sample()
@@ -106,7 +106,7 @@ class FirstInitializerExecution(unittest.TestCase):
         from tools.pipeline import discover_sh2_functions as D
         m=M.load(MANIFEST);c=M.CONTRACTS["crt-first-initializer-v1"]
         kwargs=dict(audited={n:(int(f["address"],16),f["size"],f["sha256"]) for n,f in m["functions"].items()},
-            destination=W.V.ROOT/"build/phase13/provenance-negative",
+            destination=W.V.ROOT/"build/fixtures/phase13/provenance-negative",
             mapping_names=c["mapping_names"],recovered_entries=c["recovered_entries"],
             prefixes=c["prefixes"],import_tails=c["import_tails"],
             verified_imports={int(i["site"],16):int(i["iat"],16) for i in m["imports"].values()},

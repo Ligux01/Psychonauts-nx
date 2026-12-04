@@ -6,7 +6,7 @@ ctime. Native providers verify returned paths/type/size against the owned tree.
 import json,hashlib,struct,functools,os
 from pathlib import Path
 from tools.validation.validate_recomp import ROOT
-SNAPSHOT=ROOT/'build/phase25/windows-game-find.json'
+SNAPSHOT=ROOT/'build/fixtures/phase25/windows-game-find.json'
 def identity(root):
     return [(str(f.relative_to(root)),f.is_dir(),f.stat().st_size if f.is_file()else 0,f.stat().st_mtime_ns)for f in sorted(root.rglob('*'))if not f.is_symlink()]
 def load():

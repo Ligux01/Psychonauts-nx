@@ -25,10 +25,10 @@ def target_function_pointer(t,ins,n,target,report):
   value=P.read32(t.process(),n['memory'],cell)
  if not 0x401000<=value<0x6f0000:return False
  report['function_pointer_site']=hex(target);report['function_pointer_target']=value;return True
-profile=json.load(open('manifests/profiles/engine_frame_profile.json'));catalog=json.load(open('build/whole-game/discovery.json'));start=time.monotonic()
+profile=json.load(open('manifests/profiles/engine_frame_profile.json'));catalog=json.load(open('build/game-code/whole-game/discovery.json'));start=time.monotonic()
 with WindowHost()as host:
  for step in range(STEPS):
-  out=Path('build/phase54/pilot')/time.strftime('%H%M%S');out.mkdir(parents=True,exist_ok=True)
+  out=Path('build/fixtures/phase54/pilot')/time.strftime('%H%M%S');out.mkdir(parents=True,exist_ok=True)
   b=dict(profile['budgets'],timing_profile=profile['timing_profile'],continue_crt=True,steam_profile='client-unavailable',window_profile='creation-v1',advance_mul=True,engine_services=True,directory_services=True,extra_roots=tuple(int(a,0)for a in profile['extra_roots']),indirect_edges=profile['indirect_edges'])
   for k in signature(prepare).parameters:
    if k in profile and k not in b:b[k]=profile[k]
@@ -38,7 +38,7 @@ with WindowHost()as host:
   (out/'host.json').write_text(json.dumps(dict(provider_pid=host.process.pid,events=host.events[first_event:],error=host.error),indent=2)+'\n')
   if 'error'in n and n.get('exit_code')==92:
    import struct,subprocess
-   regs,flags,cw,memory=v;stream=Path('build/phase54/fault-input.bin').resolve()
+   regs,flags,cw,memory=v;stream=Path('build/fixtures/phase54/fault-input.bin').resolve()
    stream.write_bytes(struct.pack('<11I',*regs,flags,cw,W.K.CRT_HANDOFF)+struct.pack('<'+'I'*len(t.services(case,0)),*t.services(case,0))+memory)
    out_gdb=subprocess.run(['gdb','-batch','-nx','-ex','run < '+str(stream)+' > /dev/null','-ex','bt 14','-ex','info registers rip',str(path.parent/binary_name('O0','native'))],capture_output=True,text=True,timeout=200,env=dict(os.environ,PSYCHONAUTS_USERDATA_ROOT=str(new_namespace())))
    print(out_gdb.stdout[-2600:],flush=True);stream.unlink()
@@ -53,8 +53,8 @@ with WindowHost()as host:
    usable=[w for w in words if admissible(w)];print(json.dumps(dict(trig_discovered=len(words),usable=len(usable))),flush=True)
    for k in('PSYCHONAUTS_TRIG_DISCOVERY_BUILD','PSYCHONAUTS_TRIG_DISCOVERY_FILE'):os.environ.pop(k)
    if not usable:raise ValueError('discovery run logged no admissible inputs')
-   batch=Path('build/phase54/trig-batch.txt').resolve();batch.write_text('\n'.join(usable)+'\n')
-   subprocess.run([sys.executable,'tools/windows/capture_crt_trig_extra.py',str(Path('build/phase54/trig-extra').resolve()),'@'+str(batch)],check=True,timeout=280)
+   batch=Path('build/fixtures/phase54/trig-batch.txt').resolve();batch.write_text('\n'.join(usable)+'\n')
+   subprocess.run([sys.executable,'tools/windows/capture_crt_trig_extra.py',str(Path('build/fixtures/phase54/trig-extra').resolve()),'@'+str(batch)],check=True,timeout=280)
    sys.stdout.flush();os.execv(sys.executable,[sys.executable,'-X','faulthandler']+sys.argv)
   reason,target,sp=n['extra'][375:378]
   if sp!=n['registers'][4]:raise ValueError('Unverified stop-wire layout')
@@ -125,7 +125,7 @@ with WindowHost()as host:
   if reason==8 and meta.get('name')in('_CIsin','_CIcos'):
    rounds=int(os.environ.get('PSYCHONAUTS_TRIG_ROUNDS','0'))
    if rounds>=40:print(json.dumps(dict(trig_round_limit=rounds)),flush=True);break
-   sink=Path('build/phase54/trig-discovery.txt').resolve();sink.write_text('')
+   sink=Path('build/fixtures/phase54/trig-discovery.txt').resolve();sink.write_text('')
    os.environ.update(PSYCHONAUTS_TRIG_DISCOVERY_BUILD='1',PSYCHONAUTS_TRIG_DISCOVERY_FILE=str(sink),PSYCHONAUTS_TRIG_ROUNDS=str(rounds+1))
    sys.stdout.flush();os.execv(sys.executable,[sys.executable,'-X','faulthandler']+sys.argv)
   if reason==8 and meta.get('name')=='_CIatan2':
@@ -135,7 +135,7 @@ with WindowHost()as host:
    mpath=Path('manifests/windows/crt_atan2_windows_reference.json');rows=json.loads(mpath.read_text())['rows']if mpath.exists()else[]
    known=['%s:%s'%(r['y'],r['x'])for r in rows]
    if pair in known:raise ValueError('admitted atan2 refused '+pair)
-   subprocess.run([sys.executable,'tools/windows/capture_crt_atan2.py',str(Path('build/phase54/atan2').resolve()),*known,pair],check=True)
+   subprocess.run([sys.executable,'tools/windows/capture_crt_atan2.py',str(Path('build/fixtures/phase54/atan2').resolve()),*known,pair],check=True)
    rows=json.loads(mpath.read_text())['rows'];r=rows[-1];import math,struct
    y,x=(struct.unpack('<f',bytes.fromhex(r[k])[::-1])[0] for k in 'yx')
    from tools.contracts.crt_atan2_contract import result_double_bits

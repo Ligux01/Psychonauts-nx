@@ -31,7 +31,7 @@ class InitializerAuditTests(unittest.TestCase):
         self.assertFalse(rows[2]["executable_address"])
 
     def fixture(self,raw):
-        root=V.ROOT/"build/initializer-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/initializer-tests";root.mkdir(parents=True,exist_ok=True)
         temporary=tempfile.TemporaryDirectory(dir=root);self.addCleanup(temporary.cleanup)
         directory=Path(temporary.name);V.write_synthetic_pe(raw,directory/"fixture.exe")
         P.prepare_file(directory/"fixture.exe",directory/"fixture.xbe")
@@ -72,7 +72,7 @@ class OriginalInitializerAudit(unittest.TestCase):
     def test_remaining_static_start_has_a_closed_file_backed_boundary_not_a_verified_abi(self):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(A.main([]),0)
-        report=json.loads((V.ROOT/"build/startup-analysis/initializer-audit.json").read_text())
+        report=json.loads((V.ROOT/"build/fixtures/startup-analysis/initializer-audit.json").read_text())
         self.assertTrue(report["input_unchanged"])
         self.assertEqual(len(report["unmapped_static_candidates"]),1)
         candidate=report["unmapped_static_candidates"][0]

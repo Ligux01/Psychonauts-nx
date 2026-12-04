@@ -61,7 +61,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     source = SOURCE.replace("SEED_VALUE", "0x%xu" % SEED).replace("COUNT_VALUE", "%du" % COUNT)
     (out / "probe.c").write_text(source)
-    kernel = Path(__file__).resolve().parents[2] / ("build/phase52/inverse/windows-x86/kernel32.a")
+    kernel = Path(__file__).resolve().parents[2] / ("build/fixtures/phase52/inverse/windows-x86/kernel32.a")
     for command in (
         [GCC, "-m32", "-O1", "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
          "-fno-asynchronous-unwind-tables", "-c", wsl(out / "probe.c"), "-o", wsl(out / "probe.o")],

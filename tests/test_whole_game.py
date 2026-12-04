@@ -5,7 +5,7 @@ from tools.pipeline.regenerate_game import validate_range,Rejected,destination,R
 class WholeGameBoundaries(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.out=V.ROOT/'build/whole-game-tests';cls.out.mkdir(exist_ok=True)
+  cls.out=V.ROOT/'build/test-work/whole-game-tests';cls.out.mkdir(exist_ok=True)
  def check(self,raw):
   import pefile
   f=self.out/'boundary.exe';V.write_synthetic_pe(raw,f);pe=pefile.PE(str(f));a=pe.OPTIONAL_HEADER.ImageBase+pe.OPTIONAL_HEADER.AddressOfEntryPoint
@@ -40,7 +40,7 @@ class WholeGameBoundaries(unittest.TestCase):
   with self.assertRaises(ValueError):destination(V.ROOT/'game/output')
 class WholeGameCompilation(unittest.TestCase):
  def test_incremental_unity_archives_and_nonreturning_failure_frontiers(self):
-  d=V.ROOT/'build/whole-game-tests/compilation';d.mkdir(parents=True,exist_ok=True)
+  d=V.ROOT/'build/test-work/whole-game-tests/compilation';d.mkdir(parents=True,exist_ok=True)
   bodies=[(0x1000,'sub_00001000','void sub_00001000(void){g_eax+=1;}'),(0x1010,'sub_00001010','void sub_00001010(void){sub_00001000();}'),(0x1020,'sub_00001020','void sub_00001020(void){not_a_valid_c_identifier=1;}')]
   targets=('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)
   for target in targets:

@@ -2,7 +2,7 @@
 import json,os,random,re,struct
 from tools.validation import validate_recomp as V;from tools.validation import validate_sh2_backend as S;from tools.validation import validate_sh2_calls as C;from tools.pipeline import prepare_executable as P
 from tools.pipeline.arm64_audit import target_settings,binary_name
-BUILD=V.ROOT/'build/mul-flags'
+BUILD=V.ROOT/'build/test-work/mul-flags'
 def build(target='native',adapt=True):
     BUILD.mkdir(parents=True,exist_ok=True)
     V.command(['as','--32','-o',BUILD/'fixture.o',V.ROOT/'tests/recomp/mul_flags.S'],BUILD)

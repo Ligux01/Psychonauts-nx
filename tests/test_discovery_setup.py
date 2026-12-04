@@ -6,7 +6,7 @@ from unittest import mock
 from tools.pipeline import discover_sh2_functions as D
 class DiscoverySetupContracts(unittest.TestCase):
  def fixture(self,rows):
-  root=Path(tempfile.mkdtemp(dir=D.V.ROOT/'build/workflow-opt'));(root/'engine').mkdir()
+  root=Path(tempfile.mkdtemp(dir=D.V.ROOT/'build/test-work/workflow-opt'));(root/'engine').mkdir()
   with (root/'engine/functions.csv').open('w')as f:
    w=csv.DictWriter(f,fieldnames=('name','address','size'));w.writeheader();w.writerows(dict(name=n,address=hex(a),size=1)for n,a in rows)
   return root

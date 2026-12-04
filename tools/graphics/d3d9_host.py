@@ -6,7 +6,7 @@ import ctypes as C,threading,json,hashlib,subprocess,shlex
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 def ffp_source():
- p=ROOT/'build/phase34/ffp';p.mkdir(parents=True,exist_ok=True)
+ p=ROOT/'build/fixtures/phase34/ffp';p.mkdir(parents=True,exist_ok=True)
  ref=ROOT/'references/sh2-nx';files=[ref/'src/d3d8'/n for n in('d3d8_shader.c','d3d8.h','gl.h')]+[ref/'src/runtime/rt.h',ref/'third_party/xboxrecomp/templates/runtime/recomp_types.h']
  emit='#include "'+str(files[0])+'"\nint main(void){Key k={0};k.normal=1;k.lighting=1;k.light[0]=3;Str b={0};ffp_vs(&b,&k);puts(b.s);free(b.s);return 0;}\n'
  source=p/(hashlib.sha256(emit.encode()).hexdigest()+'.c')

@@ -185,7 +185,7 @@ def prepare_file(source,output):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("executable",type=Path)
-    p.add_argument("--output",type=Path,default=V.ROOT/"build/prepared/Psychonauts.xbe")
+    p.add_argument("--output",type=Path,default=V.ROOT/"build/game-code/prepared/Psychonauts.xbe")
     args=p.parse_args()
     try:
         m=prepare_file(args.executable,args.output)

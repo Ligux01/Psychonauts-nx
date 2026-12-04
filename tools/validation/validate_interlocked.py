@@ -13,7 +13,7 @@ if __package__ in (None,""):sys.path.insert(0,str(Path(__file__).resolve().paren
 from tools.validation import validate_recomp as V;from tools.validation import validate_sh2_backend as S;from tools.validation import validate_sh2_calls as C
 from tools.pipeline import prepare_executable as A;from tools.contracts import guest_process as P;from tools.pipeline import discover_sh2_functions as D;from tools.contracts import startup_spec as K
 from tools.pipeline.arm64_audit import target_settings,binary_name
-BUILD=V.ROOT/"build/interlocked-validation"
+BUILD=V.ROOT/"build/test-work/interlocked-validation"
 SEED=0x5053594B
 DEST=0x11000
 SLOT=DEST+4

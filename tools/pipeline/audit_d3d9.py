@@ -39,6 +39,6 @@ def audit():
                                 out['literal_dynamic_resolution'].append(dict(call=hex(i.address),push=hex(p.address),symbol=names[p.operands[0].imm],classification='static argument candidate'))
             if a<=0x67c45c<a+size:
                 out['declaration_callers'].append(dict(start=hex(a),size=size,sha256=hashlib.sha256(raw).hexdigest(),call='0x67c45c',method='IDirect3DDevice9::CreateVertexDeclaration',slot=86,classification='static typed call; not reached'))
-    pe.close();dest=V.ROOT/'build/phase23';dest.mkdir(exist_ok=True);(dest/'graphics-audit.json').write_text(json.dumps(out,indent=2)+'\n');return out
+    pe.close();dest=V.ROOT/'build/fixtures/phase23';dest.mkdir(exist_ok=True);(dest/'graphics-audit.json').write_text(json.dumps(out,indent=2)+'\n');return out
 if __name__=='__main__':
     r=audit();print(json.dumps({k:v for k,v in r.items() if k!='version_token_candidates'},indent=2));print('Untyped version DWORD candidates:',len(r['version_token_candidates']))

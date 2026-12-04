@@ -234,8 +234,8 @@ def observe(nls_directory,*,registry_profile="client-unavailable",osfxsr=True,ca
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--nls-directory",type=Path,default=R.ROOT/"build/phase20")
-    parser.add_argument("--output",type=Path,default=R.ROOT/"build/phase20/steam-observation.json")
+    parser.add_argument("--nls-directory",type=Path,default=R.ROOT/"build/fixtures/phase20")
+    parser.add_argument("--output",type=Path,default=R.ROOT/"build/fixtures/phase20/steam-observation.json")
     args=parser.parse_args()
     destination=args.output.resolve()
     if not destination.is_relative_to((R.ROOT/"build").resolve()):parser.error("Reports must stay under ignored build/.")

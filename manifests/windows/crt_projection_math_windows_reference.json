@@ -1412,5 +1412,5 @@
       "dxdiag_reference.h": "45d8a3f30b040940ad607adb0d932d428a23b0de22d9c07f170299354dd6cd14"
     }
   },
-  "input_collection": "build/phase49/projection-input-analysis/0/math-inputs.json"
+  "input_collection": "build/fixtures/phase49/projection-input-analysis/0/math-inputs.json"
 }

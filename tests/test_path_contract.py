@@ -18,7 +18,7 @@ class PathContracts(unittest.TestCase):
    with self.assertRaises(ValueError):P.invoke(args,lambda a:b'a/b.ini',lambda a,b:writes.append((a,b)),lambda a,n:a+n<4096)
    self.assertEqual(writes,[])
  def test_native_arm64_complete_windows_buffers_and_negative_controls(self):
-  d=V.ROOT/'build/phase27/path-tests';d.mkdir(parents=True,exist_ok=True)
+  d=V.ROOT/'build/fixtures/phase27/path-tests';d.mkdir(parents=True,exist_ok=True)
   source=r"""
 #include <stdint.h>
 #include <stdio.h>
@@ -60,7 +60,7 @@ int main(void){uint32_t args[5];while(fread(args,4,5,stdin)==5){if(fread(memory,
   for row in rows:self.assertEqual(P.tolower(row['input']&0xffffffff),row['result']&0xffffffff);self.assertEqual((row['errno'],row['last_error']),(1234,1234))
   for value in (256,0xfffffffe):
    with self.assertRaises(ValueError):P.tolower(value)
-  d=V.ROOT/'build/phase27/path-lower';d.mkdir(parents=True,exist_ok=True)
+  d=V.ROOT/'build/fixtures/phase27/path-lower';d.mkdir(parents=True,exist_ok=True)
   source=r"""
 #include <stdint.h>
 #include <stdlib.h>

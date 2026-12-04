@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GCC = "/mnt/c/msys64/ucrt64/bin/gcc.exe"
-KERNEL = ROOT / "build/phase52/inverse/windows-x86/kernel32.a"
+KERNEL = ROOT / "build/fixtures/phase52/inverse/windows-x86/kernel32.a"
 SEED, COUNT = 0x514d554c, 65536
 SOURCE = r'''#include <windows.h>
 extern void call3(FARPROC f,void *a,const void *b,const void *c,unsigned *abi);

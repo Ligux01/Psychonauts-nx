@@ -30,7 +30,7 @@ class LockMetadataTests(unittest.TestCase):
                 parser.assert_not_called()
 
     def test_new_import_tail_rule_remains_exact(self):
-        root=W.V.ROOT/"build/lock-discovery-tests";root.mkdir(exist_ok=True)
+        root=W.V.ROOT/"build/test-work/lock-discovery-tests";root.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root) as folder:
             path=Path(folder);raw=bytes.fromhex("ff 25 04 10 01 00")
             W.V.write_synthetic_pe(raw,path/"fixture.exe");W.P.prepare_file(path/"fixture.exe",path/"fixture.xbe")
@@ -130,7 +130,7 @@ class OriginalLockIntegration(unittest.TestCase):
         self.assertEqual(len(report["functions"]),5)
         self.assertFalse(report["dll_implementation_in_executable"])
         self.assertTrue(all(not row["executed"] for row in report["initializer_tables"]))
-        self.assertEqual(json.loads((W.V.ROOT/"build/phase11/lock-audit.json").read_text()),report)
+        self.assertEqual(json.loads((W.V.ROOT/"build/fixtures/phase11/lock-audit.json").read_text()),report)
 
     def test_no_initializer_body_or_fabricated_success_executes(self):
         for index in range(16):

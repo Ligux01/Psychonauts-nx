@@ -138,10 +138,14 @@ def crossing_digest(directory):
 
 def record(recording_directory, profile_path, snapshot_every, *, plant=None, steps=None, whole_game=None, program=False,
            timeout=None):
-    """Write one recording from the x86-64 -O0 build. See record_many."""
-    return record_many({("native", "O0", False): recording_directory}, profile_path, snapshot_every,
+    """Write one recording from the x86-64 -O0 build (PSYNX_RECORD_OPT=O2: the -O2 build, for
+    checking an optimization of the release-style build such as PSYNX_LTO=1). See record_many."""
+    optimization = os.environ.get("PSYNX_RECORD_OPT", "O0")
+    if optimization not in ("O0", "O2"):
+        raise ValueError("PSYNX_RECORD_OPT must be O0 or O2")
+    return record_many({("native", optimization, False): recording_directory}, profile_path, snapshot_every,
                        plant=plant, steps=steps, whole_game=whole_game, program=program,
-                       timeout=timeout)[("native", "O0", False)]
+                       timeout=timeout)[("native", optimization, False)]
 
 
 def record_many(directories, profile_path, snapshot_every, *, plant=None, steps=None, after=None, timeout=None,

@@ -60,7 +60,7 @@ def capture():
             observations.append(dict(mode=mode,created=bool(hwnd),creation=creation,all_messages=list(rows),
                 outer=list((outer.left,outer.top,outer.right,outer.bottom)),client=list((client.left,client.top,client.right,client.bottom))))
     finally:user.UnregisterClassA(name,instance)
-    out=Path.cwd()/"build/phase21/windows-creation.json"
+    out=Path.cwd()/"build/fixtures/phase21/windows-creation.json"
     out.write_text(json.dumps(dict(source="Native user32.CreateWindowExA + DefWindowProcA; synthetic hidden CS_CLASSDC class",
         pointer_bits=C.sizeof(C.c_void_p)*8,observations=observations),indent=2)+"\n")
     print(json.dumps([dict(mode=o["mode"],created=o["created"],messages=[x["message"]for x in o["creation"]],
@@ -80,7 +80,7 @@ def capture_crt():
             data=(C.c_ubyte*16)(*range(16));base=C.addressof(data)
             result=fn(base+dst,base+src,count)
             moves.append(dict(runtime=dll,dst=dst,src=src,count=count,result_offset=result-base,buffer=list(data)))
-    out=Path.cwd()/"build/phase21/windows-crt.json";out.write_text(json.dumps(dict(strnicmp=rows,memmove=moves),indent=2)+"\n")
+    out=Path.cwd()/"build/fixtures/phase21/windows-crt.json";out.write_text(json.dumps(dict(strnicmp=rows,memmove=moves),indent=2)+"\n")
     print("Native CRT comparisons:",len(rows),"; results:",[r["result"]for r in rows])
 def capture_version():
     if os.name!="nt":raise RuntimeError("Use installed Windows Python")
@@ -93,7 +93,7 @@ def capture_version():
         fields=list((C.c_uint32*5).from_buffer(buf))
         rows.append(dict(size=size,result=result,last_error=C.get_last_error(),fields=fields,
             guards_unchanged=bytes(buf[148:])==bytes([0xa5])*16,csd_first=int(buf[20]),buffer=list(buf[:148])))
-    (Path.cwd()/"build/phase21/windows-version.json").write_text(json.dumps(rows,indent=2)+"\n")
+    (Path.cwd()/"build/fixtures/phase21/windows-version.json").write_text(json.dumps(rows,indent=2)+"\n")
     print("Native version query:",[{k:v for k,v in row.items()if k!="buffer"}for row in rows])
 def capture_file():
     if os.name!="nt":raise RuntimeError("Use installed Windows Python")
@@ -129,7 +129,7 @@ def capture_file():
         closed=bool(kernel.CloseHandle(handle))
     record=dict(source="Native Windows read-only CreateFileA/GetFileSize/SetFilePointer/ReadFile/CloseHandle",
         logical_name="PsychonautsData2.pkg",bytes=size,closed=closed,probes=probes,seeks=seeks)
-    (Path.cwd()/"build/phase21/windows-file.json").write_text(json.dumps(record,indent=2)+"\n")
+    (Path.cwd()/"build/fixtures/phase21/windows-file.json").write_text(json.dumps(record,indent=2)+"\n")
     print("Native file reference:",size,"bytes; read lengths",[r["returned"]for r in probes],
         "; tails preserved:",all(r["tail_unchanged"]for r in probes))
 if __name__=="__main__":

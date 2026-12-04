@@ -11,7 +11,7 @@ from tools.validation import validate_real_function as R;from tools.validation i
 from tools.pipeline import audit_initializers as A;from tools.pipeline import discover_sh2_functions as D;from tools.pipeline import analyze_startup as T
 ROOT=0x6ED6BE
 RANGES={ROOT:225,0x6EDC26:38,0x6EDE49:3,0x6EDE14:43,0x6EE012:6,0x6EE00C:6,0x6EDE46:3}
-WORK=V.ROOT/"build/phase12/initializer-audit"
+WORK=V.ROOT/"build/fixtures/phase12/initializer-audit"
 IMPORTS={0x6ED724:0x700140,0x6ED72C:0x70018C,0x6ED73E:0x700144,0x6ED74C:0x700148,
          0x6ED77E:0x700154,0x6ED795:0x700158}
 TAILS={0x6EE012:0x700350,0x6EE00C:0x700130}

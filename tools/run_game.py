@@ -4,7 +4,7 @@ Usage (from the repository root):
     PYTHONPATH=.:build/recomp-deps python3 tools/run_game.py [--game-dir game] [--record build/NEW-FOLDER]
 
 Builds the program (the guest runtime in runtime/guest with the start-up build and the
-whole-game build from build/m3/whole-game-codeptr-v1 linked in), then runs it. The program reads
+whole-game build from build/game-code/whole-game-program linked in), then runs it. The program reads
 Psychonauts.exe from the game folder itself. Graphics run inside the program
 (runtime/d3d9/). The run is recorded (the native -O0 recorder build), so it is slow and its
 recording is large: for everyday runs with input scripts use the commands in CURRENT_STATE.md,
@@ -23,7 +23,7 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--game-dir", type=Path, default=Path("game"))
-parser.add_argument("--whole-game", type=Path, default=Path("build/m3/whole-game-codeptr-v1"))
+parser.add_argument("--whole-game", type=Path, default=Path("build/game-code/whole-game-program"))
 parser.add_argument("--profile", type=Path, default=Path("manifests/profiles/engine_frame_profile.json"))
 parser.add_argument("--record", type=Path, default=None, help="also write a recording into this new folder")
 arguments = parser.parse_args()

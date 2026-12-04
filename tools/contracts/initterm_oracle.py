@@ -7,7 +7,7 @@ REFERENCE=0xFE100000
 PRIVATE=0x03002000
 CALL=0xFFFFFFEE
 CALLBACK_RETURN=0xFFFFFFF0
-BUILD=V.ROOT/"build/initializer-reference"
+BUILD=V.ROOT/"build/fixtures/initializer-reference"
 
 
 @lru_cache(maxsize=1)

@@ -6,7 +6,7 @@ class MissingAttributes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         relative=getattr(cls,'relative_paths',False)
-        d=V.ROOT/('build/phase27/relative-attribute-tests'if relative else'build/phase24/attribute-tests');d.mkdir(parents=True,exist_ok=True);cls.work=d
+        d=V.ROOT/('build/fixtures/phase27/relative-attribute-tests'if relative else'build/fixtures/phase24/attribute-tests');d.mkdir(parents=True,exist_ok=True);cls.work=d
         cls.root=d/'namespace';cls.root.mkdir(exist_ok=True);(cls.root/'Existing.TXT').write_text('owned synthetic fixture')
         (cls.root/'Directory').mkdir(exist_ok=True)
         source=(V.ROOT/'runtime/guest/file_fixture.h').read_text();body=source[source.index('static uint32_t cpp_missing_file_attributes'):source.rindex('#endif')]

@@ -106,7 +106,7 @@
     "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0",
     "extension_sha256": "45d8a3f30b040940ad607adb0d932d428a23b0de22d9c07f170299354dd6cd14"
   },
-  "commands_path": "build/phase30/native-reference-v4/commands.json",
+  "commands_path": "build/fixtures/phase30/native-reference-v4/commands.json",
   "notes": [
     "Ordinary PE32 Windows/x86 capture after the same DirectInput sequence.",
     "Host DirectX version (12.0 space) establishes types/ownership, not port values.",

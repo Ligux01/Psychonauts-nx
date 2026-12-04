@@ -39,7 +39,7 @@ class ApartmentsAndActivation(unittest.TestCase):
   self.assertEqual(registry.iunknown([obj],0xfd140008,read,write,access),1);self.assertEqual(registry.iunknown([obj],0xfd140008,read,write,access),0)
   with self.assertRaises(ValueError):registry.iunknown([obj],0xfd140004,read,write,access)
  def test_native_arm64_apartment_lifecycle_and_activation(self):
-  out=ROOT/'build/phase29/contracts';out.mkdir(exist_ok=True);start=time.monotonic();results=[]
+  out=ROOT/'build/fixtures/phase29/contracts';out.mkdir(exist_ok=True);start=time.monotonic();results=[]
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc='gcc'if target=='native'else'aarch64-linux-gnu-gcc';runner=[]if target=='native'else[shutil.which('qemu-aarch64')or shutil.which('qemu-aarch64-static')]
    for opt in('O0','O2'):

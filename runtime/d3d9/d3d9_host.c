@@ -289,7 +289,7 @@ typedef struct {
  * draw writes its blocks into unused ranges without waiting for the GPU and binds them with
  * glBindBufferRange; the whole ring is orphaned only when it wraps. Re-specifying a buffer per
  * block (four per draw) made the driver synchronise on every draw: about 10 presents per
- * second after the logo movie on the desktop (build/m4/desktop-timing-v1). */
+ * second after the logo movie on the desktop. */
 #define UNIFORM_RING_BYTES (4u << 20)
 static uint32_t uniform_ring;
 static size_t uniform_ring_used, uniform_ring_alignment;
@@ -3017,8 +3017,14 @@ static void present_stutter(void) {
     static double last_wall = -1.0, last_cpu = -1.0, last_shader_ms, last_link_ms;
     static uint32_t last_compiled, last_linked;
     static int on = -1;
+    /* The CPU time is the presenting thread's: a loading screen presented from another of the
+     * game's threads (hardware 2026-12-04: -12,168 ms, then +48,468 ms) has no difference to show. */
+    static pthread_t last_thread;
+    static int last_thread_set;
     if (on < 0) on = getenv("PSYNX_PRESENT_LOG") != NULL;
     const double wall = host_milliseconds(), cpu = host_thread_cpu_ms();
+    const pthread_t thread = pthread_self();
+    const int same_thread = last_thread_set && pthread_equal(thread, last_thread);
     double shader_ms, link_ms;
     __atomic_load(&shader_milliseconds, &shader_ms, __ATOMIC_RELAXED);
     __atomic_load(&link_milliseconds, &link_ms, __ATOMIC_RELAXED);
@@ -3027,11 +3033,17 @@ static void present_stutter(void) {
     const double wait = split_take(&frame_wait_us);
     char calls[192] = "";
     if (psynx_host_calls_take) psynx_host_calls_take(calls, sizeof calls);
-    if (on && last_wall >= 0.0 && wall - last_wall > 100.0)
-        fprintf(stderr, "stutter at present %u: %.0f ms; game thread %.0f ms CPU, %.0f ms waiting for drawing; "
+    if (on && last_wall >= 0.0 && wall - last_wall > 100.0) {
+        char game_cpu[48];
+        if (same_thread && cpu >= 0.0 && last_cpu >= 0.0) snprintf(game_cpu, sizeof game_cpu, "%.0f ms CPU", cpu - last_cpu);
+        else snprintf(game_cpu, sizeof game_cpu, "CPU unknown (another thread presented)");
+        fprintf(stderr, "stutter at present %u: %.0f ms; game thread %s, %.0f ms waiting for drawing; "
                 "render thread compiled %u shaders (%.0f ms) and linked %u programs (%.0f ms); %s\n",
-                issued_frames, wall - last_wall, cpu >= 0.0 && last_cpu >= 0.0 ? cpu - last_cpu : -1.0, wait,
+                issued_frames, wall - last_wall, game_cpu, wait,
                 compiled - last_compiled, shader_ms - last_shader_ms, linked - last_linked, link_ms - last_link_ms, calls);
+    }
+    last_thread = thread;
+    last_thread_set = 1;
     last_wall = wall;
     last_cpu = cpu;
     last_shader_ms = shader_ms;

@@ -55,7 +55,7 @@ class ManagedTextureContracts(unittest.TestCase):
   for e in events:self.assertIn('texture_1x1_R8_L8_swizzle_RGB_R_alpha_one',e['events']);self.assertIn('texture_bindings_restored',e['events'])
 
  def test_native_arm64_managed_abi_lifetime_and_fpu(self):
-  out=ROOT/'build/phase45/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'caps.h';config.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase45/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'caps.h';config.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in ('O0','O2'):

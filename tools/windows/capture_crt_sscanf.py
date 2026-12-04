@@ -15,7 +15,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GCC = "/mnt/c/msys64/ucrt64/bin/gcc.exe"
-SUPPORT = Path(__file__).resolve().parents[2] / ("build/phase49/windows-trig-tan")
+SUPPORT = Path(__file__).resolve().parents[2] / ("build/fixtures/phase49/windows-trig-tan")
 SLOTS, SLOT_BYTES = 8, 32
 
 # (input, format). The first group is every constant format the game passes.

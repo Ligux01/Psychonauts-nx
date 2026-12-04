@@ -19,7 +19,7 @@ from tools.validation import validate_sh2_calls as C
 from tools.pipeline import discover_sh2_functions as D
 from tools.pipeline import prepare_executable as P
 
-BUILD=V.ROOT/"build/real-cross-validation"
+BUILD=V.ROOT/"build/test-work/real-cross-validation"
 ENTRY,CALLEE,RETURN_VA=0x006B2270,0x006B2230,0x006B2285
 SEED=0x50535944
 AUDITED={

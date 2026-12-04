@@ -9,7 +9,7 @@ from tools.validation import validate_recomp as V
 
 class PreparationTests(unittest.TestCase):
     def setUp(self):
-        work=V.ROOT/"build/preparation-tests"
+        work=V.ROOT/"build/test-work/preparation-tests"
         work.mkdir(parents=True,exist_ok=True)
         self.temp=tempfile.TemporaryDirectory(dir=work)
         self.addCleanup(self.temp.cleanup)

@@ -14,7 +14,7 @@ class FiniteExpContracts(unittest.TestCase):
   for value,cw in [((0,0),0x27f),((0,0x8000),0x27f),(next(iter(C.ROWS)),0x37f)]:
    with self.assertRaises(ValueError):C.reference(value,cw)
  def test_native_arm64_exact_results_stack_and_negative_controls(self):
-  out=ROOT/'build/phase48/exp-contracts';out.mkdir(parents=True,exist_ok=True);r=C.CAPTURE
+  out=ROOT/'build/fixtures/phase48/exp-contracts';out.mkdir(parents=True,exist_ok=True);r=C.CAPTURE
   rows=[str(i).zfill(3)for i in range(256)];config=C.config()+'\n'
   for name,values in [('INPUTS',[r['input_'+k]for k in rows]),('FLOATS',[r['result_'+k]for k in rows]),('DOUBLES',[r['double_hi_'+k]+r['double_lo_'+k]for k in rows])]:config+='#define CPP_TEST_'+name+' '+','.join('0x'+v+('ull'if name=='DOUBLES'else'u')for v in values)+'\n'
   header=out/'config.h';header.write_text(config);records=[];start=time.monotonic()

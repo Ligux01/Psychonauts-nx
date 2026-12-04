@@ -158,7 +158,7 @@ A different state/result requires reassessment from the saved evidence.
 - Full regression: **383 tests in 2479.755s, OK; zero failures, errors or skips**.
   The implementation, test and manifest sources stayed frozen throughout this run.
   Final source/input/artifact integrity checks are saved in
-  build/horizon-memory/integrity.json.
+  build/test-work/horizon-memory/integrity.json.
 
 The initial packaging-verifier invocation ran before the second preflight had
 finished and correctly refused the artifact. After both comparisons completed,
@@ -234,6 +234,6 @@ a further Horizon constraint; it will be explicit and fail closed.
 - docs/SWITCH_MEMORY.md, ARCHITECTURE.md, PORT_PROGRESS.md,
   NEXT_STEPS.md and PHASE20_DEVELOPMENT_REPORT.md: evidence and hardware status.
 
-Ignored evidence/artifacts are under build/horizon-memory/ and
+Ignored evidence/artifacts are under build/test-work/horizon-memory/ and
 build/switch-startup-protection/. Existing source manifests, dispatch, translator,
 SH2 runtime ABI, original files and reference repositories are unchanged.

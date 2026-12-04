@@ -5,7 +5,7 @@ from unittest.mock import patch
 from tools.pipeline import bounded_switch as B;from tools.validation import validate_recomp as V;from tools.validation import validate_real_function as R
 from tools.validation import validate_sh2_backend as S;from tools.validation import validate_sh2_calls as C;from tools.pipeline import prepare_executable as A;from tools.contracts import guest_process as P;from tools.contracts import startup_spec as K
 from tools.pipeline.arm64_audit import binary_name,target_settings
-BUILD=V.ROOT/'build/phase49/esp-switch'
+BUILD=V.ROOT/'build/fixtures/phase49/esp-switch'
 def authored():
  code=bytearray(bytes.fromhex('55 89e5 83e4f0 83ec10 8b4508 89442408'));cmp_at=len(code);code+=bytes.fromhex('837c240805 0f87')+bytes(4);ja_fix=len(code)-4;mov_at=len(code);code+=bytes.fromhex('8b4c2408 ff248d');table_fix=len(code);code+=bytes(4);jump_at=table_fix-3;targets=[];fix=[]
  for i in range(6):

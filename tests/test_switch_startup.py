@@ -6,7 +6,7 @@ from tools.pipeline.arm64_audit import target_settings
 class PlatformClock(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.build=V.ROOT/"build/phase20/clock-tests";cls.build.mkdir(parents=True,exist_ok=True)
+        cls.build=V.ROOT/"build/fixtures/phase20/clock-tests";cls.build.mkdir(parents=True,exist_ok=True)
         cls.targets=("native","aarch64") if os.environ.get("PSYCHONAUTS_RUN_ARM64_TESTS")=="1" else ("native",)
         cls.commands={}
         for target in cls.targets:
@@ -91,7 +91,7 @@ class SdPeLoader(unittest.TestCase):
                         self.assertIn("PE load: pending",r.stdout)
     @staticmethod
     def build_dir():
-        path=V.ROOT/"build/phase20/loader-tests";path.mkdir(parents=True,exist_ok=True);return path
+        path=V.ROOT/"build/fixtures/phase20/loader-tests";path.mkdir(parents=True,exist_ok=True);return path
     def test_real_page_permissions_and_guard_faults_remain_fatal(self):
         for probe in ("w:0x401000","r:0x1000000-4"):
             # Parse addresses explicitly; strtoul does not evaluate arithmetic.

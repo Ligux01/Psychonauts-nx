@@ -86,5 +86,5 @@
   },
   "device_header_sha256": "a05c69d543e762af70b73104d44d029c513a9af47926353194c99e428e327974",
   "null_output": "Native attempt terminated during NULL output call, exit5/stderr CW0123; guarded, no invented HRESULT",
-  "evidence": "build/phase34/windows-device-final"
+  "evidence": "build/fixtures/phase34/windows-device-final"
 }

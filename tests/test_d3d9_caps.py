@@ -23,7 +23,7 @@ class ConservativeD3D9Caps(unittest.TestCase):
   self.assertIn('#error SM2 core diagnostic profile has no Horizon graphics validation',c_config(True,CORE2))
   with self.assertRaises(ValueError):caps_bytes(True,'unverified')
  def test_caps_native_arm64_abi_and_negative_paths(self):
-  out=ROOT/'build/phase33/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'caps_config.h';config.write_text('\n'.join(c_config())+'\n');start=time.monotonic();rows=[]
+  out=ROOT/'build/fixtures/phase33/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'caps_config.h';config.write_text('\n'.join(c_config())+'\n');start=time.monotonic();rows=[]
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

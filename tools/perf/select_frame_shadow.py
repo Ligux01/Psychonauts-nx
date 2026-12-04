@@ -10,6 +10,7 @@ writes manifests/switch/frame_shadow_functions.json with those whose estimate dr
 translator's own text (function-XXXXXXXX.c), as for select_fast_functions.py.
 """
 import concurrent.futures, json, os, sys, tempfile
+import multiprocessing  # workers by fork: Python 3.14 defaults to forkserver, which re-imports the script
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -42,7 +43,7 @@ def main():
             (plain / name).write_text(text)
             (shadow / name).write_text(shadowed)
             candidates.append(name)
-        with concurrent.futures.ProcessPoolExecutor(int(os.environ.get('PSYNX_JOBS', '8'))) as pool:
+        with concurrent.futures.ProcessPoolExecutor(int(os.environ.get('PSYNX_JOBS', '8')), mp_context=multiprocessing.get_context('fork')) as pool:
             for name, before, after in pool.map(measure, [(plain, shadow, work, name) for name in candidates]):
                 rows.append(dict(function=name, fast=before, shadow=after))
                 if after < before:

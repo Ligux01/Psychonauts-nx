@@ -2808,13 +2808,17 @@ static void cpp_service(void) {
     if(arg>=0x0f080100u&&(arg-0x0f080100u)%16u==0&&slot<CPP_FILE_SLOTS&&cpp_files[slot].file)
         snprintf(cpp_frame_calls.slowest_name,sizeof cpp_frame_calls.slowest_name,"%s",cpp_files[slot].host);
     else if(arg&&process_access(arg,1,1)){
-        unsigned n=0;
+        unsigned n=0,ended=0,path=0;
         while(n+1<sizeof cpp_frame_calls.slowest_name&&process_access(arg+n,1,1)){
             const uint8_t c=MEM8(arg+n);
-            if(!c)break;
+            if(!c){ended=1;break;}
             if(c<0x20||c>0x7e){n=0;break;} /* not a name */
+            if(c=='\\'||c=='/'||c=='.')path=1;
             cpp_frame_calls.slowest_name[n++]=(char)c;
         }
+        /* A name ends inside the buffer and looks like a path (hardware 2026-12-04 printed the
+           bytes of a QueryPerformanceCounter result as "0ap{R"). */
+        if(!ended||!path||n<3)n=0;
         cpp_frame_calls.slowest_name[n]=0;
     }
 }

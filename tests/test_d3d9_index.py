@@ -14,7 +14,7 @@ class ReachedIndexBuffer(unittest.TestCase):
  def test_real_gl_storage_upload_readback_and_cleanup(self):
   v=subprocess.run([sys.executable,str(ROOT/'tests/recomp/index_resource_probe.py')],cwd=ROOT,capture_output=True,text=True,timeout=30);self.assertEqual(v.returncode,0,v.stdout+v.stderr);self.assertTrue(json.loads(v.stdout)['passed'])
  def test_native_arm64_com_abi_fpu_and_negative_controls(self):
-  out=ROOT/'build/phase49/index-abi-unit';out.mkdir(exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase49/index-abi-unit';out.mkdir(exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in ('O0','O2'):

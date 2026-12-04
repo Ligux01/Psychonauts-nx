@@ -16,7 +16,7 @@ def build(*,out=None,extended=False,crt_config=False,d3d9=False,device=False,que
  if device and not d3d9:raise ValueError("Device reference requires D3D9")
  if d3d9 and(out is None or extended or crt_config):raise ValueError("D3D9 capture requires a distinct output")
  if crt_config and(out is None or extended):raise ValueError("CRT capture requires a distinct output and no COM extension")
- out=Path(out).resolve()if out else ROOT/'build/phase29/native-reference';out.mkdir(parents=True,exist_ok=True)
+ out=Path(out).resolve()if out else ROOT/'build/fixtures/phase29/native-reference';out.mkdir(parents=True,exist_ok=True)
  exe=ROOT/'game/Psychonauts.exe'
  if hashlib.sha256(exe.read_bytes()).hexdigest()!='cec69da17e9a5a385f88b8667f9370bf25198a12604a4c251459f68ca077a7e3':raise ValueError('owned PE hash mismatch')
  windows=lambda p:'//wsl.localhost/Ubuntu'+str(p)
@@ -25,7 +25,7 @@ def build(*,out=None,extended=False,crt_config=False,d3d9=False,device=False,que
  if extended:exports["oleaut32"]=["VariantInit@4","VariantClear@4","SysStringLen@4"]
  if crt_config:
   exports={'kernel32':exports['kernel32']+['GetModuleFileNameA@12','CreateActCtxA@4','ActivateActCtx@8','DeactivateActCtx@8','ReleaseActCtx@4','GetFileAttributesA@4','GetLastError@0','SetLastError@4']}
-  (out/'vc90.manifest').write_bytes((ROOT/'build/phase24/vc90.manifest').read_bytes())
+  (out/'vc90.manifest').write_bytes((ROOT/'build/fixtures/phase24/vc90.manifest').read_bytes())
  if d3d9:exports={"kernel32":exports["kernel32"]+["InitializeCriticalSection@4","DeleteCriticalSection@4"],"d3d9":["Direct3DCreate9@4"]}
  if device:exports["user32"]=["CreateWindowExA@48","DestroyWindow@4"]
  commands=[]

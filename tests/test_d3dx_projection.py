@@ -30,7 +30,7 @@ class ReachedProjection(unittest.TestCase):
                 prepare(d3dx_projection_services=enabled, expanded_startup=expanded)
 
     def test_native_arm64_result_bits_environment_and_negative_inputs(self):
-        out = ROOT / "build/phase53/projection-contracts"
+        out = ROOT / "build/fixtures/phase53/projection-contracts"
         out.mkdir(parents=True, exist_ok=True)
         start = time.monotonic()
         records = []

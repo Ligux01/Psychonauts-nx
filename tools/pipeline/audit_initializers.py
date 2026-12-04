@@ -122,7 +122,7 @@ def main(argv=None):
     pe=pefile.PE(data=original)
     with (R.DECOMP/"engine/functions.csv").open() as mapping_file:mappings=list(csv.DictReader(mapping_file))
     startup=A.inspect_startup(pe,mappings);tables=A.initializer_tables(pe,startup["functions"],mappings)
-    work=V.ROOT/"build/startup-analysis";work.mkdir(exist_ok=True)
+    work=V.ROOT/"build/fixtures/startup-analysis";work.mkdir(exist_ok=True)
     P.prepare_file(R.EXE,work/"Psychonauts.xbe")
     report={"tables":audit_tables(pe,tables,mappings),"c_initializer_candidates":[]}
     iat={i.address:{"dll":d.dll.decode(),"name":i.name.decode() if i.name else "#"+str(i.ordinal)} for d in pe.DIRECTORY_ENTRY_IMPORT for i in d.imports}

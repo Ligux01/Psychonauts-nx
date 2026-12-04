@@ -10,7 +10,7 @@ from tools.validation import validate_recomp as V
 
 class StartupAnalysisTests(unittest.TestCase):
     def fixture(self,raw):
-        root=V.ROOT/"build/startup-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/startup-tests";root.mkdir(parents=True,exist_ok=True)
         temporary=tempfile.TemporaryDirectory(dir=root);self.addCleanup(temporary.cleanup)
         path=Path(temporary.name)/"fixture.exe";V.write_synthetic_pe(raw,path)
         pe=pefile.PE(str(path));self.addCleanup(pe.close)

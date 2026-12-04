@@ -4,7 +4,7 @@ from tools.validation import validate_recomp as V
 class EngineDisplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.work=V.ROOT/'build/phase23/engine-display-test';cls.work.mkdir(parents=True,exist_ok=True)
+        cls.work=V.ROOT/'build/fixtures/phase23/engine-display-test';cls.work.mkdir(parents=True,exist_ok=True)
         f=V.ROOT/'tests/recomp/switch_display'
         flags=['gcc','-std=c11','-D__SWITCH__','-DSH2_APPLICATION_DIAGNOSTIC','-DENGINE_DISPLAY_TEST','-I',str(f),'-I',str(V.ROOT/'diagnostics/switch_startup'),'-I',str(V.ROOT/'references/sh2-nx/src/runtime')]
         V.command([*flags,'-Dmain=application_main','-c',V.ROOT/'diagnostics/switch_engine/main.c','-o',cls.work/'main.o'],cls.work)

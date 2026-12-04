@@ -9,7 +9,7 @@ from pathlib import Path
 from tools.graphics.native_host import SHADER_SOURCES, host_sources, sdl_flags
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "build/m3/native-host-test"
+OUT = ROOT / "build/test-work/native-host"
 PROBE = ROOT / "tests/recomp/d3d9_native_host_probe.c"
 
 

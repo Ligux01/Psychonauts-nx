@@ -65,7 +65,7 @@ static int match_ci(const char *dir, const char *name, char *out, size_t n) {
 """,
 "sh2_file_read.inc": r"""/* Up to `n` bytes of `f` into guest memory at `va`; the count read. Through a host buffer: the
  * recorder write-protects guest pages to see host writes, and a read() straight into one fails
- * with EFAULT instead of faulting (it showed as a start-up mismatch, build/r/r1-startup-check-v1). */
+ * with EFAULT instead of faulting (it showed as a start-up mismatch). */
 static size_t rt_fread(uint32_t va, size_t n, FILE *f) {
     static char buffer[1u << 16];
     size_t done = 0;

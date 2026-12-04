@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Gameplay line counts of the generated code, and where they go.
 
-Reads the .gcda sets saved as build/m4/gcov/gcda-90 and gcda-210 (the counts of two
+Reads the .gcda sets saved as build/fixtures/perf/switch-gcov/gcda-90 and gcda-210 (the counts of two
 tools/perf/coverage_run.py runs of the same scenario, ended at 90 s and 210 s), takes their
 difference (the stretch between: gameplay, without start-up and loading), writes
-build/m4/gcov/gameplay-lines.json ("function-XXXXXXXX.c:LINE": count) and prints the share of
+build/fixtures/perf/switch-gcov/gameplay-lines.json ("function-XXXXXXXX.c:LINE": count) and prints the share of
 executed operations by kind (x87 stack, memory, flags, calls...) and the hottest functions.
 """
 import json, subprocess, re, sys, collections, os, shutil, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
-OBJ = ROOT / 'build/m3/whole-game-gcov-exp/objects'
-G = ROOT / 'build/m4/gcov'
+OBJ = ROOT / 'build/fixtures/perf/whole-game-gcov/objects'
+G = ROOT / 'build/fixtures/perf/switch-gcov'
 def counts(run):
     d = Path(tempfile.mkdtemp(dir=G))
     result = collections.Counter()

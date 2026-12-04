@@ -68,8 +68,10 @@ on the Switch.
 the speeds Nintendo's own games use (never faster), and writes saves safely: if the battery dies
 while saving, your previous save is kept.
 
-**It is slow in places.** Busy areas can drop below 30 FPS. The limit is the Switch's processor
-running the game's own code, so graphics settings change little; it is being worked on. To save
+**How fast is it?** Since 0.5.5 most of the game runs at about 30 FPS or a little above, without
+overclocking; busy areas can still drop to about 20-25 FPS for a moment. The limit is the Switch's
+processor running the game's own code, so graphics settings change little; it is being worked on.
+If you overclock with sys-clk, the game keeps your higher speed. To save
 what it can, the Switch starts with the low [performance preset](presets/performance/DisplaySettings.ini):
 shadows, advanced shading, full-screen effects and anti-aliasing are off.
 
@@ -100,7 +102,7 @@ If someone sold it to you, or it came from somewhere else, it may be changed or 
 You do not need this: the release above is the same program. To make it from your own copy
 instead, on a Windows 10/11 PC with Psychonauts in Steam: download this page (green **Code**
 button → **Download ZIP**), unzip it and double-click **`Build for Switch.bat`**. It installs
-what it needs (Ubuntu inside Windows, about 2 GB), builds in about 15 minutes, and can copy the
+what it needs (Ubuntu inside Windows, about 2 GB), builds in about 25 minutes, and can copy the
 result to your SD card. On Linux or WSL: `python3 tools/setup/build_for_switch.py` (`--help`).
 
 ## What is in this folder

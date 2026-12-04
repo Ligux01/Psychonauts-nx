@@ -15,7 +15,7 @@ from tools.pipeline.arm64_audit import target_settings,binary_name
 
 class GuestProcessTests(unittest.TestCase):
     def fixture(self):
-        root=V.ROOT/"build/process-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/process-tests";root.mkdir(parents=True,exist_ok=True)
         temp=tempfile.TemporaryDirectory(dir=root);self.addCleanup(temp.cleanup)
         p=Path(temp.name)/"fixture.exe";V.write_synthetic_pe(bytes.fromhex("c3"),p)
         return p.read_bytes()
@@ -72,7 +72,7 @@ class HotpatchFrameRegression(unittest.TestCase):
     def setUpClass(cls):
         from unicorn import Uc,UC_ARCH_X86,UC_MODE_32
         from unicorn import x86_const as X
-        root=V.ROOT/"build/hotpatch-regression";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/hotpatch-regression";root.mkdir(parents=True,exist_ok=True)
         raw=bytes.fromhex("8bff558bec8b4500c9c3")
         V.write_synthetic_pe(raw,root/"fixture.exe");E.prepare_file(root/"fixture.exe",root/"fixture.xbe")
         cfg,xbe=E.configure(root/"fixture.xbe")

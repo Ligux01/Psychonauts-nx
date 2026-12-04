@@ -2,7 +2,7 @@
   "description": "Reload Kids' Cabins and traverse the daytime camp with scripted movement and camera input.",
   "input": "400:0x39:10,1200:0x01:6,1400:0xD0:4,1500:0xD0:4,1650:0x1C:4,1900:0x1C:4,2100:0x1C:4,2600:0x11:900,3500:0x1E:60,3560:0x11:900,4460:0x20:90,4550:0x11:900,5450:0x39:6,5460:0x11:1200,6660:0x1E:120,6780:0x11:1500,8280:0x20:200,8480:0x11:2000",
   "mouse": "3000:40:0:0:30,5000:-40:0:0:30,7000:60:0:0:30,9000:-60:0:0:30",
-  "userdata": "build/userdata/newgame-autosave-v1",
+  "userdata": "build/project/userdata/newgame-autosave-v1",
   "seconds": 1200,
   "frame_every": 500,
   "expect": {

@@ -6,7 +6,7 @@ class LegacySnprintf(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reference=json.loads((V.ROOT/'tests/data/vc90_snprintf.json').read_text())
-        d=V.ROOT/'build/phase24/format-tests';d.mkdir(parents=True,exist_ok=True)
+        d=V.ROOT/'build/fixtures/phase24/format-tests';d.mkdir(parents=True,exist_ok=True)
         code=r"""
 #include <stdint.h>
 #include <stdio.h>

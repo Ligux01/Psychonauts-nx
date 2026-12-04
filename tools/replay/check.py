@@ -26,6 +26,7 @@ repeatable up to K. An error before K is not seen by a windowed check.
 if __name__ != "__main__":
     raise ImportError("Run this script directly; importing it would start a game run.")
 import argparse
+import multiprocessing  # workers by fork: Python 3.14 defaults to forkserver, which re-imports the script
 import json
 import os
 import sys
@@ -99,7 +100,7 @@ def replay_all(count):
                 return results, results[number], reruns
             ended = results[number]["ended"]
         return results, None, reruns
-    with ProcessPoolExecutor(max_workers=arguments.workers) as pool:
+    with ProcessPoolExecutor(max_workers=arguments.workers, mp_context=multiprocessing.get_context("fork")) as pool:
         futures = [pool.submit(replay_interval, str(recording_directory), number) for number in range(count)]
         for number, future in enumerate(futures):
             results[number] = future.result()

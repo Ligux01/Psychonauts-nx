@@ -24,7 +24,7 @@ class GammaContracts(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'actual backend'):ignore_unsupported(reg,args,0xfd180054,read,access,enabled)
   self.assertEqual(bytes(mem),before)
  def test_native_arm64_void_abi_fpu_and_caps_query(self):
-  out=ROOT/'build/phase38/contracts';out.mkdir(parents=True,exist_ok=True);rows=[]
+  out=ROOT/'build/fixtures/phase38/contracts';out.mkdir(parents=True,exist_ok=True);rows=[]
   for enabled in(False,True):
    config=c_config(True)
    if enabled:

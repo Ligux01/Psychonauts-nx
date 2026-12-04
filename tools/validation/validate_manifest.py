@@ -21,7 +21,7 @@ from tools.pipeline import discover_sh2_functions as D
 from tools.pipeline import prepare_executable as P
 from tools.pipeline.arm64_audit import target_settings, binary_name, ToolchainUnavailable
 
-BUILD=V.ROOT/"build/manifest-validation"
+BUILD=V.ROOT/"build/cache/manifest-validation"
 
 
 def process_adapter(contract_id):
@@ -133,7 +133,7 @@ def build(manifest,group_name,*,target="native",progress=None):
         inputs=[(str(p.relative_to(V.ROOT)),V.digest(p)) for base in (V.ROOT/"tools",S.XR/"tools") for p in sorted(base.rglob("*.py"))]
         context=hashlib.sha256(json.dumps([manifest,catalog,inputs,T.config(),T.preamble(),getattr(T,"instruction_stops",{}),
             sorted((k,v) for k,v in os.environ.items() if k.startswith("PSYCHONAUTS_"))],sort_keys=True).encode()).hexdigest()
-        cache_file=V.ROOT/"build/translation-cache"/(context+".json")
+        cache_file=V.ROOT/"build/cache/translation-cache"/(context+".json")
         if cache_file.exists():
             try:
                 item=json.loads(cache_file.read_text())
@@ -379,7 +379,7 @@ def run_group(group_name,manifest_path=M.DEFAULT,random_count=512,*,target="nati
     except Exception:
         import traceback
         (destination/"private-error.txt").write_text(traceback.format_exc())
-        report["stage_error"]="Manifest validation/build/execution failed; private diagnostics under build/manifest-validation."
+        report["stage_error"]="Manifest validation/build/execution failed; private diagnostics under build/cache/manifest-validation."
     report["totals"]={key:sum(row[key] for row in report["results"]) for key in ("passed","failed","errors")}
     report["success"]=bool(report["results"]) and not report["stage_error"] and report.get("input_unchanged") and report.get("sources_unchanged") and not(report["totals"]["failed"] or report["totals"]["errors"])
     (destination/("results.json" if target=="native" else "arm64-results.json")).write_text(json.dumps(report,indent=2)+"\n")

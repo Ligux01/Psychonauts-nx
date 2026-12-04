@@ -5,7 +5,7 @@ from tools.pipeline.arm64_audit import target_settings
 class D3D9TargetLayout(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        d=V.ROOT/'build/phase24/target-layout';d.mkdir(parents=True,exist_ok=True)
+        d=V.ROOT/'build/fixtures/phase24/target-layout';d.mkdir(parents=True,exist_ok=True)
         src=(V.ROOT/'references/sh2-nx/src/d3d8/d3d8_res.c').read_text()
         begin=src.index('static void level_size(');end=src.index('\n}',begin)+2
         code=r"""

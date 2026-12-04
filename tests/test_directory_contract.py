@@ -7,7 +7,7 @@ class DirectoryContract(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   cls.reference=json.loads((V.ROOT/'tests/data/windows_directory_x86.json').read_text())
-  d=V.ROOT/'build/phase25/directory-tests';d.mkdir(parents=True,exist_ok=True);cls.work=d;cls.root=d/'namespace';cls.root.mkdir(exist_ok=True)
+  d=V.ROOT/'build/fixtures/phase25/directory-tests';d.mkdir(parents=True,exist_ok=True);cls.work=d;cls.root=d/'namespace';cls.root.mkdir(exist_ok=True)
   dirs=[]
   for path,index in [('',0),('Subfolder',14)]:
    entries=[]

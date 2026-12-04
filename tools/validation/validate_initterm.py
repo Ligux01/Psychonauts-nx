@@ -14,7 +14,7 @@ from tools.validation import validate_recomp as V;from tools.validation import v
 from tools.pipeline import prepare_executable as A;from tools.contracts import guest_process as P;from tools.pipeline import discover_sh2_functions as D;from tools.contracts import startup_spec as K
 from tools.contracts import initterm_oracle as O
 from tools.pipeline.arm64_audit import target_settings,binary_name
-BUILD=V.ROOT/"build/initializer-validation"
+BUILD=V.ROOT/"build/test-work/initializer-validation"
 SEED=0x5053594C
 DATA=0x11000
 TABLE=0x11100

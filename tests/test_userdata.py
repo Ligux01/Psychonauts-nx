@@ -41,7 +41,7 @@ class UserdataContracts(unittest.TestCase):
  def test_reset_preserves_previous_files(self):
   first=U.new_namespace();(first/'save').write_bytes(b'owned prior save');second=U.new_namespace();self.assertNotEqual(first,second);self.assertEqual((first/'save').read_bytes(),b'owned prior save');self.assertFalse((second/'save').exists())
  def test_native_provider_windows_contract_both_architectures_and_negatives(self):
-  d=V.ROOT/'build/userdata-tests';d.mkdir(exist_ok=True)
+  d=V.ROOT/'build/test-work/userdata-tests';d.mkdir(exist_ok=True)
   kernel=(S.SH2/'src/win32/kernel32.c').read_text()
   for name,out in [('static int match_ci(','sh2_file_path.inc'),('size_t rt_fread(','sh2_file_read.inc')]:
    begin=kernel.index(name);end=kernel.index('\n}',begin)+2;body=kernel[begin:end]

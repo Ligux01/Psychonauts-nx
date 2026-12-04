@@ -7,13 +7,13 @@ A passed check leaves a few kilobytes; see "Keeping disk use down".
 | Level | When | Command | What it proves |
 |---|---|---|---|
 | Quick suite | after any edit | `python3 -m unittest discover -s tests -p 'test_*.py'` | Unit tests and the runtime modules' own tests pass (about 780 tests, 80 s). Tests that run the real game are skipped. |
-| Advance | each frontier step | `python3 tools/replay/check.py build/NEW --whole-game build/m3/whole-game-codeptr-v1 --program`, then `tools/replay/frontier_report.py build/NEW` | The game program ran to its next stop, checked against the original code, and the stop is named by type. |
+| Advance | each frontier step | `python3 tools/replay/check.py build/NEW --whole-game build/game-code/whole-game-program --program`, then `tools/replay/frontier_report.py build/NEW` | The game program ran to its next stop, checked against the original code, and the stop is named by type. |
 | Checkpoint | each coherent piece of work | the same check | The native x86-64 `-O0` game program agrees with the original x86 code at every crossing and snapshot (about 3 minutes at the current frontier). |
-| Gate | end of a milestone | `python3 tools/replay/gate.py build/NEW --strict --whole-game build/m3/whole-game-codeptr-v1 --program`, then the full test gate and integrity audit below | All eight build configurations agree with the original code; every test passes; protected inputs are unchanged. |
+| Gate | end of a milestone | `python3 tools/replay/gate.py build/NEW --strict --whole-game build/game-code/whole-game-program --program`, then the full test gate and integrity audit below | All eight build configurations agree with the original code; every test passes; protected inputs are unchanged. |
 
 ## The game program and the whole-game build
 
-- `tools/pipeline/regenerate_game.py --live-calls --output build/m3/whole-game-codeptr-v1`
+- `tools/pipeline/regenerate_game.py --live-calls --output build/game-code/whole-game-program`
   translates every function discovery can prove (about 10,200) with imported and
   indirect calls left as run-time dispatch. Rebuild it after changing discovery or
   translation; add `--targets aarch64` for the ARM64 gate.
@@ -78,7 +78,7 @@ that matters. A windowed check runs the first part natively without writing anyt
 records only the window:
 
 ```sh
-flock build/heavy.lock python3 tools/replay/check.py build/NEW --program --whole-game build/m3/whole-game-codeptr-v1 \
+flock build/heavy.lock python3 tools/replay/check.py build/NEW --program --whole-game build/game-code/whole-game-program \
     --from-frame 2150 --max-crossings 5000000      # or --from CROSSINGS
 flock build/heavy.lock python3 tools/play.py progress-save build/NEW --check 2150:5000000   # a scenario's window
 ```
@@ -190,7 +190,7 @@ For a subsystem checkpoint, `tools/validation/verify_integrity.py --out build/MY
 For major milestones or substantial shared translator/ABI/dispatch/memory risk, freeze a hashed source backup and run the full gate ONCE:
 
 ```sh
-PSYCHONAUTS_RUN_REAL_TESTS=1 PSYCHONAUTS_RUN_ARM64_TESTS=1 python3 tools/validation/run_regression.py --out build/MY-TASK --baseline build/phase34/full.log
+PSYCHONAUTS_RUN_REAL_TESTS=1 PSYCHONAUTS_RUN_ARM64_TESTS=1 python3 tools/validation/run_regression.py --out build/MY-TASK --baseline build/fixtures/phase34/full.log
 python3 tools/validation/verify_integrity.py --out build/MY-TASK
 ```
 
@@ -226,7 +226,7 @@ runs every original prefix/architecture/case; isolated cache controls no longer
 pay for unrelated original-execution matrices. Moving setup into a test is not
 itself a full-gate speedup: compare total elapsed time and retained case counts.
 
-Evidence for this optimization: build/workflow-opt/. Exact fresh-scan equivalence
+Evidence for this optimization: build/test-work/workflow-opt/. Exact fresh-scan equivalence
 on a 1,894-source profile covered native/A64 O0/O2; dependency controls cover
 shadowing, transitive changes, flags, macro/file-sensitive and recursive includes.
 A preserved-baseline comparison produced the identical 1,891-function catalog.

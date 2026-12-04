@@ -51,6 +51,6 @@
     "binary_sha256": "86da40ee87adf86ab13cfddc2a57a60501018903f3e69da50de84f5caf2638dc",
     "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
   },
-  "commands_path": "build/phase29/native-reference/commands.json",
+  "commands_path": "build/fixtures/phase29/native-reference/commands.json",
   "scope": "Native Windows x86 original DirectInput ordering on one thread, then COM initialization and DxDiag activation/Initialize. No game entry point executes. Diagnostic data is reference-machine data, not target capability."
 }

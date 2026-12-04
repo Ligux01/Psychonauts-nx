@@ -2,7 +2,7 @@
 """Translate and compile the game's two sound DLLs (roadmap M6 step 2) into one object set.
 
 Usage (repository root):
-    PYTHONPATH=.:build/recomp-deps python3 tools/sound/build_dlls.py build/m6/NEW [--targets native ...]
+    PYTHONPATH=.:build/recomp-deps python3 tools/sound/build_dlls.py build/game-code/sound-dlls/NEW [--targets native ...]
 
 Each DLL is discovered at its guest base (tools/pipeline/regenerate_dll.py: isactwin.dll at
 0x30000000, AudioDrv.dll at 0x30100000) and translated with the DLL instruction forms

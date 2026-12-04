@@ -23,7 +23,7 @@ class D3D9FactoryContracts(unittest.TestCase):
   with self.assertRaises(ValueError):reg.iunknown([a],0xfd170004,read,write,access)
   with self.assertRaises(ValueError):factory(reg,2,write,allocate)
  def test_native_arm64_factory_and_guards(self):
-  out=ROOT/'build/phase32/contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
+  out=ROOT/'build/fixtures/phase32/contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

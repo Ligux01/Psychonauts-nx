@@ -7,7 +7,7 @@ def element(stream=0,offset=0,type=2,method=0,usage=0,index=0):return struct.pac
 class D3D9Declaration(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.programs=[];d=V.ROOT/'build/d3d9-declaration';d.mkdir(exist_ok=True)
+        cls.programs=[];d=V.ROOT/'build/test-work/d3d9-declaration';d.mkdir(exist_ok=True)
         targets=('native','aarch64') if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1' else ('native',)
         for target in targets:
             cc,flags,ld,runner=target_settings(target)

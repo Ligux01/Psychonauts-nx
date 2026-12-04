@@ -16,7 +16,7 @@ FLAGS = [*EXTRA, '-std=c11', '-march=armv8-a+crc+crypto', '-mtune=cortex-a57', '
          '-DPSYNX_ABI_CHECK_STACK_ONLY', '-I', str(ROOT / 'runtime/guest/fast_functions'),
          '-I', str(ROOT / 'runtime/switch/stack_check'), '-I', str(ROOT / 'references/sh2-nx/third_party/xboxrecomp/templates/runtime')]
 # PSYNX_GAMEPLAY_LINES: another counts file of the same form (several levels, 2026-11-29).
-COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/m4/gcov/gameplay-lines.json'))
+COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/fixtures/perf/switch-gcov/gameplay-lines.json'))
 counts = json.load(open(COUNTS))
 per_fn = collections.defaultdict(dict)
 for key, value in counts.items():
@@ -25,7 +25,7 @@ for key, value in counts.items():
 def estimate(variant, name, work):
     src = Path(variant) / name
     obj = work / (name + '.o')
-    r = subprocess.run([CC, *FLAGS, '-I', str(variant), '-I', str(ROOT / 'build/m3/whole-game-codeptr-v1/objects'), '-c', str(src), '-o', str(obj)], capture_output=True, text=True)
+    r = subprocess.run([CC, *FLAGS, '-I', str(variant), '-I', str(ROOT / 'build/game-code/whole-game-program/objects'), '-c', str(src), '-o', str(obj)], capture_output=True, text=True)
     if r.returncode: raise SystemExit(name + ': ' + r.stderr[:2000])
     dump = subprocess.run([OBJDUMP, '-d', '-l', '--no-show-raw-insn', str(obj)], capture_output=True, text=True).stdout
     line = 0; total = 0; memory = 0; c = per_fn[name]

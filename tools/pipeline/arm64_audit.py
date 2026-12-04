@@ -71,6 +71,20 @@ def pgo_flags():
         return ["-fprofile-use","-fprofile-dir="+str(root.resolve()),"-fprofile-partial-training","-Wno-missing-profile",
                 "-Wno-error=coverage-mismatch","-Wno-coverage-mismatch","-DPSYNX_PGO_PROFILE=0x"+digest.hexdigest()[:16]],[]
     raise ValueError("PSYNX_PGO must be generate:DIR or use:DIR")
+# Link-time optimization (PSYNX_LTO=1, tools/switch/build_game.py --lto): the release-style -O2
+# objects of the program (the translated units and the runtime compiled with them) carry GCC's
+# intermediate code as well as machine code (-ffat-lto-objects), and the program link optimizes
+# across them: a translated function can inline a small callee from another unit. Library links
+# (archives, relocatable objects) use the machine code (-fno-lto); an unset PSYNX_LTO leaves every
+# command as before. PSYNX_LTO_JOBS: parallel link-time compilations (default 8; the machine has
+# 15 GB).
+def lto_enabled(opt):
+    return os.environ.get("PSYNX_LTO")=="1" and opt=="O2"
+def lto_compile_flags(opt):
+    return ["-flto","-ffat-lto-objects"] if lto_enabled(opt) else []
+def lto_link_flags(opt):
+    if not lto_enabled(opt):return []
+    return ["-flto=%d"%int(os.environ.get("PSYNX_LTO_JOBS","8")),"-O2","-fwrapv","-fno-strict-aliasing"]
 # -mtp=el0: thread-local variables through TPIDR_EL0, which every thread running the program's
 # code sets to libnx's thread pointer first (runtime/guest/host_thread.h); -mtp=soft made each
 # access a call to __aarch64_read_tp. -ftls-model=local-exec -mtls-size=12: the program is one static
@@ -90,6 +104,12 @@ def switch_paths():
     return compiler,root/"devkitA64/bin/aarch64-none-elf-g++",root/"libnx",root/"portlibs/switch"
 
 
+def gcc14_flags(compiler):
+    """-Wno-error=int-conversion for GCC 14 and later; nothing for older GCC (unchanged commands)."""
+    import subprocess
+    try:major=int(subprocess.run([compiler,"-dumpversion"],capture_output=True,text=True,check=True).stdout.split(".")[0])
+    except (OSError,ValueError,subprocess.CalledProcessError):return []
+    return ["-Wno-error=int-conversion"] if major>=14 else []
 def target_settings(target):
     if target=="switch":
         # Horizon (libnx). Programs are built, never run here: there is no runner.
@@ -109,7 +129,9 @@ def target_settings(target):
         # PSYNX_COVERAGE=1: measurement only (gcov line counts of the generated code).
         if os.environ.get("PSYNX_COVERAGE")=="1":return compiler,["-m64",*FAST_FUNCTIONS,"--coverage"],["--coverage"],[]
         pgo_c,pgo_l=pgo_flags()
-        return compiler,["-m64",*FAST_FUNCTIONS,*pgo_c],pgo_l,[]
+        # GCC 14 and later make int-to-pointer conversions errors (as the Switch compiler above);
+        # GCC 13, which built the earlier verified desktop configurations, warned.
+        return compiler,["-m64",*FAST_FUNCTIONS,*pgo_c,*gcc14_flags(compiler)],pgo_l,[]
     if target!="aarch64":raise ValueError("Unknown compilation target.")
     compiler=shutil.which("aarch64-linux-gnu-gcc")
     runner=shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
@@ -133,7 +155,7 @@ def main():
     except ToolchainUnavailable as exc:
         report["linux_aarch64_candidate_available"]=False
         report["missing"]=str(exc)
-    work=V.ROOT/"build/arm64-validation";work.mkdir(parents=True,exist_ok=True)
+    work=V.ROOT/"build/test-work/arm64-validation";work.mkdir(parents=True,exist_ok=True)
     (work/"audit.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))
     return 0

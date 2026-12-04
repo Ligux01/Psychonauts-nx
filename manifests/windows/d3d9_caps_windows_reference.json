@@ -19,5 +19,5 @@
     "binary_sha256": "506df8a68fbd3bf13b5ca4869c7610cec6c3fe82930ce03d1b2a5f75c3c42d37",
     "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
   },
-  "evidence": "build/phase33/windows-layout/"
+  "evidence": "build/fixtures/phase33/windows-layout/"
 }

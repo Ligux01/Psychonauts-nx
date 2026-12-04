@@ -43,7 +43,7 @@ class QueryContracts(unittest.TestCase):
    self.assertTrue(c.request(8));c.request(7);c.request(3);c.close()
   self.assertIsNone(host.error)
  def test_native_arm64_query_abi_fpu_and_lifetime(self):
-  out=ROOT/'build/phase35/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase35/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

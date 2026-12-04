@@ -12,7 +12,7 @@ def audit(self,native,original,vector,case,index):
 CppStartup.compare=audit
 start=time.monotonic();result=dict(status='running')
 try:
- r=run(out.resolve(),json.load(open('build/whole-game/discovery.json')),advance=False,validate=True,profile=Path('manifests/profiles/engine_frame_profile.json').resolve())
+ r=run(out.resolve(),json.load(open('build/game-code/whole-game/discovery.json')),advance=False,validate=True,profile=Path('manifests/profiles/engine_frame_profile.json').resolve())
  assert len(r['native_comparisons'])==8 and all(not c['differences'] for c in r['native_comparisons'])
  result.update(status='passed',compiled=r['compiled_ranges'],starts=len(r['executed_addresses']),rets=len(r['returned_addresses']),instructions=r.get('original_instructions'),blocker=r['blocker'],comparisons=len(r['native_comparisons']),profile_sha256=r['profile_sha256'])
 except BaseException as e:

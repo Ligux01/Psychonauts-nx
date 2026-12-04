@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 from tools.graphics.native_host import ffmpeg_flags  # noqa: E402
 MOVIE = ROOT / "game/WorkResource/Cutscenes/Prerendered/DFLogo.bik"
 REFERENCE = ROOT / "manifests/windows/bink_dflogo_reference.json"
-OUT = ROOT / "build/m3/bink-video-test"
+OUT = ROOT / "build/test-work/bink-video"
 VIDEO = ROOT / "runtime/video"
 
 

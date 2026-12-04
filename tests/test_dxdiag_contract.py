@@ -56,7 +56,7 @@ class DiagnosticContracts(unittest.TestCase):
   self.assertEqual(bytes(self.memory),before)
 
  def test_native_arm64_reached_contract_negative_paths(self):
-  root=Path(__file__).resolve().parents[1];out=root/'build/phase30/contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
+  root=Path(__file__).resolve().parents[1];out=root/'build/fixtures/phase30/contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    for opt in('O0','O2'):
     binary=out/(target+'-'+opt);runner=[]if target=='native'else[shutil.which('qemu-aarch64')or shutil.which('qemu-aarch64-static')]

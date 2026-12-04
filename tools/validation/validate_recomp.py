@@ -19,7 +19,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[2]
 KIT = ROOT / "references/nfsmw-recomp/kit"
 REVISION = "eb32cc42623e0e9e868b9d27423a57d5a5cba56b"
-BUILD = ROOT / "build/recomp-validation"
+BUILD = ROOT / "build/test-work/recomp-validation"
 CODE, SCRATCH, STACK, STOP, ARENA = 0x10000, 0x14000, 0x16000, 0x19000, 0x20000
 ESP = STACK + 0x800
 SEED = 0x50535932

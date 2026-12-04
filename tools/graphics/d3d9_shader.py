@@ -21,7 +21,7 @@ def frontend():
         raw=subprocess.check_output(['g++',*flags,'-M','-MT','shader',str(source)],text=True)
         deps.update(Path(n)for n in shlex.split(raw.replace('\\\n',' '))[1:])
     fingerprint=hashlib.sha256(b'psynx-sm2-cache-v2'+subprocess.check_output(['g++','--version'])+json.dumps(flags).encode()+b''.join(str(p).encode()+p.read_bytes()for p in sorted(deps))).hexdigest()
-    out=ROOT/'build/shader-cache';out.mkdir(parents=True,exist_ok=True);lib=out/(fingerprint+'.so')
+    out=ROOT/'build/cache/shader-cache';out.mkdir(parents=True,exist_ok=True);lib=out/(fingerprint+'.so')
     if not lib.exists():
         result=subprocess.run(['g++',*flags,*map(str,sources),'-o',str(lib)],capture_output=True,text=True)
         (out/(fingerprint+'.log')).write_text(result.stdout+result.stderr)

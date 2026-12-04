@@ -68,7 +68,7 @@ def main():
     fmt = lambda name, values: "static const unsigned %s[]={%s};" % (name, ",".join("0x%xu" % x for x in values))
     source = SOURCE.replace("SHADERS", "\n".join((fmt("blit", words), fmt("good", T.GOOD))))
     (out / "probe.c").write_text(source)
-    kernel = ROOT / "build/phase52/inverse/windows-x86/kernel32.a"
+    kernel = ROOT / "build/fixtures/phase52/inverse/windows-x86/kernel32.a"
     for command in (
         [T.GCC, "-m32", "-O1", "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
          "-fno-asynchronous-unwind-tables", "-c", T.wsl(out / "probe.c"), "-o", T.wsl(out / "probe.o")],

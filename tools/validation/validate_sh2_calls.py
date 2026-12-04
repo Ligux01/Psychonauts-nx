@@ -15,10 +15,10 @@ if __package__ in (None,""):
 from tools.validation import validate_sh2_backend as S
 from tools.validation import validate_recomp as V
 from tools.pipeline import prepare_executable as P
-from tools.pipeline.arm64_audit import target_settings, binary_name, ToolchainUnavailable
+from tools.pipeline.arm64_audit import target_settings, binary_name, ToolchainUnavailable, lto_enabled, lto_compile_flags, lto_link_flags
 
-BUILD=V.ROOT/"build/sh2-calls"
-OBJECT_CACHE=V.ROOT/"build/native-object-cache"
+BUILD=V.ROOT/"build/test-work/sh2-calls"
+OBJECT_CACHE=V.ROOT/"build/cache/native-object-cache"
 SEED=0x50535943
 NAMES=("caller_direct","caller_indirect","callee_cdecl","callee_stdcall")
 
@@ -248,10 +248,10 @@ def compile_group(bodies,translator,destination,config_text,*,target="native",pr
             dep_includes=["-I",str(header.parent),"-I",str(destination)]
             from tools.pipeline.generated_dependencies import scan
             dependencies=scan(all_sources,prologue,compiler,dep_flags,dep_includes,destination,V.command,commands,stats)
-        for src in active_sources:
+        def plan(src):
             obj=destination/(src.stem+"-"+target+"-"+opt+".o")
             flags=["-std=c11",*cflags,"-"+opt,"-fwrapv","-fno-strict-aliasing",
-                   "-DRECOMP_ABI_CHECK","-Werror=implicit-function-declaration"]
+                   "-DRECOMP_ABI_CHECK","-Werror=implicit-function-declaration",*lto_compile_flags(opt)]
             includes=["-I",str(header.parent),"-I",str(destination)]
             if src.name=="sh2_calls_host.c" and whole_game:flags.append("-DSH2_WHOLE_GAME")
             if src.name=="sh2_calls_host.c" and sound_dlls:flags.append("-DSH2_SOUND_DLLS")
@@ -263,7 +263,7 @@ def compile_group(bodies,translator,destination,config_text,*,target="native",pr
                 # talks to the Python one over a socket.
                 flags+=["-DSH2_GAME_PROGRAM","-DSH2_GAME_STATE_SHA256=0x"+V.digest(state)[:16],"-DPSYCH_D3D9_NATIVE"]
             args=[compiler,*flags,*includes,"-c",str(src),"-o",str(obj)]
-            key=None
+            key=None;cached=None
             if incremental:
                 if src.stem+".o"not in dependencies:
                     output=V.command([compiler,*dep_flags,*dep_includes,"-M",str(src)],destination)
@@ -279,8 +279,40 @@ def compile_group(bodies,translator,destination,config_text,*,target="native",pr
                 key=hashlib.sha256(json.dumps([compiler_hash,target,flags,inputs,"generated-path-map-v1"],sort_keys=True).encode()).hexdigest()
                 cached=cache/(key+".o")
                 args.insert(1,"-ffile-prefix-map="+str(destination)+"=generated")
+            return obj,flags,includes,args,key,cached
+        # Parallel compilation (PSYNX_BUILD_JOBS, default 8; 1 = serial as before): the sources this
+        # loop would compile are compiled first, side by side, into the object cache, under the same
+        # commands and keys; the loop below then takes them from the cache and counts them as
+        # compiled. A source that fails here is left to the loop, which records the failure.
+        prefetched=set()
+        build_jobs=int(os.environ.get("PSYNX_BUILD_JOBS","8"))
+        if incremental and build_jobs>1:
+            pending=[]
+            for src in active_sources:
+                p_obj,_,_,p_args,p_key,p_cached=plan(src)
+                if valid(p_cached,p_key):continue
+                if library and (cache/(p_key+".failure.json")).exists():continue
+                pending.append((p_args,p_obj,p_cached,p_key))
+            if len(pending)>1:
+                from concurrent.futures import ThreadPoolExecutor
+                def prefetch(job):
+                    p_args,p_obj,p_cached,p_key=job
+                    try:V.command(p_args,destination,timeout=600)
+                    except V.ValidationError:return None
+                    save(p_cached,p_obj,p_key);return p_key
+                with ThreadPoolExecutor(build_jobs) as pool:
+                    prefetched.update(k for k in pool.map(prefetch,pending) if k)
+        for src in active_sources:
+            obj,flags,includes,args,key,cached=plan(src)
             if library:stats["source_keys"][opt][src.name]=key
-            if incremental and valid(cached,key):
+            if incremental and valid(cached,key) and key in prefetched:
+                shutil.copyfile(cached,obj);commands.append(args)
+                if library:
+                    old=previous.get(opt,{}).get(src.name)
+                    reason="artifact_missing_or_modified"if old==key else"dependency_flags_or_toolchain_changed"if old else"no_previous_source_key"
+                    stats["invalidation_reasons"][reason]=stats["invalidation_reasons"].get(reason,0)+1
+                stats["compiled"]+=1;recompiled_addresses.extend(members.get(src.stem,[]))
+            elif incremental and valid(cached,key):
                 shutil.copyfile(cached,obj);stats["reused"]+=1
             else:
                 if library:
@@ -333,7 +365,7 @@ def compile_group(bodies,translator,destination,config_text,*,target="native",pr
             ar=V.command([compiler,"-print-prog-name=ar"],destination).strip()
             V.command([ar,"rcs",temporary,*objects],destination);temporary.replace(archive)
             linked=destination/("psychonauts-"+target+"-"+opt+".o")
-            V.command([compiler,*cflags,"-r","-nostdlib",*objects,"-o",linked],destination)
+            V.command([compiler,*cflags,*(["-fno-lto"]if lto_enabled(opt)else[]),"-r","-nostdlib",*objects,"-o",linked],destination)
             stats["recompiled_function_addresses"][opt]=sorted(set(recompiled_addresses))
             stats["compiled_addresses"][opt]=sorted(set(compiled_addresses));stats["linked"]+=1
             stats["link_seconds"]+=time.monotonic()-link_began
@@ -354,11 +386,13 @@ def compile_group(bodies,translator,destination,config_text,*,target="native",pr
                 # takes the multiarch loader and libraries under /lib and /usr/lib/aarch64-linux-gnu.
                 if not static_ok:link_flags=[flag for flag in ldflags if flag!="-static"]
             if target=="switch":link_flags=[*link_flags,"-Wl,-Map="+str(binary)+".map"]
+            # PSYNX_LTO=1: the link optimizes across the -O2 objects with the compile's target flags.
+            if lto_enabled(opt):link_flags=[*link_flags,*cflags,*lto_link_flags(opt)]
             args=[compiler,*link_flags,*objects,"-lm",*libraries,"-o",binary]
             # Always link current system libraries, retaining the existing proof boundary.
             # A whole-game link (about 13,000 objects; static on ARM64 unless FFmpeg is linked)
             # needs more than the default minute.
-            commands.append(list(map(str,args)));V.command(args,destination,timeout=900 if whole_game else 60);stats["linked"]+=1
+            commands.append(list(map(str,args)));V.command(args,destination,timeout=(3600 if lto_enabled(opt) else 900) if whole_game else 60);stats["linked"]+=1
     stats["elapsed_seconds"]=round(time.monotonic()-began,3)
     if incremental:(destination/("build-cache-"+target+".json")).write_text(json.dumps(stats,indent=2)+"\n")
     return commands
@@ -504,7 +538,7 @@ def run_validation(random_count=128,*,indirect_frame_fix=True,target="native"):
     except Exception:
         import traceback
         (BUILD/"private-error.txt").write_text(traceback.format_exc())
-        report["stage_error"]="Build/validation failed; diagnostics under ignored build/sh2-calls."
+        report["stage_error"]="Build/validation failed; diagnostics under ignored build/test-work/sh2-calls."
     report["totals"]={k:sum(row[k] for row in report["results"]) for k in ("passed","failed","errors")}
     report["success"]=bool(report["results"]) and not report["stage_error"] and report.get("sources_unchanged") and not(report["totals"]["failed"] or report["totals"]["errors"])
     (BUILD/("arm64-results.json" if target=="aarch64" else "results.json" if indirect_frame_fix else "unmodified-control.json")).write_text(json.dumps(report,indent=2)+"\n")

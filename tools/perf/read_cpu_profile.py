@@ -5,7 +5,7 @@ Usage (repository root): python3 tools/perf/read_cpu_profile.py PROFILE BINARY [
 
 PROFILE starts with "base ADDRESS" (main's address in the run), then one sampled instruction
 address per line (one per millisecond of the game thread's CPU time). BINARY is the program that
-ran (play.py prints it: build/manifest-validation/.../native-O2). Prints the share of samples per
+ran (play.py prints it: build/cache/manifest-validation/.../native-O2). Prints the share of samples per
 function and per kind: translated game code (sub_...), the import dispatcher and host services
 (cpp_*, process_*, lock_*), graphics host (psych_d9_*, d3d9), libc/libm and others.
 """

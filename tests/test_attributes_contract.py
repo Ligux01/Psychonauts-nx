@@ -5,7 +5,7 @@ from tools.contracts.directory_contract import Search,emit
 from tools.pipeline.arm64_audit import target_settings
 class AttributesContracts(unittest.TestCase):
  def test_captured_attributes_paths_errors_and_changed_namespace(self):
-  reference=json.loads((V.ROOT/'tests/data/windows_existing_attributes.json').read_text())['rows'];d=V.ROOT/'build/phase27/attributes-contract';d.mkdir(parents=True,exist_ok=True);root=d/'namespace';root.mkdir(exist_ok=True);(root/'WorkResource').mkdir(exist_ok=True)
+  reference=json.loads((V.ROOT/'tests/data/windows_existing_attributes.json').read_text())['rows'];d=V.ROOT/'build/fixtures/phase27/attributes-contract';d.mkdir(parents=True,exist_ok=True);root=d/'namespace';root.mkdir(exist_ok=True);(root/'WorkResource').mkdir(exist_ok=True)
   for name in ('plain.bin','hidden.bin'):(root/name).write_bytes(b'X')
   attrs={r['path']:r['result']for r in reference if r['result']!=0xffffffff};entries=[]
   for name,attr in attrs.items():

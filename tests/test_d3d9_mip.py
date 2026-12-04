@@ -9,7 +9,7 @@ class ReachedMipTexture(unittest.TestCase):
   self.assertEqual([int(r['mip%d_pitch'%n],16)for n in range(7)],[64,32,16,8,4,4,4])
   p=subprocess.run([sys.executable,str(ROOT/'tests/recomp/mip_resource_probe.py')],cwd=ROOT,capture_output=True,text=True,timeout=30);self.assertEqual(p.returncode,0,p.stdout+p.stderr);self.assertTrue(json.loads(p.stdout)['passed'])
  def test_native_arm64_row_padding_mip_abi_and_lifetime(self):
-  out=ROOT/'build/phase47/mip-abi';out.mkdir(parents=True,exist_ok=True);config=out/'caps.h';config.write_text(chr(10).join(c_config(True))+chr(10));rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase47/mip-abi';out.mkdir(parents=True,exist_ok=True);config=out/'caps.h';config.write_text(chr(10).join(c_config(True))+chr(10));rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in ('O0','O2'):

@@ -40,7 +40,7 @@ class TextureContracts(unittest.TestCase):
    c=Client();c.request(1,640,480,b'Render-target texture');c.request(6,640,480);texture=c.request(11,640,480);self.assertTrue(texture);self.assertEqual(c.request(12,texture),1);self.assertTrue(c.request(11,640,480));c.request(7);c.request(3);c.close()
   self.assertIsNone(host.error);events=[e for e in host.events if e['op']=='texture'];self.assertIn('texture_640x480_RGBA8_level0_FBO_complete',events[0]['events']);self.assertIn('texture_bindings_restored',events[0]['events'])
  def test_native_arm64_texture_abi_fpu_guards_and_parent_retention(self):
-  out=ROOT/'build/phase36/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase36/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

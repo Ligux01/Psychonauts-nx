@@ -9,7 +9,7 @@ def capture():
     if os.name!="nt":raise RuntimeError("Use the existing native Windows Python")
     from ctypes import wintypes as W
     root=Path.cwd().resolve();exe=root/"game/Psychonauts.exe"
-    out=root/"build/phase20/windows-resources.json"
+    out=root/"build/fixtures/phase20/windows-resources.json"
     kernel=ctypes.WinDLL("kernel32",use_last_error=True);user=ctypes.WinDLL("user32",use_last_error=True)
     load=kernel.LoadLibraryExW;load.argtypes=[W.LPCWSTR,W.HANDLE,W.DWORD];load.restype=W.HMODULE
     free=kernel.FreeLibrary;free.argtypes=[W.HMODULE];free.restype=W.BOOL
@@ -96,7 +96,7 @@ def capture_icon(identifier=142,dimension=32):
         if details.mask:gdi.DeleteObject(details.mask)
         if icon:user.DestroyIcon(icon)
         kernel.FreeLibrary(module)
-    out=root/("build/phase20/windows-icon.json"if identifier==142 else"build/phase20/windows-icon-"+str(identifier)+".json")
+    out=root/("build/fixtures/phase20/windows-icon.json"if identifier==142 else"build/fixtures/phase20/windows-icon-"+str(identifier)+".json")
     out.write_text(json.dumps(record,indent=2)+"\n")
     print("Resource-only icon:",identifier,dimension,"x",dimension,"SHA256",record["rgba_sha256"])
 
@@ -151,7 +151,7 @@ def capture_class():
         for icon in icons:user.DestroyIcon(icon)
         kernel.FreeLibrary(module)
     record["callback_messages"]=list(messages)
-    (root/"build/phase20/windows-class.json").write_text(json.dumps(record,indent=2)+"\n")
+    (root/"build/fixtures/phase20/windows-class.json").write_text(json.dumps(record,indent=2)+"\n")
     print("Native class observation:",json.dumps(record))
 
 def capture_desktop():
@@ -164,7 +164,7 @@ def capture_desktop():
     if not hwnd or not user.GetWindowRect(hwnd,ctypes.byref(rect)):raise ctypes.WinError(ctypes.get_last_error())
     result=dict(source="Read-only local user32 desktop queries; not the deterministic guest display profile",
         handle_nonzero=True,bounds=[rect.left,rect.top,rect.right,rect.bottom])
-    (Path.cwd()/"build/phase20/windows-desktop.json").write_text(json.dumps(result,indent=2)+"\n")
+    (Path.cwd()/"build/fixtures/phase20/windows-desktop.json").write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result))
 if __name__=="__main__":
     if sys.argv[1:]==["--icon"]:capture_icon()

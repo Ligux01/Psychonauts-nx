@@ -10,7 +10,7 @@ def library():
  source=ROOT/'runtime/d3d9/d3d9_resources.c';flags=['-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror']
  deps=shlex.split(subprocess.check_output(['cc',*flags,'-M','-MT','resource',str(source)],text=True).replace('\\\n',' '))[1:]
  key=hashlib.sha256(b'psynx-native-resources-v1'+subprocess.check_output(['cc','--version'])+json.dumps(flags).encode()+b''.join(str(n).encode()+Path(n).read_bytes()for n in sorted(set(deps)))).hexdigest()
- out=ROOT/'build/resource-cache';out.mkdir(parents=True,exist_ok=True);binary=out/(key+'.so');meta=out/(key+'.json')
+ out=ROOT/'build/cache/resource-cache';out.mkdir(parents=True,exist_ok=True);binary=out/(key+'.so');meta=out/(key+'.json')
  if not binary.exists():
   p=subprocess.run(['cc',*flags,str(source),'-o',str(binary)],capture_output=True,text=True);(out/(key+'.log')).write_text(p.stdout+p.stderr)
   if p.returncode:raise ValueError('Native resource build failed: '+str(out/(key+'.log')))

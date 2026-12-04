@@ -28,7 +28,7 @@ class DeviceContracts(unittest.TestCase):
   self.assertEqual(reg.iunknown([obj],0xfd180008,read,write,access),0);self.assertEqual(reg.issued[root]['references'],1);self.assertEqual(host.calls[-1],(7,))
   with self.assertRaises(ValueError):reg.iunknown([obj],0xfd180004,read,write,access)
  def test_native_arm64_device_abi_guards_and_fpu(self):
-  out=ROOT/'build/phase34/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'device_config.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase34/contracts';out.mkdir(parents=True,exist_ok=True);conf=out/'device_config.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

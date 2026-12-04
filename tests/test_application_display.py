@@ -5,7 +5,7 @@ from tools.validation import validate_recomp as V
 class ApplicationDisplay(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.work=V.ROOT/"build/phase22/display-test";cls.work.mkdir(parents=True,exist_ok=True)
+        cls.work=V.ROOT/"build/fixtures/phase22/display-test";cls.work.mkdir(parents=True,exist_ok=True)
         fixture=V.ROOT/"tests/recomp/switch_display"
         flags=["gcc","-std=c11","-D__SWITCH__","-DSH2_APPLICATION_DIAGNOSTIC","-I",str(fixture),"-I",str(V.ROOT/"diagnostics/switch_startup"),"-I",str(V.ROOT/"references/sh2-nx/src/runtime")]
         subprocess.run([*flags,"-Dmain=application_main","-c",str(V.ROOT/"diagnostics/switch_application/main.c"),"-o",str(cls.work/"main.o")],check=True)

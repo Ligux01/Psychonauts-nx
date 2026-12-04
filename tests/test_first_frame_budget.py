@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class StartupBudgetGuards(unittest.TestCase):
  def test_default_and_expanded_discovery_reject_oversized_requests(self):
   for kwargs in (dict(max_instructions=32769),dict(max_bytes=131073),dict(expanded_budget=True,max_instructions=131073),dict(expanded_budget=True,max_bytes=524289),dict(expanded_budget='yes')):
-   with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):A.discover([0x401000],destination=ROOT/'build/phase49/invalid',**kwargs)
+   with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):A.discover([0x401000],destination=ROOT/'build/fixtures/phase49/invalid',**kwargs)
  def test_native_timeout_stays_finite_and_bounded(self):
   for timeout in (0,-1,121,float('inf'),float('nan'),'60'):
    with self.subTest(timeout=timeout),self.assertRaises(ValueError):S.native('unused',(),timeout=timeout)
@@ -44,7 +44,7 @@ class StartupBudgetGuards(unittest.TestCase):
   for expanded,count,accepted in ((False,2048,True),(False,2049,False),(True,4096,True),(True,4097,False)):
    with self.subTest(expanded=expanded,count=count),patch.object(V,'command',side_effect=RuntimeError('passed function validation')):
     with self.assertRaisesRegex(RuntimeError if accepted else ValueError,'passed function validation' if accepted else 'Invalid discovery budget'):
-     A.discover([0x401000],destination=ROOT/'build/phase53/budget-tests',expanded_budget=expanded,max_functions=count)
+     A.discover([0x401000],destination=ROOT/'build/fixtures/phase53/budget-tests',expanded_budget=expanded,max_functions=count)
 
  def test_manifest_expansion_requires_the_active_expanded_contract(self):
   from unittest.mock import patch

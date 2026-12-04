@@ -135,7 +135,7 @@ def prepare(count=4,*,max_functions=48,max_bytes=16384,max_instructions=4096,max
     # input identity. Existing short names retain their translation/object cache.
     if len(group)>220:
         group="cpp-auto-"+str(count)+"-profile-"+__import__("hashlib").sha256(group.encode()).hexdigest()[:24]
-    dest=V.ROOT/"build/manifest-validation"/group
+    dest=V.ROOT/"build/cache/manifest-validation"/group
     plan=A.discover(seeds[:count],destination=dest,
         base_functions={int(f["address"],16):f for f in base["functions"].values()},
         expanded_budget=expanded_startup,pointer_sources=slots,max_functions=max_functions,max_bytes=max_bytes,max_instructions=max_instructions)

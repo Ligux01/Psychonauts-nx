@@ -73,13 +73,13 @@ def prepare(destination):
         source_sha256=V.digest(ROOT/"references/sh2-nx/src/win32/user32.c"),
         generated_sha256=hashlib.sha256(code.encode()).hexdigest())
 def library():
-    build=ROOT/"build/phase21/window-host";meta=prepare(build)
+    build=ROOT/"build/fixtures/phase21/window-host";meta=prepare(build)
     key=meta["generated_sha256"];path=build/("libsh2window-"+key[:16]+".so")
     if not path.exists():
         flags=subprocess.check_output(["sdl2-config","--cflags","--libs"],text=True).split()
         r=subprocess.run(["cc","-shared","-fPIC","-O2",str(build/"sh2_window_backend.c"),"-o",str(path),*flags],capture_output=True,text=True)
         (build/"compile.log").write_text(r.stdout+r.stderr)
-        if r.returncode:raise RuntimeError("Installed native SDL backend compile failed; see build/phase21/window-host/compile.log")
+        if r.returncode:raise RuntimeError("Installed native SDL backend compile failed; see build/fixtures/phase21/window-host/compile.log")
         (build/"key").write_text(key)
     return path
 class _WindowServer:
@@ -92,7 +92,7 @@ class _WindowServer:
         self.lib.sh2_window_input_focus.restype=ctypes.c_int32
         self.lib.sh2_input_count.restype=ctypes.c_int32
         self.lib.sh2_window_error.restype=ctypes.c_char_p
-        self.path=ROOT/("build/phase21/window-"+str(os.getpid())+".sock")
+        self.path=ROOT/("build/fixtures/phase21/window-"+str(os.getpid())+".sock")
         self.server=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
         if self.path.exists():raise RuntimeError("Window socket already exists")
         self.server.bind(str(self.path));self.server.listen(4);self.server.settimeout(.2)
@@ -188,7 +188,7 @@ class _WindowServer:
         if self.old_hidden is None:os.environ.pop("PSYCHONAUTS_WINDOW_HIDDEN",None)
         else:os.environ["PSYCHONAUTS_WINDOW_HIDDEN"]=self.old_hidden
         self.server.close();self.path.unlink(missing_ok=True)
-        (ROOT/"build/phase21/window-host/latest.json").write_text(json.dumps(dict(events=self.events,error=self.error),indent=2)+"\n")
+        (ROOT/"build/fixtures/phase21/window-host/latest.json").write_text(json.dumps(dict(events=self.events,error=self.error),indent=2)+"\n")
 def _run_window_host(pipe):
     # SDL/Mesa getenv calls must never share an environment with patch.dict(clear=True).
     with _WindowServer() as server:
@@ -211,7 +211,7 @@ class WindowHost:
         library() # Reuse/prepare the existing backend; never dlopen SDL in this process.
         self.old=os.environ.get("PSYCHONAUTS_WINDOW_SOCKET");self.old_hidden=os.environ.get("PSYCHONAUTS_WINDOW_HIDDEN")
         self.control,child=Pipe();self._events=[];self.error=None
-        log=tempfile.NamedTemporaryFile(prefix="process-",suffix=".log",dir=ROOT/"build/phase21/window-host",delete=False);self.log=Path(log.name)
+        log=tempfile.NamedTemporaryFile(prefix="process-",suffix=".log",dir=ROOT/"build/fixtures/phase21/window-host",delete=False);self.log=Path(log.name)
         try:
             self.process=subprocess.Popen([sys.executable,"-X","faulthandler","-m","tools.graphics.window_host","--server",str(child.fileno())],pass_fds=(child.fileno(),),stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ))
         finally:child.close();log.close()

@@ -194,7 +194,7 @@ static void cpp_resource_sweep(void);
 #if defined(SH2_D3D9_TEXTURES) && defined(SH2_WHOLE_GAME) && defined(SH2_D3D9_CUBES) && defined(SH2_D3D9_BUFFERS)
 /* The last Release of a texture, cube texture, vertex or index buffer frees its guest storage and
  * its host resource and releases its device reference, as Direct3D 9 does; before, every one the
- * game ever made stayed, and walking round the camp ran the guest heap out (build/m7/NOTES.md).
+ * game ever made stayed, and walking round the camp ran the guest heap out (build/project/notes/m7.md).
  * The device keeps its own reference to what is bound to a sampler stage, a stream or the
  * indices, so an object released while bound is freed when the last of those bindings goes
  * (cpp_resource_sweep, after each SetTexture, SetStreamSource and SetIndices). The row is then

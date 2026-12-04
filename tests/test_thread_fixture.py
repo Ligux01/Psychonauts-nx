@@ -8,7 +8,7 @@ import unittest
 from tools.contracts import guest_process as P;from tools.contracts import startup_spec as K;from tools.validation import validate_recomp as V
 from tools.pipeline import prepare_executable as A;from tools.validation import validate_sh2_backend as S;from tools.validation import validate_sh2_calls as C
 from tools.pipeline.arm64_audit import binary_name,target_settings
-BUILD=V.ROOT/"build/thread-validation"
+BUILD=V.ROOT/"build/test-work/thread-validation"
 READ=bytes.fromhex("64 8b 01 c3")
 CHAIN=bytes.fromhex("64 a1 00 00 00 00 89 44 24 f8 c7 44 24 fc 00 00 01 00 8d 54 24 f8 64 89 15 00 00 00 00 64 8b 0d 00 00 00 00 8b 11 64 89 15 00 00 00 00 c3")
 

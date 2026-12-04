@@ -322,9 +322,9 @@ static void cpp_memory_dump_at_present(void) {
         }
     }
     presents++;
-    /* The route-finding autopilot (d3d9_host.h) steers from the player record (build/m7/NOTES.md). */
+    /* The route-finding autopilot (d3d9_host.h) steers from the player record (build/project/notes/m7.md). */
     /* PSYNX_AUTOPILOT_RECORD: the player's position (x, y, z floats); 0x100281E8 after loading the
-     * Kids' Cabins autosave (build/m7/NOTES.md). */
+     * Kids' Cabins autosave (build/project/notes/m7.md). */
 #ifdef PSYCH_D3D9_NATIVE /* the autopilot lives in the graphics host */
     static uint32_t record; if (!record) { const char *r = getenv("PSYNX_AUTOPILOT_RECORD"); record = r && *r ? (uint32_t)strtoul(r, NULL, 0) : 0x100281E8u; }
     if (psych_d9_host_autopilot_active() && process_access(record, 12, 1)) {
@@ -333,7 +333,7 @@ static void cpp_memory_dump_at_present(void) {
     }
 #endif
     /* PSYNX_WATCH="ADDR:COUNT:EVERY": COUNT floats at guest address ADDR every EVERY presents
-     * (the player's position record is 0x788EA8:3, build/m7/NOTES.md). */
+     * (the player's position record is 0x788EA8:3, build/project/notes/m7.md). */
     static uint32_t watch_address, watch_count, watch_every; static int watch_parsed;
     if (!watch_parsed) {
         watch_parsed = 1;

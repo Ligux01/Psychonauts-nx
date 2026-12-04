@@ -11,7 +11,7 @@ from tools.validation import validate_recomp as V;from tools.validation import v
 from tools.pipeline import prepare_executable as P;from tools.pipeline import automatic_worklist as A
 SCHEMA=1
 OBSERVED=V.ROOT/'manifests/functions/observed_entries.json'
-DEFAULT=V.ROOT/'build/whole-game'
+DEFAULT=V.ROOT/'build/game-code/whole-game'
 def digest(value):return hashlib.sha256(value).hexdigest()
 def key(value):return digest(json.dumps(value,sort_keys=True,separators=(',',':')).encode())
 def write(path,text):
@@ -447,7 +447,7 @@ def translate(catalog,out,live_calls=False,dll=False):
  fast,fast_digest=selected();hot,hot_digest=hot_selected();shadow,shadow_digest=shadow_selected()
  env=key([SCHEMA,catalog['input_sha256'],translation_inputs(),inspect.getsource(translate),inspect.getsource(RecordedMetadata),helper_state,live_calls,
           inspect.getsource(setjmp_wrap),inspect.getsource(setjmp_entries),inspect.getsource(is_setjmp_call),inspect.getsource(setjmp_frames),
-          V.digest(V.ROOT/'tools/pipeline/fast_functions.py'),fast_digest,hot_digest]+([shadow_digest] if shadow else [])+([dll]if dll else[]));cache=destination(V.ROOT/'build/translation-cache/whole-game');hits=misses=0;invalidations=collections.Counter();results=[];bodies=[]
+          V.digest(V.ROOT/'tools/pipeline/fast_functions.py'),fast_digest,hot_digest]+([shadow_digest] if shadow else [])+([dll]if dll else[]));cache=destination(V.ROOT/'build/cache/translation-cache/whole-game');hits=misses=0;invalidations=collections.Counter();results=[];bodies=[]
  for r in rows:
   a=r['address'];k=key([env,r]);meta=cache/(k+'.json');source=cache/(k+'.c');record=None
   reason='no_matching_input_fingerprint'

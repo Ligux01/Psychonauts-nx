@@ -35,7 +35,7 @@ PINS = json.loads((ROOT / "manifests/setup/pins.json").read_text())
 WORK = ROOT / "build/setup"
 LOG = WORK / "setup.log"
 DEPS = ROOT / "build/recomp-deps"
-CAPTURE = ROOT / "build/phase25/windows-game-find.json"
+CAPTURE = ROOT / "build/fixtures/phase25/windows-game-find.json"
 STEPS = 9
 
 
@@ -280,6 +280,9 @@ def fetch_toolchain():
 # 7, 8 ---------------------------------------------------------------------------------------
 def translate_and_build():
     env = python_env()
+    # The release is built with link-time optimization: its objects are compiled for it here too,
+    # so step 8 does not compile them again (tools/pipeline/arm64_audit.py lto_compile_flags).
+    env = dict(env, PSYNX_LTO="1")
     whole, sound = WORK / "whole-game", WORK / "sound"
     step(7, "Translating the game for the Switch (the first time: about 10 minutes or more)")
     began = time.time()
@@ -291,9 +294,9 @@ def translate_and_build():
              "--optimizations", "O2"], "Translating the sound libraries failed.", "Send build/setup/setup.log.",
             env=env)
     say(f"  Done in {(time.time() - began) / 60:.0f} minutes.")
-    step(8, "Building psychonauts-nx.nro")
+    step(8, "Building psychonauts-nx.nro (about 10 minutes)")
     out = WORK / ("program-" + time.strftime("%Y%m%d-%H%M%S"))
-    run([sys.executable, ROOT / "tools/switch/build_game.py", out, "--whole-game", whole, "--sound", sound],
+    run([sys.executable, ROOT / "tools/switch/build_game.py", out, "--whole-game", whole, "--sound", sound, "--lto"],
         "Building the program failed.", "Send build/setup/setup.log.", env=env)
     say("  Built.")
     return out

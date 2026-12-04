@@ -93,7 +93,7 @@ class ReachedInverse(unittest.TestCase):
                 prepare(d3dx_inverse_services=enabled, expanded_startup=expanded)
 
     def test_native_arm64_result_bits_environment_and_negative_inputs(self):
-        out = ROOT / "build/phase53/inverse-contracts"
+        out = ROOT / "build/fixtures/phase53/inverse-contracts"
         out.mkdir(parents=True, exist_ok=True)
         records = []
         start = time.monotonic()

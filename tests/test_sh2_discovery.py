@@ -12,7 +12,7 @@ from tools.pipeline import prepare_executable as P
 
 class BoundedDiscoveryTests(unittest.TestCase):
     def setUp(self):
-        root=V.ROOT/"build/discovery-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/discovery-tests";root.mkdir(parents=True,exist_ok=True)
         self.temp=tempfile.TemporaryDirectory(dir=root)
         self.addCleanup(self.temp.cleanup);self.work=Path(self.temp.name)
 

@@ -92,7 +92,7 @@ def main():
     fmt = lambda name, words: "static const unsigned %s[]={%s};" % (name, ",".join("0x%xu" % x for x in words))
     source = SOURCE.replace("SHADERS", "\n".join((fmt("good", GOOD), fmt("plain", PLAIN), fmt("bad_table", BAD), fmt("empty", EMPTY))))
     (out / "probe.c").write_text(source)
-    kernel = Path(__file__).resolve().parents[2] / ("build/phase52/inverse/windows-x86/kernel32.a")
+    kernel = Path(__file__).resolve().parents[2] / ("build/fixtures/phase52/inverse/windows-x86/kernel32.a")
     for command in (
         [GCC, "-m32", "-O1", "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
          "-fno-asynchronous-unwind-tables", "-c", wsl(out / "probe.c"), "-o", wsl(out / "probe.o")],

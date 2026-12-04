@@ -10,7 +10,7 @@ from tools.contracts.directory_contract import normalize
 MARKER=b'Psychonauts-NX isolated userdata v1\n'
 ARITIES={'WriteFile':5,'FlushFileBuffers':1,'SetEndOfFile':1,'GetFileSize':2,'CloseHandle':1}
 def new_namespace():
- base=ROOT/'build/phase26/userdata';base.mkdir(parents=True,exist_ok=True)
+ base=ROOT/'build/fixtures/phase26/userdata';base.mkdir(parents=True,exist_ok=True)
  root=Path(tempfile.mkdtemp(prefix='run-',dir=base));(root/'.nx-owner').write_bytes(MARKER);return root
 def root_path():
  root=Path(os.environ['PSYCHONAUTS_USERDATA_ROOT'])

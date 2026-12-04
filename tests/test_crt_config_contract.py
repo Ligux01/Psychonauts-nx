@@ -24,7 +24,7 @@ class MissingConfiguration(unittest.TestCase):
   self.assertEqual(fixture.read_bytes(),b'keep');self.assertEqual(stream.events,[])
 
  def test_native_arm64_missing_contract_and_before_effects_guards(self):
-  out=ROOT/'build/phase31/config-contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
+  out=ROOT/'build/fixtures/phase31/config-contracts';out.mkdir(exist_ok=True);started=time.monotonic();cases=[]
   kernel=(S.SH2/'src/win32/kernel32.c').read_text()
   for name,dest in(('static int match_ci(','sh2_file_path.inc'),('size_t rt_fread(','sh2_file_read.inc')):
    begin=kernel.index(name);end=kernel.index('\n}',begin)+2;(out/dest).write_text('#define GPTR(va) ((void *)XBOX_PTR(va))\n'+kernel[begin:end]+'\n#undef GPTR\n')

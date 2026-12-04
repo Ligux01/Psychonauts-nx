@@ -2,8 +2,8 @@
 """Build the game program for Horizon (roadmap M4 step 1): an NRO for the homebrew menu.
 
 Usage (repository root):
-    PYTHONPATH=.:build/recomp-deps python3 tools/switch/build_game.py build/m4/NEW \\
-        [--whole-game build/m3/whole-game-codeptr-v1] [--profile manifests/profiles/engine_frame_profile.json]
+    PYTHONPATH=.:build/recomp-deps python3 tools/switch/build_game.py build/switch/NEW \\
+        [--whole-game build/game-code/whole-game-program] [--profile manifests/profiles/engine_frame_profile.json]
 
 The program is the one the desktop replay checks (tools/replay/recorder.py, `--program`): the
 same start-up group, the same game_state.h, the same whole-game build, compiled for target
@@ -43,7 +43,7 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profile_markers=False, pgo=None):
+def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profile_markers=False, pgo=None, lto=False):
     # The checked build keeps the translator's full per-call ABI check; the default (fast) build
     # checks only the stack pointer (runtime/switch/stack_check/recomp_types.h).
     if full_abi_check:
@@ -64,6 +64,12 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profi
         os.environ["PSYNX_PGO"] = "use:" + str(Path(pgo).resolve())
     else:
         os.environ.pop("PSYNX_PGO", None)
+    # Link-time optimization (tools/pipeline/arm64_audit.py lto_flags): fat -O2 objects, one
+    # optimizing link across the translated units and the runtime.
+    if lto:
+        os.environ["PSYNX_LTO"] = "1"
+    else:
+        os.environ.pop("PSYNX_LTO", None)
     # The whole game's Switch objects follow the same choice (cached when already current).
     subprocess.run([sys.executable, str(ROOT / "tools/pipeline/regenerate_game.py"), "--live-calls", "--output",
                     str(whole_game), "--targets", "switch", "--optimizations", "O2"], check=True,
@@ -127,7 +133,7 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profi
     report = dict(version=VERSION, profile=str(profile_path), profile_sha256=sha256(profile_path),
                   sound=str(sound) if sound is not None else None,
                   abi_check="full" if full_abi_check else "stack pointer only",
-                  profile_markers=bool(profile_markers), pgo=pgo,
+                  profile_markers=bool(profile_markers), pgo=pgo, lto=bool(lto),
                   whole_game=str(whole_game), program_build=str(path.parent), game_state=state,
                   files={n: dict(sha256=sha256(out / n), bytes=(out / n).stat().st_size) for n in names},
                   build_id=[line.split(":", 1)[1].strip() for line in build_id.splitlines() if "Build ID" in line],
@@ -141,7 +147,7 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profi
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--whole-game", type=Path, default=Path("build/m3/whole-game-codeptr-v1"))
+    parser.add_argument("--whole-game", type=Path, default=Path("build/game-code/whole-game-program"))
     parser.add_argument("--profile", type=Path, default=Path("manifests/profiles/engine_frame_profile.json"))
     parser.add_argument("--full-abi-check", action="store_true",
                         help="the checked build: the translator's full per-call ABI check (slower)")
@@ -153,11 +159,13 @@ def main():
                         help="the profile-guided training build: counts branches and calls (slower)")
     parser.add_argument("--pgo-use", type=Path, default=None,
                         help="a folder with the training build's counts (the SD card's pgo folder)")
+    parser.add_argument("--lto", action="store_true",
+                        help="link-time optimization across the translated units and the runtime (slower link)")
     arguments = parser.parse_args()
     if arguments.out.exists():
         parser.error("%s exists; give a new folder" % arguments.out)
     report = build(arguments.out, arguments.whole_game, arguments.profile, arguments.sound, arguments.full_abi_check,
-                   arguments.profile_markers, "train" if arguments.pgo_train else arguments.pgo_use)
+                   arguments.profile_markers, "train" if arguments.pgo_train else arguments.pgo_use, arguments.lto)
     print(json.dumps({k: v for k, v in report.items() if k != "game_state"}, indent=1))
 
 

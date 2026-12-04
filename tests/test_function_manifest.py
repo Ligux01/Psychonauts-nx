@@ -68,7 +68,7 @@ class ManifestSchemaTests(unittest.TestCase):
         with self.assertRaises(M.ManifestError):W.check_catalog(data,data["groups"]["tags"],catalog)
 
     def test_malformed_and_duplicate_json_keys_are_rejected(self):
-        root=V.ROOT/"build/manifest-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/manifest-tests";root.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root) as directory:
             path=Path(directory)/"bad.json"
             for text in ('{bad','{"schema_version":1,"schema_version":1}'):

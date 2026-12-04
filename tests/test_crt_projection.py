@@ -14,7 +14,7 @@ class ProjectionMathContracts(unittest.TestCase):
   for name in ('tan','sqrt'):
    with self.assertRaises(ValueError):C.reference(name,C.extended(0x4045000000000000),0x27f)
  def test_native_arm64_result_bits_stack_and_negative_controls(self):
-  out=ROOT/'build/phase49/projection-contracts';out.mkdir(exist_ok=True);records=[];start=time.monotonic();r=C.CAPTURE;rows=[]
+  out=ROOT/'build/fixtures/phase49/projection-contracts';out.mkdir(exist_ok=True);records=[];start=time.monotonic();r=C.CAPTURE;rows=[]
   for (name,value),k in C.ROWS.items():
    bits=int(r['projection_input_hi_'+k]+r['projection_input_lo_'+k],16);result=int(r['projection_double_hi_'+k]+r['projection_double_lo_'+k],16);single=int(r['projection_float_'+k],16)
    rows.append('{%du,0x%016xull,0x%016xull,0x%08xu}'%(name=='sqrt',bits,result,single))

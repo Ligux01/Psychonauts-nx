@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from tools.contracts.crt_trig_contract import extended  # noqa: E402
 
 GCC = "/mnt/c/msys64/ucrt64/bin/gcc.exe"
-SUPPORT = Path(__file__).resolve().parents[2] / ("build/phase49/windows-trig-tan")
+SUPPORT = Path(__file__).resolve().parents[2] / ("build/fixtures/phase49/windows-trig-tan")
 COUNT = 500000
 LIMIT = 8 * math.pi
 SOURCE = r'''#include <windows.h>

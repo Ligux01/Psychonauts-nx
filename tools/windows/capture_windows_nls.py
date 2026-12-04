@@ -60,7 +60,7 @@ def capture(destination):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-directory",type=Path,default=Path("build/phase20"))
+    parser.add_argument("--output-directory",type=Path,default=Path("build/fixtures/phase20"))
     args=parser.parse_args()
     print(json.dumps(capture(args.output_directory)))
 if __name__=="__main__":main()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Choose the functions placed together in the Switch build's hot code (manifests/switch/hot_functions.json).
 
-Usage (repository root; needs build/m4/gcov/gameplay-lines.json, tools/perf/README.md):
+Usage (repository root; needs build/fixtures/perf/switch-gcov/gameplay-lines.json, tools/perf/README.md):
     PYTHONPATH=.:build/recomp-deps python3 tools/perf/select_hot_functions.py [SHARE]
 
 Lists the busiest translated functions of the gameplay counts until they hold SHARE (default
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/m4/gcov/gameplay-lines.json'))
+COUNTS = Path(os.environ.get('PSYNX_GAMEPLAY_LINES', ROOT / 'build/fixtures/perf/switch-gcov/gameplay-lines.json'))
 LIST = ROOT / 'manifests/switch/hot_functions.json'
 
 

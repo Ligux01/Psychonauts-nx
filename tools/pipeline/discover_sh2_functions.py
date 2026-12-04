@@ -15,7 +15,7 @@ from tools.validation import validate_real_function as R
 from tools.validation import validate_recomp as V
 from tools.pipeline import prepare_executable as P
 
-BUILD=V.ROOT/"build/sh2-discovery"
+BUILD=V.ROOT/"build/test-work/sh2-discovery"
 # Adding a function also requires an audited input/oracle contract before execution.
 AUDITED={"lua_gettop":(R.ENTRY,R.LENGTH,R.FUNCTION_SHA256),
          "luaA_index":(S.INDEX_ENTRY,S.INDEX_LENGTH,S.INDEX_SHA256)}

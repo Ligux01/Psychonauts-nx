@@ -77,7 +77,7 @@ class ReachedVertexBuffer(unittest.TestCase):
    with self.assertRaises(ValueError):create(registry,[device,size,usage,fvf,pool,out,shared],0xfd180068,read,write,access,alloc,Host())
    self.assertFalse(events);self.assertEqual(read(out,4),b'ABCD')
  def test_dynamic_native_arm64_abi_and_fpu(self):
-  out=ROOT/'build/phase49/dynamic-abi';out.mkdir(exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase49/dynamic-abi';out.mkdir(exist_ok=True);conf=out/'caps.h';conf.write_text('\n'.join(c_config(True))+'\n');rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for variant in ('uv','normal','tex'):

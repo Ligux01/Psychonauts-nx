@@ -48,7 +48,7 @@ class DirectInputContracts(unittest.TestCase):
   with self.assertRaises(ValueError):self.f.iunknown([obj],TOKEN_BASE+4,m.read,m.write,m.access)
   self.assertEqual(self.f.issued[obj]['references'],1)
  def test_native_and_arm64_factory_lifetime_and_negative_contracts(self):
-  out=ROOT/'build/phase28/contracts';out.mkdir(parents=True,exist_ok=True);results=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase28/contracts';out.mkdir(parents=True,exist_ok=True);results=[];start=time.monotonic()
   targets=('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)
   for target in targets:
    compiler='gcc'if target=='native'else'aarch64-linux-gnu-gcc';runner=[]if target=='native'else[shutil.which('qemu-aarch64')or shutil.which('qemu-aarch64-static')]

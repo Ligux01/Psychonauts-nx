@@ -6,7 +6,7 @@ from tools.contracts import steam_dependency as S
 
 class DllProcessProfiles(unittest.TestCase):
     def fixture(self):
-        directory=V.ROOT/"build/steam-tests";directory.mkdir(exist_ok=True)
+        directory=V.ROOT/"build/test-work/steam-tests";directory.mkdir(exist_ok=True)
         temp=tempfile.TemporaryDirectory(dir=directory);self.addCleanup(temp.cleanup)
         path=Path(temp.name)/"owned.exe"
         # Owned ISA fixture: MOVAPD XMM0,XMM1; RET.
@@ -45,7 +45,7 @@ class DllProcessProfiles(unittest.TestCase):
 class OriginalSteamDll(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.directory=V.ROOT/"build/phase20"
+        cls.directory=V.ROOT/"build/fixtures/phase20"
         needed=("windows-nls.json","windows-case.json","windows-encode.json")
         if not all((cls.directory/n).is_file()for n in needed):
             raise unittest.SkipTest("requires local Windows API captures; use tools/windows/capture_windows_nls.py")

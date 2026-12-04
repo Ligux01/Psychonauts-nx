@@ -16,7 +16,7 @@ def audit():
     manifest=M.load(R.V.ROOT/"manifests/functions/crt_lock.json");contract=M.CONTRACTS["crt-lock-v1"]
     W.process_adapter("crt-lock-v1").verify_imports(data,manifest)
     audited={n:(int(f["address"],16),f["size"],f["sha256"]) for n,f in manifest["functions"].items()}
-    work=R.V.ROOT/"build/phase11/audit";work.mkdir(parents=True,exist_ok=True)
+    work=R.V.ROOT/"build/fixtures/phase11/audit";work.mkdir(parents=True,exist_ok=True)
     catalog=D.discover_real(audited=audited,destination=work,
         verified_arguments=contract["arguments"],mapping_names=contract["mapping_names"],
         verified_imports={int(i["site"],16):int(i["iat"],16) for i in K.CRT_LOCK_IMPORTS.values()},
@@ -51,7 +51,7 @@ def audit():
       "input_unchanged":R.EXE.read_bytes()==data and R.EXE.stat().st_mtime_ns==mtime,
       "scope":"Static metadata only; execution evidence is in manifest-validation/crt-lock reports."}
     pe.close()
-    (R.V.ROOT/"build/phase11/lock-audit.json").write_text(json.dumps(report,indent=2)+"\n")
+    (R.V.ROOT/"build/fixtures/phase11/lock-audit.json").write_text(json.dumps(report,indent=2)+"\n")
     return report
 
 if __name__=="__main__":

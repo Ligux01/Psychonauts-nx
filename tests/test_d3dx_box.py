@@ -31,7 +31,7 @@ class ReachedBoxFilter(unittest.TestCase):
    self.assertEqual('%08X'%h,ref['mip256_hash%d'%n])
    data=b''.join(row+bytes(dp-len(row))for row in rows);width//=2;pitch=dp
  def test_native_arm64_exact_box_pixels_and_failure_effects(self):
-  out=ROOT/'build/phase47/box-abi';out.mkdir(parents=True,exist_ok=True);rows=[];start=time.monotonic()
+  out=ROOT/'build/fixtures/phase47/box-abi';out.mkdir(parents=True,exist_ok=True);rows=[];start=time.monotonic()
   for target in (('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in ('O0','O2'):

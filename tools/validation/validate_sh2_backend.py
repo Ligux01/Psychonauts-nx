@@ -19,7 +19,7 @@ from tools.validation import validate_recomp as V
 
 SH2 = V.ROOT / "references/sh2-nx"
 XR = SH2 / "third_party/xboxrecomp"
-BUILD = V.ROOT / "build/sh2-validation"
+BUILD = V.ROOT / "build/test-work/sh2-validation"
 PIN = "c3c9c0afba8c76b0ff2645ac3c1d00f985a9479e"
 
 INDEX_ENTRY, INDEX_LENGTH = 0x006AEE30, 49

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def import_names():
-    builds = sorted((ROOT / 'build/manifest-validation').glob('cpp-auto-1648-profile-*/cpp_imports.inc'),
+    builds = sorted((ROOT / 'build/cache/manifest-validation').glob('cpp-auto-1648-profile-*/cpp_imports.inc'),
                     key=lambda p: p.stat().st_mtime)
     names = {}
     if builds:

@@ -59,12 +59,12 @@ MIT upstream attribution/pin and local changes: vendor/UPSTREAM.md and LICENSE.
 The local d3d9caps.h defines VS2 minimum StaticFlowControlDepth=1 (PS2 minimum=0).
 Plain depth-one CALL support is only part of that contract; remaining ISA/precision/limit checks
 still prevent an SM2 cap claim.
-Native captures and expanded verification live under build/phase41/ through phase44/.
+Native captures and expanded verification live under build/fixtures/phase41/ through phase44/.
 
-Current evidence: build/phase42/. The project-wide sequence and exit gates are
+Current evidence: build/fixtures/phase42/. The project-wide sequence and exit gates are
 in the project roadmap. Guest shader API dispatch remains unconnected.
 
-Latest loop evidence: build/phase43/. Capability gaps are tracked in
+Latest loop evidence: build/fixtures/phase43/. Capability gaps are tracked in
 docs/GRAPHICS.md; no production shader-version claim is made.
 
 Phase44: 55 native Windows/GL pixel comparisons include SGN and valid masked PS

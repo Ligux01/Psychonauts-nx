@@ -13,7 +13,7 @@ class BulkRuntime(unittest.TestCase):
  def test_cached_bulk_link_dispatch_and_original_memory_effects(self):
   import unicorn as U
   from unicorn import x86_const as X
-  root=V.ROOT;bulk=root/'build/whole-game';d=root/'build/phase27/bulk-runtime';d.mkdir(parents=True,exist_ok=True)
+  root=V.ROOT;bulk=root/'build/game-code/whole-game';d=root/'build/fixtures/phase27/bulk-runtime';d.mkdir(parents=True,exist_ok=True)
   catalog=json.loads((bulk/'discovery.json').read_text());rows={r['address']:r for r in catalog['functions']};a=0x420760;row=rows[a]
   self.assertFalse(row['calls']or row['imports']or row['indirect_calls']or row['exception_entries']);data=R.verify_input()
   import pefile

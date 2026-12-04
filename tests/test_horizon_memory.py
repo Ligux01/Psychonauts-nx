@@ -6,7 +6,7 @@ from tools.pipeline.arm64_audit import target_settings
 class Sh2MemoryPolicy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.work=V.ROOT/"build/horizon-memory/unit";cls.work.mkdir(parents=True,exist_ok=True)
+        cls.work=V.ROOT/"build/test-work/horizon-memory/unit";cls.work.mkdir(parents=True,exist_ok=True)
         source=(A.S.SH2/"src/runtime/host.c").read_text();adapted=A.adapt(source)
         start=adapted.index("#define WINDOW");end=adapted.index("/* libnx calls this",start)
         (cls.work/"sh2_arena_test.inc").write_text(adapted[start:end])

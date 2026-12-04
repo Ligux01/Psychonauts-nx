@@ -13,7 +13,7 @@ class PowerOneContracts(unittest.TestCase):
   for bits in C.BITS:self.assertTrue(C.admitted(one,C.extended(bits),0x27f))
   for exponent,base,cw in[(one,(0,0x8000),0x27f),((0x8000000000000000,0x4000),(0,0),0x27f),(one,(1,0),0x27f),(one,(0,0),0x37f)]:self.assertFalse(C.admitted(exponent,base,cw))
  def test_native_arm64_exact_stack_effects_and_negative_controls(self):
-  out=ROOT/'build/phase37/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'pow.h';config.write_text(C.config()+'\n');rows=[]
+  out=ROOT/'build/fixtures/phase37/contracts';out.mkdir(parents=True,exist_ok=True);config=out/'pow.h';config.write_text(C.config()+'\n');rows=[]
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):
    cc,flags,ld,runner=target_settings(target)
    for opt in('O0','O2'):

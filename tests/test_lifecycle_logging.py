@@ -5,7 +5,7 @@ from tools.pipeline.arm64_audit import target_settings
 class LifecycleLogging(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        d=V.ROOT/'build/phase24/lifecycle-logging';d.mkdir(parents=True,exist_ok=True);cls.work=d
+        d=V.ROOT/'build/fixtures/phase24/lifecycle-logging';d.mkdir(parents=True,exist_ok=True);cls.work=d
         (d/'sdmc:/switch/psychonauts-nx').mkdir(parents=True,exist_ok=True)
         src=(V.ROOT/'diagnostics/switch_lifecycle_probe/main.c').read_text();a=src.index('static void record(');b=src.index('static void checked(',a)
         code=r"""

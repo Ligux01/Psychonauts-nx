@@ -5,7 +5,7 @@ from tools.pipeline.arm64_audit import target_settings
 class ArenaCleanup(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        d=V.ROOT/'build/phase24/arena-tests';d.mkdir(parents=True,exist_ok=True)
+        d=V.ROOT/'build/fixtures/phase24/arena-tests';d.mkdir(parents=True,exist_ok=True)
         (d/'probe.c').write_text(r"""
 #include <stdint.h>
 #include <stdio.h>

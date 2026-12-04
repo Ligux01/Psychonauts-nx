@@ -20,7 +20,7 @@ from tools.pipeline import inspect_pe as PE
 from tools.validation import validate_recomp as V
 
 ROOT = V.ROOT
-BUILD = ROOT / "build/real-function-validation"
+BUILD = ROOT / "build/test-work/real-function-validation"
 EXE = ROOT / "game/Psychonauts.exe"
 DECOMP = ROOT / "references/psychonauts-decomp"
 MAP_REVISION = "6959341ed94edeb17d77ad39c3b59ae5dd8f5011"

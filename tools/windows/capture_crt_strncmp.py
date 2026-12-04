@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GCC = "/mnt/c/msys64/ucrt64/bin/gcc.exe"
-SUPPORT = Path(__file__).resolve().parents[2] / ("build/phase49/windows-trig-tan")
+SUPPORT = Path(__file__).resolve().parents[2] / ("build/fixtures/phase49/windows-trig-tan")
 ROWS = [(b"abc", b"abc", 3), (b"abc", b"abd", 3), (b"abd", b"abc", 3), (b"abc", b"abz", 3), (b"abz", b"abc", 3),
         (b"abc", b"ab", 3), (b"ab", b"abc", 3), (b"", b"a", 1), (b"a", b"", 1), (b"abc", b"abd", 2), (b"abc", b"xyz", 0),
         (b"\x80", b"\x01", 1), (b"\x01", b"\x80", 1), (b"\xff", b"\x01", 1), (b"\x01", b"\xff", 1),

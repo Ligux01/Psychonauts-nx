@@ -161,7 +161,7 @@ def initializer_tables(pe,functions,mappings):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output",type=Path,default=V.ROOT/"build/startup-analysis/report.json")
+    parser.add_argument("--output",type=Path,default=V.ROOT/"build/fixtures/startup-analysis/report.json")
     args=parser.parse_args()
     output=args.output.resolve()
     if not any(output.is_relative_to((V.ROOT/n).resolve()) for n in ("build","generated")):

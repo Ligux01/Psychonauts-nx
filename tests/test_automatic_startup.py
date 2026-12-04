@@ -16,7 +16,7 @@ from tools.pipeline.arm64_audit import binary_name,target_settings
 
 class WorklistSafety(unittest.TestCase):
     def setUp(self):
-        root=V.ROOT/"build/worklist-tests";root.mkdir(parents=True,exist_ok=True)
+        root=V.ROOT/"build/test-work/worklist-tests";root.mkdir(parents=True,exist_ok=True)
         self.temp=tempfile.TemporaryDirectory(dir=root);self.addCleanup(self.temp.cleanup)
         self.work=Path(self.temp.name)
     def synthetic(self,*,sizes=(11,8),conflict=False,seed=None,**budgets):
@@ -692,7 +692,7 @@ class ApplicationClientAbsent(unittest.TestCase):
         bad=copy.deepcopy(manifest);bad["imports"]["CreateWindowExA"]["dll"]="KERNEL32.dll"
         with self.assertRaises(ValueError):M.validate(bad)
     def test_decoded_icons_and_retained_class_match_native_windows_observations(self):
-        paths=[V.ROOT/"build/phase20"/name for name in
+        paths=[V.ROOT/"build/fixtures/phase20"/name for name in
             ("windows-icon.json","windows-icon-143.json","windows-class.json")]
         if not all(p.exists()for p in paths):self.skipTest("requires local resource/class observations")
         t,plan,c,v,o,n=self.sample(1648,opt="O2",budgets=self.budgets)
@@ -745,7 +745,7 @@ class ApplicationClientAbsent(unittest.TestCase):
             self.assertEqual(o["class_wire"],[0]*80)
             self.assertNotIn(0x465e00,o["trace"])
     def test_actual_string_resources_match_independent_windows_observation(self):
-        evidence=V.ROOT/"build/phase20/windows-resources.json"
+        evidence=V.ROOT/"build/fixtures/phase20/windows-resources.json"
         if not evidence.exists():self.skipTest("requires local resource-only Windows observation")
         t,plan,c,v,o,n=self.sample(1648,opt="O2",budgets=self.budgets)
         self.assertEqual(t.compare(n,o,v,c,0),[])

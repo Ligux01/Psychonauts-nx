@@ -21,7 +21,7 @@ def main():
     # A scenario name (manifests/scenarios) or the path of a scenario file.
     path = Path(name) if name.endswith('.json') else ROOT / 'manifests/scenarios' / (name + '.json')
     scenario = json.loads(path.read_text())
-    binary = ROOT / 'build/manifest-validation/cpp-auto-1648-profile-f1ab77e6688843bfb88b35c6/native-O2-headless'
+    binary = ROOT / 'build/cache/manifest-validation/cpp-auto-1648-profile-f1ab77e6688843bfb88b35c6/native-O2-headless'
     out.mkdir(parents=True, exist_ok=True)
     userdata = P.fresh_userdata(scenario.get('userdata'))
     env = dict(os.environ, PSYCHONAUTS_GAME_DIR=str(ROOT / 'game'), PSYCHONAUTS_GAME_ROOT=str(ROOT / 'game'),

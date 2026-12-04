@@ -15,7 +15,7 @@
     "binary_sha256": "1b471bf8bbcc230cc40ebde0869490da9794f9e4b431648a47788067dd84e802",
     "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
   },
-  "commands_path": "build/phase31/crt-reference/commands.json",
+  "commands_path": "build/fixtures/phase31/crt-reference/commands.json",
   "notes": [
     "Native Windows x86 VC90 9.0.30729.9635 with an ordinary PE32 and existing activation manifest.",
     "The observed file is absent under the owned game root. Read mode creates no file."

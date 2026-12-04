@@ -17,7 +17,7 @@ class TLSContracts(unittest.TestCase):
   for k in range(1088):self.assertEqual(t.invoke('TlsAlloc',[],1),(k,None))
   call('exhausted','TlsAlloc');self.assertEqual(rows,REFERENCE['rows'])
  def test_native_and_arm64_windows_contract_O0_O2(self):
-  d=V.ROOT/'build/phase27/tls-tests';d.mkdir(parents=True,exist_ok=True)
+  d=V.ROOT/'build/fixtures/phase27/tls-tests';d.mkdir(parents=True,exist_ok=True)
   source=r"""
 #include <stdint.h>
 #include <stdlib.h>
@@ -60,7 +60,7 @@ int main(void){
    v,e=t.invoke(name,args,tid);rows.append(dict(name=label,value=v,error=1234 if e is None else e));return v
   add('main_free','TlsFree',[i],1);add('other_after_free','TlsGetValue',[i],2);add('other_freed_set','TlsSetValue',[i,333],2);add('main_after_free','TlsGetValue',[i],1)
   j,e=t.invoke('TlsAlloc',[],1);rows.append(dict(name='same_index',value=int(i==j),error=1234 if e is None else e));add('main_after_realloc','TlsGetValue',[j],1);add('other_after_realloc','TlsGetValue',[i],2);self.assertEqual(rows,expected)
-  d=V.ROOT/'build/phase27/tls-lifetime';d.mkdir(parents=True,exist_ok=True)
+  d=V.ROOT/'build/fixtures/phase27/tls-lifetime';d.mkdir(parents=True,exist_ok=True)
   source=r"""
 #define _GNU_SOURCE
 #include <stdint.h>

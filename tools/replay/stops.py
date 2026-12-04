@@ -108,7 +108,7 @@ def classify(folder):
         return dict(type="no crossing recorded", check=result.get("status"))
     if stop_out is None or stop_out["how"] != HOW_STOP:
         return dict(type="native run ended without recording a stop", check=result.get("status"))
-    exe = Executable(meta.get("whole_game") or ROOT / "build/whole-game")
+    exe = Executable(meta.get("whole_game") or ROOT / "build/game-code/whole-game")
     address = stop_in["address"]
     return_address = stop_in["stack"][0]
     caller = exe.instruction_ending_at(return_address) if exe.base <= return_address < exe.end else None
@@ -163,7 +163,7 @@ def implemented_imports(build=None):
     macro the runtime sources mention (they compare the call's token against it, list it as
     handled, or index a table with it). Read from the newest start-up build folder."""
     if build is None:
-        builds = sorted((ROOT / "build/manifest-validation").glob("cpp-auto-1648-profile-*"),
+        builds = sorted((ROOT / "build/cache/manifest-validation").glob("cpp-auto-1648-profile-*"),
                         key=lambda p: p.stat().st_mtime)
         build = builds[-1]
     macros = {}

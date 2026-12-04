@@ -87,6 +87,18 @@ static unsigned pgo_count_in(const char *dir, int depth) {
 }
 unsigned psychonauts_pgo_files(void) { return pgo_count_in(PSYCHONAUTS_SWITCH_ROOT "/pgo", 0); }
 #endif
+/* The fourth core (core 3) is the system's unless the launching title's NPDM grants it: a process
+ * started from a forwarder whose NPDM allows cores 0-3 sees core mask 0xF, the homebrew menu and a
+ * title takeover give 0x7. Host threads that do not run the game's code (sound output, the log
+ * writer) go there when it is ours, and to core 2 otherwise. */
+int psychonauts_spare_core(void) {
+    static int spare = -1;
+    if (spare < 0) {
+        u64 mask = 0;
+        spare = R_SUCCEEDED(svcGetInfo(&mask, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)) && (mask & 8u) ? 3 : 2;
+    }
+    return spare;
+}
 void psychonauts_thread_core(int core) {
     const Result rc = svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core);
     if (R_FAILED(rc)) fprintf(stderr, "psychonauts: cannot move a thread to core %d (%08X)\n", core, (unsigned)rc);
@@ -133,8 +145,36 @@ static int clock_rate_set(PcvModuleId id, PcvModule module, u32 hz, u32 *before)
     }
     return changed;
 }
+/* The current rate, 0 when it cannot be read. */
+static u32 clock_rate_get(PcvModuleId id, PcvModule module) {
+    u32 hz = 0;
+    if (hosversionAtLeast(8, 0, 0)) {
+        ClkrstSession session;
+        if (R_FAILED(clkrstInitialize())) return 0;
+        if (R_SUCCEEDED(clkrstOpenSession(&session, id, 3))) {
+            if (R_FAILED(clkrstGetClockRate(&session, &hz))) hz = 0;
+            clkrstCloseSession(&session);
+        }
+        clkrstExit();
+    } else {
+        if (R_FAILED(pcvInitialize())) return 0;
+        if (R_FAILED(pcvGetClockRate(module, &hz))) hz = 0;
+        pcvExit();
+    }
+    return hz;
+}
+/* Raises a rate to hz; a rate already at or above it (a player's overclock, sys-clk) is left as it is. */
+static int clock_rate_raise(PcvModuleId id, PcvModule module, u32 hz, u32 *before) {
+    const u32 now = clock_rate_get(id, module);
+    if (before) *before = now;
+    if (now >= hz) return 0;
+    return clock_rate_set(id, module, hz, NULL);
+}
 static void cpu_rate_set(u32 hz, u32 *before) {
     if (clock_rate_set(PcvModuleId_CpuBus, PcvModule_CpuBus, hz, before)) cpu_rate_changed = 1;
+}
+static void cpu_rate_raise(u32 hz, u32 *before) {
+    if (clock_rate_raise(PcvModuleId_CpuBus, PcvModule_CpuBus, hz, before)) cpu_rate_changed = 1;
 }
 /* The GPU at the highest rate games use: 768 MHz docked, 460.8 MHz handheld (what the homebrew
  * menu leaves may be lower; the swap's share of a gameplay frame, 5-8 ms on v22, may wait for it).
@@ -142,12 +182,12 @@ static void cpu_rate_set(u32 hz, u32 *before) {
 static void early(const char *format, ...);
 static void gpu_rate_boost(void) {
     const u32 hz = appletGetOperationMode() == AppletOperationMode_Console ? 768000000u : 460800000u;
-    if (clock_rate_set(PcvModuleId_GPU, PcvModule_GPU, hz, &gpu_rate_before)) gpu_rate_changed = 1;
+    if (clock_rate_raise(PcvModuleId_GPU, PcvModule_GPU, hz, &gpu_rate_before)) gpu_rate_changed = 1;
     early("gpu clock %s (was %u Hz)\n", gpu_rate_changed ? (hz == 768000000u ? "set to 768 MHz" : "set to 460.8 MHz") : "unchanged",
           gpu_rate_before);
     /* Memory at 1,600 MHz, the docked rate (handheld games mostly use 1,331): the translated game
      * code is mostly memory accesses. */
-    if (clock_rate_set(PcvModuleId_EMC, PcvModule_EMC, 1600000000u, &memory_rate_before)) memory_rate_changed = 1;
+    if (clock_rate_raise(PcvModuleId_EMC, PcvModule_EMC, 1600000000u, &memory_rate_before)) memory_rate_changed = 1;
     early("memory clock %s (was %u Hz)\n", memory_rate_changed ? "set to 1600 MHz" : "unchanged", memory_rate_before);
 }
 /* Docking, undocking, sleep and the Home menu make the system apply its own clock rates, which
@@ -158,11 +198,13 @@ static void gpu_rate_boost(void) {
 static AppletHookCookie clock_hook;
 static volatile int clock_hook_on;
 static void clocks_apply_again(void) {
-    if (cpu_rate_changed) clock_rate_set(PcvModuleId_CpuBus, PcvModule_CpuBus, 1785000000u, NULL);
-    if (gpu_rate_changed)
-        clock_rate_set(PcvModuleId_GPU, PcvModule_GPU,
-                       appletGetOperationMode() == AppletOperationMode_Console ? 768000000u : 460800000u, NULL);
-    if (memory_rate_changed) clock_rate_set(PcvModuleId_EMC, PcvModule_EMC, 1600000000u, NULL);
+    /* Raised only: a higher rate (an overclock the player set) stays. */
+    if (clock_rate_raise(PcvModuleId_CpuBus, PcvModule_CpuBus, 1785000000u, NULL)) cpu_rate_changed = 1;
+    /* The GPU rate this program set follows the mode exactly (the docked rate is not for handheld). */
+    const u32 gpu_hz = appletGetOperationMode() == AppletOperationMode_Console ? 768000000u : 460800000u;
+    if (gpu_rate_changed) clock_rate_set(PcvModuleId_GPU, PcvModule_GPU, gpu_hz, NULL);
+    else if (clock_rate_raise(PcvModuleId_GPU, PcvModule_GPU, gpu_hz, NULL)) gpu_rate_changed = 1;
+    if (clock_rate_raise(PcvModuleId_EMC, PcvModule_EMC, 1600000000u, NULL)) memory_rate_changed = 1;
 }
 static void clock_hook_event(AppletHookType type, void *unused) {
     (void)unused;
@@ -397,7 +439,7 @@ int main(int argc, char **argv) {
     }
     stage_started = armGetSystemTick();
     psychonauts_stage("main entered");
-    cpu_rate_set(1785000000u, &cpu_rate_before);
+    cpu_rate_raise(1785000000u, &cpu_rate_before);
     early("cpu clock %s (was %u Hz)\n", cpu_rate_changed ? "set to 1785 MHz" : "unchanged", cpu_rate_before);
     gpu_rate_boost();
     appletHook(&clock_hook, clock_hook_event, NULL);
@@ -412,7 +454,8 @@ int main(int argc, char **argv) {
     if (!freopen(PSYCHONAUTS_SWITCH_ROOT "/psychonauts-stdout.log", "w", stdout)) return 90;
     early("stdout open\n");
     psychonauts_stage("logs open");
-    if (R_SUCCEEDED(threadCreate(&log_sync, log_sync_thread, NULL, NULL, 0x10000, 0x2B, -2))) threadStart(&log_sync);
+    if (R_SUCCEEDED(threadCreate(&log_sync, log_sync_thread, NULL, NULL, 0x10000, 0x2B,
+                                 psychonauts_spare_core() == 3 ? 3 : -2))) threadStart(&log_sync);
     else fprintf(stderr, "psychonauts: no log thread; the log is written at the end only\n");
     fprintf(stderr, "Psychonauts-NX %s game program (Horizon); game folder %s\n", PSYNX_VERSION, PSYCHONAUTS_SWITCH_ROOT);
     {
@@ -437,6 +480,12 @@ int main(int argc, char **argv) {
 #endif
     fprintf(stderr, "cpu clock %s (was %u Hz); the game's code runs on core %d\n",
             cpu_rate_changed ? "1785 MHz" : "unchanged", cpu_rate_before, PROGRAM_CORE);
+    {
+        u64 mask = 0;
+        svcGetInfo(&mask, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0);
+        fprintf(stderr, "cores: mask 0x%llX; sound output and the log writer on core %d%s\n", (unsigned long long)mask,
+                psychonauts_spare_core(), psychonauts_spare_core() == 3 ? " (four cores)" : "");
+    }
     /* The loader (game_loader.h) and the game's file calls read the same folder. */
     setenv("PSYCHONAUTS_GAME_DIR", PSYCHONAUTS_SWITCH_ROOT, 0);
     setenv("PSYCHONAUTS_GAME_ROOT", PSYCHONAUTS_SWITCH_ROOT, 0);

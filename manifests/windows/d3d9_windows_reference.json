@@ -36,5 +36,5 @@
     "binary_sha256": "90518a48a25983c8ace882643f7559ab9ab8af601c3bb9e1d8a2bcb89d38e6fa",
     "compiler_version": "gcc.exe (Rev5, Built by MSYS2 project) 16.1.0"
   },
-  "commands_path": "build/phase32/windows-identifier/commands.json"
+  "commands_path": "build/fixtures/phase32/windows-identifier/commands.json"
 }

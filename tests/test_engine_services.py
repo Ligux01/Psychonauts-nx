@@ -45,7 +45,7 @@ int main(void){
 }
 """
         code=code.replace('REGISTER',register).replace('TOKENIZER',strtok)
-        d=V.ROOT/'build/engine-services';d.mkdir(exist_ok=True);(d/'probe.c').write_text(code);cls.commands=[]
+        d=V.ROOT/'build/test-work/engine-services';d.mkdir(exist_ok=True);(d/'probe.c').write_text(code);cls.commands=[]
         for target in ('native','aarch64') if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1' else ('native',):
             cc,flags,ld,runner=target_settings(target)
             for opt in ('O0','O2'):
@@ -90,7 +90,7 @@ int main(void){
         self.run_steps(m,[(2,0x2000,0x2100)],ro=1,exit_code=91)
     @unittest.skipUnless(os.environ.get('PSYCHONAUTS_RUN_REAL_TESTS')=='1','requires owned Steam DLL')
     def test_original_dll_independently_establishes_no_client_callback_effects(self):
-        result=D.observe(V.ROOT/'build/phase20',callback_probe=True);self.assertTrue(result['verified_client_unavailable'])
+        result=D.observe(V.ROOT/'build/fixtures/phase20',callback_probe=True);self.assertTrue(result['verified_client_unavailable'])
         stages={r['stage']:r for r in result['results']};self.assertEqual(len(stages),7)
         self.assertEqual(stages['register-a']['callbacks'][0],'00000000a100000066000000')
         self.assertEqual(stages['register-b']['callbacks'][1],'00000000a100000067000000')

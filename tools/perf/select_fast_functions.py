@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Choose the fast functions (tools/pipeline/fast_functions.py) from measurements.
 
-Usage (repository root; needs build/m4/gcov/gameplay-lines.json, tools/perf/README.md):
+Usage (repository root; needs build/fixtures/perf/switch-gcov/gameplay-lines.json, tools/perf/README.md):
     PYTHONPATH=.:build/recomp-deps python3 tools/perf/select_fast_functions.py N [--sources DIR]
 
 For the N hottest translated functions of the gameplay counts, estimates the executed ARM
@@ -13,13 +13,14 @@ functions already listed; --sources DIR names a folder with the translator's own
 functions (function-XXXXXXXX.c, the object file's two-line prefix included) for a new selection.
 """
 import concurrent.futures, json, os, sys, tempfile
+import multiprocessing  # workers by fork: Python 3.14 defaults to forkserver, which re-imports the script
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.perf import estimate_arm as E
 from tools.pipeline.fast_functions import fast_function, LIST
 
-SOURCES = ROOT / 'build/m3/whole-game-codeptr-v1/objects'
+SOURCES = ROOT / 'build/game-code/whole-game-program/objects'
 
 
 def measure(job):
@@ -48,7 +49,7 @@ def main():
             (base / name).write_text(text)
             (fast / name).write_text(fast_function(text))
         # PSYNX_JOBS functions at a time (default 8): the compiles are independent.
-        with concurrent.futures.ProcessPoolExecutor(int(os.environ.get('PSYNX_JOBS', '8'))) as pool:
+        with concurrent.futures.ProcessPoolExecutor(int(os.environ.get('PSYNX_JOBS', '8')), mp_context=multiprocessing.get_context('fork')) as pool:
             measured = list(pool.map(measure, [(base, fast, work, name) for name in hot]))
         for name, b, f, error in measured:
             if error:

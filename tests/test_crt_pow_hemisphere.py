@@ -11,7 +11,7 @@ class HemispherePower(unittest.TestCase):
    self.assertEqual(C.reference((0xc000000000000000,0x3fff),value,0x27f),(mant,exponent))
   with self.assertRaises(ValueError):C.reference((0x8000000000000000,0x3fff),(0,0),0x27f)
  def test_native_arm64_results_stack_and_negatives(self):
-  out=ROOT/'build/phase49/pow-hemisphere';out.mkdir(exist_ok=True);r=C.CAPTURE;config=C.config()+'\n'
+  out=ROOT/'build/fixtures/phase49/pow-hemisphere';out.mkdir(exist_ok=True);r=C.CAPTURE;config=C.config()+'\n'
   config+='#define CPP_HEMI_FLOATS '+','.join('0x'+r['hemi_result_'+str(i).zfill(3)]+'u'for i in range(16))+'\n'
   config+='#define CPP_HEMI_DOUBLES '+','.join('0x'+r['hemi_double_hi_'+str(i).zfill(3)]+r['hemi_double_lo_'+str(i).zfill(3)]+'ull'for i in range(16))+'\n';header=out/'config.h';header.write_text(config);records=[];start=time.monotonic()
   for target in(('native','aarch64')if os.environ.get('PSYCHONAUTS_RUN_ARM64_TESTS')=='1'else('native',)):

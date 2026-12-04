@@ -109,7 +109,7 @@ int main(int argc,char **argv){
 class UserdataDelete(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        d = V.ROOT / "build/userdata-tests/delete"
+        d = V.ROOT / "build/test-work/userdata-tests/delete"
         d.mkdir(parents=True, exist_ok=True)
         cls.game = d / "game"
         (cls.game / "Profiles/Profile 1").mkdir(parents=True, exist_ok=True)

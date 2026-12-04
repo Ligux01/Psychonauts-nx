@@ -14,37 +14,37 @@ def main():
    for b in iter(lambda:f.read(1024*1024),b''):h.update(b)
   return h.hexdigest()
  def command(args):return subprocess.check_output(list(map(str,args)),cwd=r,text=True).strip()
- old=json.loads((r/'build/phase13/before.json').read_text())['game'];game_changes=[]
+ old=json.loads((r/'build/fixtures/phase13/before.json').read_text())['game'];game_changes=[]
  for n,row in old.items():
   p=r/n
   if not p.exists()or p.stat().st_size!=row['size']or p.stat().st_mtime_ns!=row['mtime']or digest(p)!=row['sha256']:game_changes.append(n)
  actual={str(p.relative_to(r))for p in (r/'game').rglob('*')if p.is_file()};game_changes+=sorted(actual-set(old))
- oldrefs=json.loads((r/'build/phase21/before.json').read_text())['refs'];refs={n:dict(head=command(['git','-C',r/n,'rev-parse','HEAD']),status=command(['git','-C',r/n,'status','--porcelain']))for n in oldrefs}
- preserved=json.loads((r/'build/phase26/preserved.json').read_text());preserved_changes=[]
+ oldrefs=json.loads((r/'build/fixtures/phase21/before.json').read_text())['refs'];refs={n:dict(head=command(['git','-C',r/n,'rev-parse','HEAD']),status=command(['git','-C',r/n,'status','--porcelain']))for n in oldrefs}
+ preserved=json.loads((r/'build/fixtures/phase26/preserved.json').read_text());preserved_changes=[]
  for n,row in preserved.items():
   p=r/n
   if not p.exists()or p.stat().st_size!=row['bytes']or digest(p)!=row['sha256']:preserved_changes.append(n)
   if n.startswith('logs/'):
-   a=r/'build/phase26/logs'/Path(n).name
+   a=r/'build/fixtures/phase26/logs'/Path(n).name
    if not a.exists()or digest(a)!=row['sha256']:preserved_changes.append('phase26-archive/'+n)
- for n,row in json.loads((r/'build/phase25/preserved.json').read_text()).items():
+ for n,row in json.loads((r/'build/fixtures/phase25/preserved.json').read_text()).items():
   if n.startswith('logs/'):
-   p=r/'build/phase25/logs'/Path(n).name
+   p=r/'build/fixtures/phase25/logs'/Path(n).name
    if not p.exists()or digest(p)!=row['sha256']:preserved_changes.append('phase25-archive/'+n)
- old_bulk=json.loads((r/'build/phase26/new-artifacts.json').read_text())[0]['files'];saved_changes=[]
+ old_bulk=json.loads((r/'build/fixtures/phase26/new-artifacts.json').read_text())[0]['files'];saved_changes=[]
  for n,row in old_bulk.items():
-  p=r/'build/phase27/preserved-phase26-bulk'/n
+  p=r/'build/fixtures/phase27/preserved-phase26-bulk'/n
   if not p.exists()or p.stat().st_size!=row['bytes']or digest(p)!=row['sha256']:saved_changes.append(n)
  indexed=command(['git','ls-files']).splitlines();private=[n for n in indexed if n.split('/')[0]in{'game','build','references','logs','generated'}]
  full=json.loads((out/(args.label+'-result.json')).read_text());frozen=json.loads((out/(args.label+'-frozen.json')).read_text());source_changes=[n for n,h in frozen.items()if not(r/n).exists()or digest(r/n)!=h]
  source_file_set_changed={str(p.relative_to(r))for d in ('tools','tests','diagnostics','runtime','manifests')for p in(r/d).rglob('*')if p.is_file()and '__pycache__'not in str(p)}!=set(frozen)
  source_state=hashlib.sha256(json.dumps(frozen,sort_keys=True,separators=(',',':')).encode()).hexdigest();candidate=json.loads((out/(args.label+'-candidate.json')).read_text())
- artifacts={};bulk=r/'build/whole-game/objects'
+ artifacts={};bulk=r/'build/game-code/whole-game/objects'
  for n in old_bulk:
   p=bulk/n;artifacts[str(p.relative_to(r))]=dict(bytes=p.stat().st_size,sha256=digest(p))
- probe=json.loads((r/'build/phase27/bulk-runtime/report.json').read_text())
+ probe=json.loads((r/'build/fixtures/phase27/bulk-runtime/report.json').read_text())
  for row in probe['comparisons']:
-  p=r/'build/phase27/bulk-runtime'/(row['target']+'-'+row['driver_optimization']);key=str(p.relative_to(r))
+  p=r/'build/fixtures/phase27/bulk-runtime'/(row['target']+'-'+row['driver_optimization']);key=str(p.relative_to(r))
   if key not in artifacts:artifacts[key]=dict(bytes=p.stat().st_size,sha256=digest(p))
   assert artifacts[key]['sha256']==row['binary_sha256']
   assert digest(bulk/('psychonauts-'+row['target']+'-O2.o'))==row['bulk_object_sha256']

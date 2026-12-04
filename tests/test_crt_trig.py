@@ -31,7 +31,7 @@ class SampleTrigContracts(unittest.TestCase):
   expected=[struct.unpack('<Q',struct.pack('<d',angle*0.017453292519943295))[0]for angle in angles]
   self.assertEqual(C.BITS,expected)
  def test_native_arm64_all_result_bits_and_negative_controls(self):
-  out=ROOT/'build/phase49/trig-contracts';out.mkdir(exist_ok=True);r=C.CAPTURE;config=C.config()+'\n'
+  out=ROOT/'build/fixtures/phase49/trig-contracts';out.mkdir(exist_ok=True);r=C.CAPTURE;config=C.config()+'\n'
   for name in ('sin','cos'):
    config+='#define CPP_'+name.upper()+'_DOUBLES '+','.join('0x'+r[name+'_double_hi_'+str(i).zfill(3)]+r[name+'_double_lo_'+str(i).zfill(3)]+'ull'for i in range(48))+'\n'
    config+='#define CPP_'+name.upper()+'_FLOATS '+','.join('0x'+r[name+'_result_'+str(i).zfill(3)]+'u'for i in range(48))+'\n'

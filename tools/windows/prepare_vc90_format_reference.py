@@ -2,7 +2,7 @@
 import json
 from tools.validation.validate_recomp import ROOT
 def prepare():
-    out=ROOT/'build/phase24';out.mkdir(parents=True,exist_ok=True)
+    out=ROOT/'build/fixtures/phase24';out.mkdir(parents=True,exist_ok=True)
     for filename,fixture in [('format-cases.json','vc90_snprintf.json'),('secure-format-cases.json','vc90_vsprintf_s.json')]:
         rows=json.loads((ROOT/'tests/data'/fixture).read_text())['results']
         (out/filename).write_text(json.dumps([{k:row[k]for k in ('id','format','args','count')}for row in rows],indent=2))

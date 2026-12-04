@@ -786,7 +786,7 @@ static void sound_frame_tick(void){
 /* Live mixing (the console) only: a turn for the timer thread also when the game reads
  * QueryPerformanceCounter or calls a device draw, clear or stretch, and 8 ms of real time have
  * passed since the last one (the counter alone is read about once a frame: desktop trial with
- * PSYNX_SOUND_LIVE=1, `build/m4/NOTES.md`). At 12 to 27 frames
+ * PSYNX_SOUND_LIVE=1, `build/project/notes/m4.md`). At 12 to 27 frames
  * a second one turn per present fed AudioDrv's buffers every 40 to 80 ms (longer in stalls), so
  * they ran dry: late, broken sound (hardware v21, v22). On Windows the timer runs every millisecond
  * on a thread of its own, so a turn between two of the game's calls is one of its possible orders.

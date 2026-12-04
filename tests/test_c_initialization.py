@@ -31,7 +31,7 @@ class CInitializationMetadata(unittest.TestCase):
 class OrderedCExecution(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (W.V.ROOT/"build/phase14").mkdir(parents=True,exist_ok=True)
+        (W.V.ROOT/"build/fixtures/phase14").mkdir(parents=True,exist_ok=True)
         cls.report=W.run_group("crt-c-initialization",MANIFEST,32)
         cls.arm=W.run_group("crt-c-initialization",MANIFEST,32,target="aarch64") if os.environ.get("PSYCHONAUTS_RUN_ARM64_TESTS")=="1" else None
         import pefile,capstone
@@ -88,7 +88,7 @@ class OrderedCExecution(unittest.TestCase):
             self.assertEqual(n["extra"][375:383],o["stop"])
 
     def test_upstream_fixed_PUSHFD_and_discarded_POPFD_remain_a_negative_control(self):
-        private=W.V.ROOT/"build/phase14/raw-CPU-control"
+        private=W.V.ROOT/"build/fixtures/phase14/raw-CPU-control"
         with mock.patch.object(W,"BUILD",private),mock.patch.dict(os.environ,{"PSYCHONAUTS_RAW_CPU_PROBE":"1"}):
             W.build(M.load(MANIFEST),"crt-c-initialization")
         c,v,o,n=self.sample(destination=private/"crt-c-initialization")

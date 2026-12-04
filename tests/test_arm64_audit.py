@@ -10,7 +10,7 @@ class Arm64PreflightTests(unittest.TestCase):
     def test_missing_compiler_and_runner_do_not_start_compilation(self):
         existing=C.BUILD/"arm64-results.json"
         before=existing.read_bytes() if existing.exists() else None
-        root=C.V.ROOT/"build/arm64-preflight-tests";root.mkdir(parents=True,exist_ok=True)
+        root=C.V.ROOT/"build/test-work/arm64-preflight-tests";root.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root) as directory:
             with mock.patch.object(C,"BUILD",Path(directory)),mock.patch.object(A.shutil,"which",return_value=None),mock.patch.object(C,"build") as build:
                 report=C.run_validation(0,target="aarch64")

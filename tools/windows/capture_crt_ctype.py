@@ -13,7 +13,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 GCC = "/mnt/c/msys64/ucrt64/bin/gcc.exe"
-SUPPORT = Path(__file__).resolve().parents[2] / ("build/phase49/windows-trig-tan")
+SUPPORT = Path(__file__).resolve().parents[2] / ("build/fixtures/phase49/windows-trig-tan")
 NAMES = ("isalpha", "isdigit", "isspace", "isalnum", "iscntrl", "islower", "ispunct", "isupper", "isxdigit", "toupper")
 SOURCE = r'''#include <windows.h>
 void *memcpy(void*d,const void*s,size_t n){unsigned char*a=d;const unsigned char*b=s;while(n--)*a++=*b++;return d;}

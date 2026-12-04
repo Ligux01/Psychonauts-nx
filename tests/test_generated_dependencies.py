@@ -5,7 +5,7 @@ from tools.pipeline.generated_dependencies import scan
 ROOT=Path(__file__).resolve().parents[1]
 class GeneratedDependencyEquivalence(unittest.TestCase):
  def setUp(self):
-  base=ROOT/'build/workflow-opt/negative-controls';base.mkdir(parents=True,exist_ok=True);self.root=Path(tempfile.mkdtemp(dir=base)).resolve();self.inc=self.root/'inc';self.inc.mkdir();self.later=self.root/'later';self.later.mkdir();self.prologue='#include "types.h"\n'
+  base=ROOT/'build/test-work/workflow-opt/negative-controls';base.mkdir(parents=True,exist_ok=True);self.root=Path(tempfile.mkdtemp(dir=base)).resolve();self.inc=self.root/'inc';self.inc.mkdir();self.later=self.root/'later';self.later.mkdir();self.prologue='#include "types.h"\n'
   (self.inc/'types.h').write_text('#include <feature.h>\n#include "nested.h"\n')
   (self.inc/'nested.h').write_text('typedef unsigned int word;\n');(self.later/'feature.h').write_text('#define FEATURE 1\n')
   self.sources=[]
