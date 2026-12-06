@@ -214,6 +214,10 @@ static void guest_threads_resume(uint32_t start){rec_switch_start(start);}
 static void guest_threads_returned(void){rec_thread_returned(GUEST_THREAD_RETURN);}
 static int cpp_cs_owned_by_other(uint32_t address);
 #endif
+#if defined(SH2_WHOLE_GAME) && defined(SH2_GUEST_TIMING) && defined(CPP_IMPORT__TIME64) && defined(CPP_IMPORT__LOCALTIME64) && defined(CPP_IMPORT_STRFTIME)
+#define CPP_CRT_TIME 1
+#include "crt_time_fixture.h"
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__STRREV)
 /* _strrev: reverses the bytes of a string in place and returns it (cdecl, one argument); the
    C library's _strrev works on bytes whatever the locale. Nothing is written unless the whole
@@ -1155,6 +1159,9 @@ static void cpp_service_body(void) {
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__STRREV)
        && token!=CPP_IMPORT__STRREV
 #endif
+#ifdef CPP_CRT_TIME
+       && token!=CPP_IMPORT__TIME64 && token!=CPP_IMPORT__LOCALTIME64 && token!=CPP_IMPORT_STRFTIME
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRCHR)
        && token!=CPP_IMPORT_STRCHR
 #endif
@@ -1772,6 +1779,15 @@ static void cpp_service_body(void) {
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__STRREV)
     if (token == CPP_IMPORT__STRREV) {
         result = cpp_strrev(sp, token);
+    } else
+#endif
+#ifdef CPP_CRT_TIME
+    if (token == CPP_IMPORT__TIME64) {
+        result = crt_time64(sp, token);
+    } else if (token == CPP_IMPORT__LOCALTIME64) {
+        result = crt_localtime64(sp, token);
+    } else if (token == CPP_IMPORT_STRFTIME) {
+        result = crt_strftime(sp, token);
     } else
 #endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_KEYBOARD_LAYOUT) && defined(CPP_IMPORT_MAPVIRTUALKEYEXA)
@@ -2780,28 +2796,37 @@ static void cpp_service_body(void) {
  * frame's import total and its slowest call, with the file a handle names
  * (psynx_host_calls_take, d3d9_host.c). Nothing here reaches guest memory or the replay. */
 #include <time.h>
-static struct {double total_ms,slowest_ms;uint32_t calls,slowest_token,slowest_arg,depth;char slowest_name[96];} cpp_frame_calls;
+/* Times in clock ticks (integers: two reads and an add per call; milliseconds only when a line is
+ * printed). The double arithmetic per call was about 1.5% of the game thread (desktop, 2026-12-04). */
+static struct {uint64_t total_ticks,slowest_ticks;uint32_t calls,slowest_token,slowest_arg,depth;char slowest_name[96];} cpp_frame_calls;
 /* Two reads per import call, so the cheapest clock: the console's 19.2 MHz system counter (a
- * register), the desktop's coarse clock (a few milliseconds; slow calls are tens of them). */
-static double cpp_now_ms(void){
+ * register), the desktop's coarse clock in nanoseconds (a few milliseconds; slow calls are tens of them). */
+static uint64_t cpp_now_ticks(void){
 #ifdef __SWITCH__
-    uint64_t ticks;__asm__ volatile("mrs %0, cntpct_el0":"=r"(ticks));return (double)ticks/19200.0;
+    uint64_t ticks;__asm__ volatile("mrs %0, cntpct_el0":"=r"(ticks));return ticks;
 #elif defined(CLOCK_MONOTONIC_COARSE)
-    struct timespec t;clock_gettime(CLOCK_MONOTONIC_COARSE,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;
+    struct timespec t;clock_gettime(CLOCK_MONOTONIC_COARSE,&t);return (uint64_t)t.tv_sec*1000000000u+(uint64_t)t.tv_nsec;
 #else
-    struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (double)t.tv_sec*1e3+(double)t.tv_nsec/1e6;
+    struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (uint64_t)t.tv_sec*1000000000u+(uint64_t)t.tv_nsec;
+#endif
+}
+static double cpp_ticks_ms(uint64_t ticks){
+#ifdef __SWITCH__
+    return (double)ticks/19200.0;
+#else
+    return (double)ticks/1e6;
 #endif
 }
 static void cpp_service(void) {
     const uint32_t token=process_crt_target,arg=process_access(g_esp+4,4,1)?MEM32(g_esp+4):0u;
-    const double began=cpp_now_ms();
+    const uint64_t began=cpp_now_ticks();
     cpp_frame_calls.depth++;
     cpp_service_body();
     cpp_frame_calls.depth--;
-    const double ms=cpp_now_ms()-began;
-    if(!cpp_frame_calls.depth){cpp_frame_calls.total_ms+=ms;cpp_frame_calls.calls++;}
-    if(ms<=cpp_frame_calls.slowest_ms)return;
-    cpp_frame_calls.slowest_ms=ms;cpp_frame_calls.slowest_token=token;cpp_frame_calls.slowest_arg=arg;
+    const uint64_t ticks=cpp_now_ticks()-began;
+    if(!cpp_frame_calls.depth){cpp_frame_calls.total_ticks+=ticks;cpp_frame_calls.calls++;}
+    if(ticks<=cpp_frame_calls.slowest_ticks)return;
+    cpp_frame_calls.slowest_ticks=ticks;cpp_frame_calls.slowest_token=token;cpp_frame_calls.slowest_arg=arg;
     cpp_frame_calls.slowest_name[0]=0;
     /* A file handle names its file; a string argument (CreateFileA, GetFileAttributesA) is the name. */
     const unsigned slot=(arg-0x0f080100u)/16u;
@@ -2824,9 +2849,9 @@ static void cpp_service(void) {
 }
 /* The import calls since the last take, as text for the stutter line; then starts over. */
 void psynx_host_calls_take(char *out,size_t size){
-    snprintf(out,size,"imports %u calls %.0f ms, slowest %08X(%08X)%s%s %.0f ms",cpp_frame_calls.calls,cpp_frame_calls.total_ms,
+    snprintf(out,size,"imports %u calls %.0f ms, slowest %08X(%08X)%s%s %.0f ms",cpp_frame_calls.calls,cpp_ticks_ms(cpp_frame_calls.total_ticks),
              cpp_frame_calls.slowest_token,cpp_frame_calls.slowest_arg,cpp_frame_calls.slowest_name[0]?" ":"",
-             cpp_frame_calls.slowest_name,cpp_frame_calls.slowest_ms);
+             cpp_frame_calls.slowest_name,cpp_ticks_ms(cpp_frame_calls.slowest_ticks));
     const uint32_t depth=cpp_frame_calls.depth;
     memset(&cpp_frame_calls,0,sizeof cpp_frame_calls);
     cpp_frame_calls.depth=depth;

@@ -78,23 +78,88 @@ typedef struct {
     uintptr_t site; /* the call site that armed the context the frames were saved under */
 } nonlocal_stretch;
 
+/* The fields every scan reads, kept together (about 56 bytes a slot): in gameplay all 1,024 slots
+ * stay armed and each setjmp and longjmp scans them several times (about 90 calls a frame in
+ * Basic Braining, 2026-12-04), so the saved words and native context, which only the slot found is
+ * read for, live apart in nonlocal_cold (the scans read 300 KB a time with them inline). */
 static struct {
     uint32_t buffer;        /* guest jmp_buf it was armed for; 0 for a free slot */
     int filled;             /* words holds what _setjmp3 saved */
-    uint32_t words[10];
+    uint32_t words_hash;    /* of nonlocal_cold[slot].words while filled: compared before the words */
     uint32_t guest_sp;      /* guest stack pointer inside the _setjmp3 call (points at the return address) */
     uintptr_t native_frame; /* host stack pointer of the frame setjmp returns into (CFA of recomp_setjmp_slot) */
     uintptr_t site;         /* host return address of recomp_setjmp_slot: which call site armed it */
     pthread_t thread;       /* the host thread that armed it */
     nonlocal_stretch *stretch; /* its host frames, saved; NULL while they are live on the stack */
     uint64_t used;          /* when last armed or jumped to; the least recent slot is reused */
-    jmp_buf native;
 } nonlocal_slots[NONLOCAL_SLOTS];
+static struct {
+    uint32_t words[10];
+    jmp_buf native;
+} nonlocal_cold[NONLOCAL_SLOTS];
+static uint32_t nonlocal_words_hash(const uint32_t words[10]) {
+    uint32_t h = 2166136261u;
+    for (unsigned i = 0; i < 10; i++) h = (h ^ words[i]) * 16777619u;
+    return h;
+}
 /* One past the highest slot ever armed: slots from here on have never been used (all fields zero),
  * so every scan stops here with the same answer (the scans ran over all 1,024 slots at each
  * setjmp and longjmp, a few percent of the game thread in gameplay, 2026-11-29). */
 static unsigned nonlocal_high;
 static uint64_t nonlocal_clock;
+/* Indexes over the slots, so the searches below need not scan all 1,024 (they all stay armed in
+ * gameplay). Each gives exactly the slot the scan over [0, nonlocal_high) gave:
+ *   - armed: a bit per slot with a nonzero buffer, for the first free slot;
+ *   - the armed slots in order of `used` (unique: a clock), oldest first: the least recently used
+ *     slot is the head, and a search for the most recent slot that matches walks back from the tail;
+ *   - the filled slots by the hash of their words, for the slots holding given words. */
+enum { NONLOCAL_NONE = 0xffff, NONLOCAL_BUCKETS = 1024 };
+static uint64_t nonlocal_armed[NONLOCAL_SLOTS / 64];
+static uint16_t nonlocal_prev[NONLOCAL_SLOTS], nonlocal_next[NONLOCAL_SLOTS];
+static uint16_t nonlocal_head = NONLOCAL_NONE, nonlocal_tail = NONLOCAL_NONE;
+static uint16_t nonlocal_bucket[NONLOCAL_BUCKETS], nonlocal_chain[NONLOCAL_SLOTS];
+static int nonlocal_buckets_ready;
+/* The slots that are filled and whose host frames are live (no saved stretch): a bit each. The
+ * scans for contexts armed inside a stretch of the host stack (at every longjmp) visit only these,
+ * in slot order, as the scan over [0, nonlocal_high) did; the rest of that scan's test is unchanged
+ * (nonlocal_live_inside). Kept exact by nonlocal_live_note wherever `filled` or `stretch` changes. */
+static uint64_t nonlocal_live[NONLOCAL_SLOTS / 64];
+static void nonlocal_live_note(unsigned slot);
+#define NONLOCAL_FOR_LIVE(i, body) \
+    for (unsigned _w = 0; _w * 64u < nonlocal_high; _w++) \
+        for (uint64_t _bits = nonlocal_live[_w]; _bits; _bits &= _bits - 1u) { \
+            const unsigned i = _w * 64u + (unsigned)__builtin_ctzll(_bits); \
+            body \
+        }
+static void nonlocal_unlink(unsigned slot) {
+    if (!(nonlocal_armed[slot / 64] >> (slot % 64) & 1u)) return;
+    nonlocal_armed[slot / 64] &= ~(1ull << (slot % 64));
+    const uint16_t p = nonlocal_prev[slot], n = nonlocal_next[slot];
+    if (p != NONLOCAL_NONE) nonlocal_next[p] = n; else nonlocal_head = n;
+    if (n != NONLOCAL_NONE) nonlocal_prev[n] = p; else nonlocal_tail = p;
+}
+/* A slot armed (nonzero buffer) whose `used` was just set to the newest clock value goes last. */
+static void nonlocal_append(unsigned slot) {
+    nonlocal_unlink(slot);
+    if (!nonlocal_slots[slot].buffer) return;
+    nonlocal_armed[slot / 64] |= 1ull << (slot % 64);
+    nonlocal_prev[slot] = nonlocal_tail;
+    nonlocal_next[slot] = NONLOCAL_NONE;
+    if (nonlocal_tail != NONLOCAL_NONE) nonlocal_next[nonlocal_tail] = (uint16_t)slot; else nonlocal_head = (uint16_t)slot;
+    nonlocal_tail = (uint16_t)slot;
+}
+static void nonlocal_index_put(unsigned slot) {
+    if (!nonlocal_buckets_ready) { memset(nonlocal_bucket, 0xff, sizeof nonlocal_bucket); nonlocal_buckets_ready = 1; }
+    const unsigned b = nonlocal_slots[slot].words_hash % NONLOCAL_BUCKETS;
+    nonlocal_chain[slot] = nonlocal_bucket[b];
+    nonlocal_bucket[b] = (uint16_t)slot;
+}
+static void nonlocal_index_drop(unsigned slot) {
+    if (!nonlocal_buckets_ready) return;
+    uint16_t *link = &nonlocal_bucket[nonlocal_slots[slot].words_hash % NONLOCAL_BUCKETS];
+    while (*link != NONLOCAL_NONE && *link != slot) link = &nonlocal_chain[*link];
+    if (*link == slot) *link = nonlocal_chain[slot];
+}
 /* Host stack positions of frames that had a saved stretch put back below them: frames of a
  * later call of the same function at the same depth, whose own record of a call they made is
  * not the one a returning coroutine frame belongs to (see nonlocal_frame_resumed). */
@@ -108,8 +173,15 @@ static void nonlocal_release(unsigned slot) {
         free(stretch);
     }
     nonlocal_slots[slot].stretch = NULL;
+    if (nonlocal_slots[slot].filled) nonlocal_index_drop(slot);
     nonlocal_slots[slot].buffer = 0;
     nonlocal_slots[slot].filled = 0;
+    nonlocal_live_note(slot);
+    nonlocal_unlink(slot);
+}
+static void nonlocal_live_note(unsigned slot) {
+    if (nonlocal_slots[slot].filled && !nonlocal_slots[slot].stretch) nonlocal_live[slot / 64] |= 1ull << (slot % 64);
+    else nonlocal_live[slot / 64] &= ~(1ull << (slot % 64));
 }
 
 /* Called by generated code at a _setjmp3 call site, with the guest buffer address. The
@@ -120,16 +192,18 @@ __attribute__((noinline)) jmp_buf *recomp_setjmp_slot(uint32_t buffer) {
     /* The caller's stack pointer at this call: the frame setjmp returns into. Kept out of line
      * so this is always the caller's, never an inlined frame's. */
     const uintptr_t frame = (uintptr_t)__builtin_dwarf_cfa();
+    /* The first slot below nonlocal_high with no buffer; else the first never-used slot; else the
+     * least recently used one (all armed: the head of the order). */
     unsigned slot = 0, found = 0;
-    for (unsigned i = 0; i < nonlocal_high; i++) {
-        if (!nonlocal_slots[i].buffer) {
-            slot = i;
-            found = 1;
-            break;
+    for (unsigned w = 0; w * 64u < nonlocal_high && !found; w++) {
+        const uint64_t free_bits = ~nonlocal_armed[w];
+        if (free_bits) {
+            const unsigned i = w * 64u + (unsigned)__builtin_ctzll(free_bits);
+            if (i < nonlocal_high) { slot = i; found = 1; }
         }
-        if (nonlocal_slots[i].used < nonlocal_slots[slot].used) slot = i;
     }
     if (!found && nonlocal_high < NONLOCAL_SLOTS) slot = nonlocal_high; /* the first never-used slot */
+    else if (!found) slot = nonlocal_head;
     if (slot >= nonlocal_high) nonlocal_high = slot + 1u;
     nonlocal_release(slot);
     nonlocal_slots[slot].buffer = buffer;
@@ -138,7 +212,8 @@ __attribute__((noinline)) jmp_buf *recomp_setjmp_slot(uint32_t buffer) {
     nonlocal_slots[slot].site = (uintptr_t)__builtin_return_address(0);
     nonlocal_slots[slot].thread = pthread_self();
     nonlocal_slots[slot].used = ++nonlocal_clock;
-    return &nonlocal_slots[slot].native;
+    nonlocal_append(slot);
+    return &nonlocal_cold[slot].native;
 }
 
 /* The host's _setjmp3 has saved `words` into `buffer`: they name the context armed last for
@@ -146,18 +221,34 @@ __attribute__((noinline)) jmp_buf *recomp_setjmp_slot(uint32_t buffer) {
 static void nonlocal_filled(uint32_t buffer, const uint32_t words[10]) {
     unsigned slot = NONLOCAL_SLOTS;
     const pthread_t self = pthread_self();
-    for (unsigned i = 0; i < nonlocal_high; i++) {
-        if (nonlocal_slots[i].buffer == buffer && !nonlocal_slots[i].filled &&
-            pthread_equal(nonlocal_slots[i].thread, self) &&
-            (slot == NONLOCAL_SLOTS || nonlocal_slots[i].used > nonlocal_slots[slot].used))
-            slot = i;
+    if (buffer) { /* a matching slot is armed: the most recent one is the first from the tail */
+        for (uint16_t i = nonlocal_tail; i != NONLOCAL_NONE; i = nonlocal_prev[i])
+            if (nonlocal_slots[i].buffer == buffer && !nonlocal_slots[i].filled && pthread_equal(nonlocal_slots[i].thread, self)) {
+                slot = i;
+                break;
+            }
+    } else {
+        for (unsigned i = 0; i < nonlocal_high; i++) {
+            if (nonlocal_slots[i].buffer == buffer && !nonlocal_slots[i].filled &&
+                pthread_equal(nonlocal_slots[i].thread, self) &&
+                (slot == NONLOCAL_SLOTS || nonlocal_slots[i].used > nonlocal_slots[slot].used))
+                slot = i;
+        }
     }
     if (slot == NONLOCAL_SLOTS) return; /* not a wrapped call site: no context, longjmp refuses */
-    for (unsigned i = 0; i < nonlocal_high; i++)
-        if (i != slot && nonlocal_slots[i].filled && !memcmp(nonlocal_slots[i].words, words, sizeof nonlocal_slots[i].words))
-            nonlocal_release(i);
-    memcpy(nonlocal_slots[slot].words, words, sizeof nonlocal_slots[slot].words);
+    const uint32_t hash = nonlocal_words_hash(words);
+    if (nonlocal_buckets_ready)
+        for (uint16_t i = nonlocal_bucket[hash % NONLOCAL_BUCKETS], next; i != NONLOCAL_NONE; i = next) {
+            next = nonlocal_chain[i];
+            if (i != slot && nonlocal_slots[i].filled && nonlocal_slots[i].words_hash == hash &&
+                !memcmp(nonlocal_cold[i].words, words, sizeof nonlocal_cold[i].words))
+                nonlocal_release(i);
+        }
+    memcpy(nonlocal_cold[slot].words, words, sizeof nonlocal_cold[slot].words);
+    nonlocal_slots[slot].words_hash = hash;
     nonlocal_slots[slot].filled = 1;
+    nonlocal_live_note(slot);
+    nonlocal_index_put(slot);
 }
 
 /* The translator's own longjmp lowering is for a statically linked longjmp; the game's is an
@@ -184,7 +275,7 @@ static int nonlocal_live_inside(unsigned i, uintptr_t low, uintptr_t high, pthre
 static int nonlocal_save(uintptr_t low, uintptr_t high, uintptr_t site) {
     unsigned users = 0;
     const pthread_t self = pthread_self();
-    for (unsigned i = 0; i < nonlocal_high; i++) users += (unsigned)nonlocal_live_inside(i, low, high, self);
+    NONLOCAL_FOR_LIVE(i, users += (unsigned)nonlocal_live_inside(i, low, high, self);)
     if (!users) return 1;
     if (high - low > NONLOCAL_STRETCH_LIMIT) return 0;
     nonlocal_stretch *stretch = malloc(sizeof *stretch);
@@ -192,8 +283,7 @@ static int nonlocal_save(uintptr_t low, uintptr_t high, uintptr_t site) {
     if (!stretch || !bytes) exit(91);
     memcpy(bytes, (const void *)low, high - low);
     *stretch = (nonlocal_stretch){low, high, bytes, users, site};
-    for (unsigned i = 0; i < nonlocal_high; i++)
-        if (nonlocal_live_inside(i, low, high, self)) nonlocal_slots[i].stretch = stretch;
+    NONLOCAL_FOR_LIVE(i, if (nonlocal_live_inside(i, low, high, self)) { nonlocal_slots[i].stretch = stretch; nonlocal_live_note(i); })
     return 1;
 }
 
@@ -213,12 +303,13 @@ static __attribute__((noinline, noreturn)) void nonlocal_restore_and_jump(unsign
     if (!nonlocal_frame_resumed(stretch->high))
         nonlocal_resumed_tops[nonlocal_resumed_next++ % (sizeof nonlocal_resumed_tops / sizeof *nonlocal_resumed_tops)] = stretch->high;
     memcpy((void *)stretch->low, stretch->bytes, stretch->high - stretch->low);
-    /* The frames are live again: every context that needed them uses them in place. */
-    for (unsigned i = 0; i < nonlocal_high; i++)
-        if (nonlocal_slots[i].stretch == stretch) nonlocal_slots[i].stretch = NULL;
+    /* The frames are live again: every context that needed them uses them in place. `users` of
+     * them hold it (set to the count in nonlocal_save, less one per release), so the search ends there. */
+    for (unsigned i = 0, left = stretch->users; i < nonlocal_high && left; i++)
+        if (nonlocal_slots[i].stretch == stretch) { nonlocal_slots[i].stretch = NULL; nonlocal_live_note(i); left--; }
     free(stretch->bytes);
     free(stretch);
-    longjmp(nonlocal_slots[slot].native, value);
+    longjmp(nonlocal_cold[slot].native, value);
 }
 
 static __attribute__((noinline, noreturn)) void nonlocal_resume(unsigned slot, int value) {
@@ -238,10 +329,12 @@ static nonlocal_status guest_longjmp(uint32_t buffer, uint32_t value, void (*bef
     if (words[8] != NONLOCAL_COOKIE || words[9] != 0u) return NONLOCAL_BAD_BUFFER;
     unsigned slot = NONLOCAL_SLOTS;
     const pthread_t self = pthread_self();
-    for (unsigned i = 0; i < nonlocal_high; i++)
-        if (nonlocal_slots[i].filled && !memcmp(nonlocal_slots[i].words, words, sizeof words) &&
-            (slot == NONLOCAL_SLOTS || nonlocal_slots[i].used > nonlocal_slots[slot].used))
-            slot = i;
+    const uint32_t hash = nonlocal_words_hash(words);
+    if (nonlocal_buckets_ready) /* every filled slot is in its bucket: the most recent match */
+        for (uint16_t i = nonlocal_bucket[hash % NONLOCAL_BUCKETS]; i != NONLOCAL_NONE; i = nonlocal_chain[i])
+            if (nonlocal_slots[i].filled && nonlocal_slots[i].words_hash == hash && !memcmp(nonlocal_cold[i].words, words, sizeof words) &&
+                (slot == NONLOCAL_SLOTS || nonlocal_slots[i].used > nonlocal_slots[slot].used))
+                slot = i;
     if (slot == NONLOCAL_SLOTS) return NONLOCAL_NOT_ARMED;
     if (words[4] != nonlocal_slots[slot].guest_sp || !pthread_equal(nonlocal_slots[slot].thread, self))
         return NONLOCAL_FRAME_GONE;
@@ -250,12 +343,13 @@ static nonlocal_status guest_longjmp(uint32_t buffer, uint32_t value, void (*bef
     if (stretch) {
         /* Saved frames: the resumer must stand where the frame above them stood, which is
          * where the context it armed last returns to. */
-        unsigned resumer = NONLOCAL_SLOTS;
-        for (unsigned i = 0; i < nonlocal_high; i++)
+        unsigned resumer = NONLOCAL_SLOTS; /* filled slots are armed: the first match from the tail is the most recent */
+        for (uint16_t i = nonlocal_tail; i != NONLOCAL_NONE; i = nonlocal_prev[i])
             if (nonlocal_slots[i].filled && !nonlocal_slots[i].stretch && pthread_equal(nonlocal_slots[i].thread, self) &&
-                nonlocal_slots[i].native_frame >= cfa &&
-                (resumer == NONLOCAL_SLOTS || nonlocal_slots[i].used > nonlocal_slots[resumer].used))
+                nonlocal_slots[i].native_frame >= cfa) {
                 resumer = i;
+                break;
+            }
         if (resumer == NONLOCAL_SLOTS || nonlocal_slots[resumer].native_frame != stretch->high) return NONLOCAL_FRAME_GONE;
         {
             static int trace = -1;
@@ -279,9 +373,8 @@ static nonlocal_status guest_longjmp(uint32_t buffer, uint32_t value, void (*bef
     const uintptr_t here = nonlocal_stack_here();
     if (!stretch && !nonlocal_save(here, nonlocal_slots[slot].native_frame, nonlocal_slots[slot].site)) return NONLOCAL_FRAME_GONE;
     if (stretch) {
-        for (unsigned i = 0; i < nonlocal_high; i++)
-            if (i != slot && nonlocal_slots[i].stretch != stretch && nonlocal_live_inside(i, here, stretch->high, self))
-                nonlocal_release(i);
+        NONLOCAL_FOR_LIVE(i, if (i != slot && nonlocal_slots[i].stretch != stretch && nonlocal_live_inside(i, here, stretch->high, self))
+                nonlocal_release(i);)
     }
     g_ebp = words[0];
     g_seh_ebp = words[0];
@@ -291,9 +384,27 @@ static nonlocal_status guest_longjmp(uint32_t buffer, uint32_t value, void (*bef
     g_esp = words[4] + 4u; /* after the call returns; cdecl, so the caller pops the arguments */
     g_eax = value ? value : 1u;
     nonlocal_slots[slot].used = ++nonlocal_clock;
+    nonlocal_append(slot);
+    {   /* PSYNX_NONLOCAL_STATS=1: slots in use, jumps and the stack bytes they copy, every 2,000 jumps. */
+        static int stats = -1;
+        static uint64_t jumps, saved_bytes, restored_bytes;
+        if (stats < 0) { const char *s = getenv("PSYNX_NONLOCAL_STATS"); stats = s && *s == '1'; }
+        if (stats) {
+            jumps++;
+            if (stretch) restored_bytes += stretch->high - stretch->low;
+            else saved_bytes += nonlocal_slots[slot].native_frame - here;
+            if (jumps % 2000u == 0) {
+                unsigned filled = 0, armed = 0;
+                for (unsigned i = 0; i < nonlocal_high; i++) { filled += nonlocal_slots[i].filled != 0; armed += nonlocal_slots[i].buffer != 0; }
+                fprintf(stderr, "nonlocal: %llu jumps, slots high %u, armed %u, filled %u, setjmps %llu, saved %llu KB, restored %llu KB\n",
+                        (unsigned long long)jumps, nonlocal_high, armed, filled, (unsigned long long)nonlocal_clock,
+                        (unsigned long long)(saved_bytes >> 10), (unsigned long long)(restored_bytes >> 10));
+            }
+        }
+    }
     if (before_jump) before_jump(words[5]);
     if (stretch) nonlocal_resume(slot, (int)g_eax);
-    longjmp(nonlocal_slots[slot].native, (int)g_eax);
+    longjmp(nonlocal_cold[slot].native, (int)g_eax);
 }
 
 #endif

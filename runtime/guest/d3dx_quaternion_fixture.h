@@ -15,13 +15,14 @@
  * leaves the output untouched.
  */
 #include <fenv.h>
+#include "fp_status_hold.h"
 #include <math.h>
 static float cpp_quaternion_single(double value){volatile float stored=(float)value;return stored;}
 static int cpp_quaternion_finite(float value){uint32_t word;memcpy(&word,&value,4);return (word&0x7f800000u)!=0x7f800000u;}
 static int cpp_quaternion_rotation_matrix(const uint32_t input[16],uint32_t output[4],uint16_t control){
     if(control!=0x27fu || fegetround()!=FE_TONEAREST)return 0;
     for(unsigned i=0;i<16;i++)if((input[i]&0x7f800000u)==0x7f800000u)return 0;
-    fenv_t saved;if(feholdexcept(&saved))return 0;
+    psynx_fp_status saved;if(psynx_fp_hold(&saved))return 0;
     float m[16],q[4];memcpy(m,input,sizeof m);
     const float t=cpp_quaternion_single((double)m[0]+(double)m[5]+(double)m[10]);
     float s,r;
@@ -53,6 +54,6 @@ static int cpp_quaternion_rotation_matrix(const uint32_t input[16],uint32_t outp
     }
     int finite=cpp_quaternion_finite(t)&cpp_quaternion_finite(s)&cpp_quaternion_finite(r);
     for(unsigned i=0;i<4;i++)finite&=cpp_quaternion_finite(q[i]);
-    if(fesetenv(&saved) || !finite)return 0;
+    if(psynx_fp_restore(&saved) || !finite)return 0;
     memcpy(output,q,sizeof q);return 1;
 }

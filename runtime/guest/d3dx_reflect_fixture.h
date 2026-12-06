@@ -3,6 +3,7 @@
  * Newton step. Its squared norm accumulates (x*x + z*z) + y*y.
  * Each multiplication and addition rounds separately in single precision. */
 #include <fenv.h>
+#include "fp_status_hold.h"
 #include <float.h>
 #include "d3dx_rsqrtss.h"
 
@@ -10,8 +11,8 @@ static int cpp_matrix_reflect(const uint32_t words[4], uint32_t matrix[16]) {
     for (unsigned i = 0; i < 4; ++i)
         if ((words[i] & 0x7f800000u) == 0x7f800000u) return 0;
     if (fegetround() != FE_TONEAREST) return 0;
-    fenv_t saved;
-    if (feholdexcept(&saved)) return 0;
+    psynx_fp_status saved;
+    if (psynx_fp_hold(&saved)) return 0;
     float plane[4];
     memcpy(plane, words, sizeof plane);
     volatile float xx = plane[0] * plane[0];
@@ -38,5 +39,5 @@ static int cpp_matrix_reflect(const uint32_t words[4], uint32_t matrix[16]) {
             }
         }
     }
-    return fesetenv(&saved) == 0;
+    return psynx_fp_restore(&saved) == 0;
 }

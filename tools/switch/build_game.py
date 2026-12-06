@@ -133,7 +133,7 @@ def build(out, whole_game, profile_path, sound=None, full_abi_check=False, profi
     report = dict(version=VERSION, profile=str(profile_path), profile_sha256=sha256(profile_path),
                   sound=str(sound) if sound is not None else None,
                   abi_check="full" if full_abi_check else "stack pointer only",
-                  profile_markers=bool(profile_markers), pgo=pgo, lto=bool(lto),
+                  profile_markers=bool(profile_markers), pgo=str(pgo) if pgo else None, lto=bool(lto),
                   whole_game=str(whole_game), program_build=str(path.parent), game_state=state,
                   files={n: dict(sha256=sha256(out / n), bytes=(out / n).stat().st_size) for n in names},
                   build_id=[line.split(":", 1)[1].strip() for line in build_id.splitlines() if "Build ID" in line],

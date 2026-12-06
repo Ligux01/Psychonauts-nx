@@ -79,6 +79,52 @@ __attribute__((noinline, cold, unused)) static double recomp_fp_round24_cold(dou
  * branch out of line (same values). */
 #undef RECOMP_FP_PC
 #define RECOMP_FP_PC(x) (__builtin_expect((g_fp_control_word & 0x300u) != 0, 1) ? (double)(x) : recomp_fp_round24_cold(x))
+/* SSE registers in a fast function that uses them (fast_functions.py): locals r_xmm0..r_xmm7 like
+ * the integer registers, and the translator's 16- and 8-byte SSE memory moves on plain memory. Its
+ * own XMM_MEM, XMM_STORE and half moves are functions that read and write through the volatile
+ * MEM32 (they were defined before any fast function rebinds it), so a fast function rebinds them to
+ * these. Same bytes in the same order of lanes; plain, as every other access of a fast function. */
+static inline RecompXmm recomp_fast_xmm_mem(uintptr_t p) { RecompXmm r; __builtin_memcpy(&r, (const void *)p, 16); return r; }
+static inline void recomp_fast_xmm_store(uintptr_t p, RecompXmm v) { __builtin_memcpy((void *)p, &v, 16); }
+static inline void recomp_fast_xmm_load_half(RecompXmm *dst, uintptr_t p, int high) { __builtin_memcpy(&dst->u[high * 2], (const void *)p, 8); }
+static inline void recomp_fast_xmm_store_half(uintptr_t p, RecompXmm src, int high) { __builtin_memcpy((void *)p, &src.u[high * 2], 8); }
+/* The packed arithmetic and lane moves the fast functions use, on GCC vector types: the translator's
+ * forms are lane-by-lane C over the union, which both compilers turned into integer moves through the
+ * stack (the hottest SSE function, a 4x4 matrix product of 75 instructions, became 441 on the desktop).
+ * The same IEEE operation per lane (multiply, add, subtract: each lane rounded once, no contraction
+ * in ISO C mode; the host's flush and NaN settings apply to vector and scalar instructions alike on
+ * x86-64 SSE and AArch64), and the same bits moved for the shuffles. */
+typedef float recomp_fast_v4f __attribute__((vector_size(16)));
+typedef uint32_t recomp_fast_v4u __attribute__((vector_size(16)));
+static inline recomp_fast_v4f recomp_fast_xmm_vf(RecompXmm x) { recomp_fast_v4f v; __builtin_memcpy(&v, &x, 16); return v; }
+static inline recomp_fast_v4u recomp_fast_xmm_vu(RecompXmm x) { recomp_fast_v4u v; __builtin_memcpy(&v, &x, 16); return v; }
+static inline RecompXmm recomp_fast_xmm_of_f(recomp_fast_v4f v) { RecompXmm x; __builtin_memcpy(&x, &v, 16); return x; }
+static inline RecompXmm recomp_fast_xmm_of_u(recomp_fast_v4u v) { RecompXmm x; __builtin_memcpy(&x, &v, 16); return x; }
+static inline RecompXmm recomp_fast_xmm_add(RecompXmm a, RecompXmm b) { return recomp_fast_xmm_of_f(recomp_fast_xmm_vf(a) + recomp_fast_xmm_vf(b)); }
+static inline RecompXmm recomp_fast_xmm_sub(RecompXmm a, RecompXmm b) { return recomp_fast_xmm_of_f(recomp_fast_xmm_vf(a) - recomp_fast_xmm_vf(b)); }
+static inline RecompXmm recomp_fast_xmm_mul(RecompXmm a, RecompXmm b) { return recomp_fast_xmm_of_f(recomp_fast_xmm_vf(a) * recomp_fast_xmm_vf(b)); }
+/* shufps: lanes 0-1 from a, 2-3 from b, two bits of imm each. */
+static inline RecompXmm recomp_fast_xmm_shuffle(RecompXmm a, RecompXmm b, uint32_t imm) {
+    const recomp_fast_v4u mask = {imm & 3u, (imm >> 2) & 3u, 4u + ((imm >> 4) & 3u), 4u + ((imm >> 6) & 3u)};
+    return recomp_fast_xmm_of_u(__builtin_shuffle(recomp_fast_xmm_vu(a), recomp_fast_xmm_vu(b), mask));
+}
+/* unpcklps: a0 b0 a1 b1. */
+static inline RecompXmm recomp_fast_xmm_unpack_low(RecompXmm a, RecompXmm b) {
+    const recomp_fast_v4u mask = {0u, 4u, 1u, 5u};
+    return recomp_fast_xmm_of_u(__builtin_shuffle(recomp_fast_xmm_vu(a), recomp_fast_xmm_vu(b), mask));
+}
+/* movss from memory: the float's bits in lane 0, the others zero. */
+static inline RecompXmm recomp_fast_xmm_scalar(float v) {
+    uint32_t bits; __builtin_memcpy(&bits, &v, 4);
+    const recomp_fast_v4u r = {bits, 0u, 0u, 0u};
+    return recomp_fast_xmm_of_u(r);
+}
+#define RECOMP_FAST_XMM_MEM(a) recomp_fast_xmm_mem(RECOMP_FAST_PTR(a))
+#define RECOMP_FAST_XMM_STORE(a, v) recomp_fast_xmm_store(RECOMP_FAST_PTR(a), (v))
+#define RECOMP_FAST_XMM_LOAD_LOW(dst, a) recomp_fast_xmm_load_half(&(dst), RECOMP_FAST_PTR(a), 0)
+#define RECOMP_FAST_XMM_LOAD_HIGH(dst, a) recomp_fast_xmm_load_half(&(dst), RECOMP_FAST_PTR(a), 1)
+#define RECOMP_FAST_XMM_STORE_LOW(a, src) recomp_fast_xmm_store_half(RECOMP_FAST_PTR(a), (src), 0)
+#define RECOMP_FAST_XMM_STORE_HIGH(a, src) recomp_fast_xmm_store_half(RECOMP_FAST_PTR(a), (src), 1)
 #define RECOMP_REGS_IN \
     const ptrdiff_t r_mem = g_xbox_mem_offset; (void)r_mem; \
     uint32_t r_eax = g_eax, r_ecx = g_ecx, r_edx = g_edx, r_esp = g_esp, r_ebx = g_ebx, r_esi = g_esi, r_edi = g_edi; \

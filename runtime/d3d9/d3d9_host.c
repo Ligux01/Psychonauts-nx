@@ -2668,12 +2668,36 @@ static struct {
 static unsigned char *render_arena;
 static size_t render_arena_head, render_arena_used;
 static uint64_t render_issued, render_done, render_last_present;
+/* The render thread is in pthread_cond_wait on render_wake (set and cleared under render_lock):
+ * only then does a new command need the signal. Before it sleeps, it watches render_issued for a
+ * short while (RENDER_SPIN_MS): the game posts its commands a few microseconds apart, and a
+ * sleep and wake per command is a system call and a thread switch each on the console. */
+static int render_sleeping;
+#define RENDER_SPIN_MS 0.05
 static unsigned render_space_waiters;
 static int render_mode = -1, render_failed;
 static char render_error[256];
 static pthread_t render_thread;
 static pthread_mutex_t render_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t render_wake = PTHREAD_COND_INITIALIZER, render_progress = PTHREAD_COND_INITIALIZER;
+/* With render_lock held: 1 when a command arrived while spinning (the lock is held again). */
+static int render_spin(void) {
+    const uint64_t done = render_done;
+    pthread_mutex_unlock(&render_lock);
+    const double until = host_milliseconds() + RENDER_SPIN_MS;
+    int arrived = 0;
+    for (unsigned i = 0; !arrived; i++) {
+        arrived = __atomic_load_n(&render_issued, __ATOMIC_ACQUIRE) != done;
+        if (!arrived && (i & 63u) == 63u && host_milliseconds() >= until) break;
+#if defined(__aarch64__)
+        __asm__ volatile("yield");
+#elif defined(__x86_64__) || defined(__i386__)
+        __builtin_ia32_pause();
+#endif
+    }
+    pthread_mutex_lock(&render_lock);
+    return arrived || render_done != render_issued;
+}
 
 #ifndef PSYCH_D3D9_NO_GPU
 #include "d3d9_warmup.h"
@@ -2753,15 +2777,23 @@ static void *render_main(void *unused) {
                 const long long ns = (long long)until.tv_nsec + (long long)(wait_ms * 1e6);
                 until.tv_sec += (time_t)(ns / 1000000000LL);
                 until.tv_nsec = (long)(ns % 1000000000LL);
+                render_sleeping = 1;
                 pthread_cond_timedwait(&render_wake, &render_lock, &until);
-            } else {
+                render_sleeping = 0;
+            } else if (!render_spin()) {
+                render_sleeping = 1;
                 pthread_cond_wait(&render_wake, &render_lock);
+                render_sleeping = 0;
             }
             split_add(&split_render_idle_us, host_milliseconds() - began);
         }
 #else
             const double began = host_milliseconds();
-            pthread_cond_wait(&render_wake, &render_lock);
+            if (!render_spin()) {
+                render_sleeping = 1;
+                pthread_cond_wait(&render_wake, &render_lock);
+                render_sleeping = 0;
+            }
             split_add(&split_render_idle_us, host_milliseconds() - began);
         }
 #endif
@@ -2829,13 +2861,13 @@ static int render_queue(RenderRun run, const void *args, size_t size,
         render_arena_head = at + padded;
         render_arena_used += bytes;
     }
-    const int wake = render_done == render_issued;
+    const int wake = render_sleeping;
     const unsigned slot = (unsigned)(render_issued % RENDER_COMMANDS);
     render_ring[slot].run = run;
     render_ring[slot].args = size ? render_arena + at : args;
     render_ring[slot].bytes = bytes;
     render_ring[slot].reply = reply;
-    render_issued++;
+    __atomic_store_n(&render_issued, render_issued + 1, __ATOMIC_RELEASE); /* read without the lock by render_spin */
     if (present) render_last_present = render_issued;
     if (wake) pthread_cond_signal(&render_wake);
     return 1;
@@ -3062,10 +3094,18 @@ void __gcov_dump(void);
 void __gcov_reset(void);
 __attribute__((weak)) unsigned psychonauts_pgo_files(void); /* runtime/switch/switch_main.c */
 static void pgo_write_counts(void) {
-    static double last = -1.0;
+    static double last = -1.0, every = -1.0;
+    if (every < 0.0) {
+        every = 300000.0;
+#ifndef __SWITCH__
+        /* PSYNX_PGO_EVERY_MS (desktop training runs, which end at a time limit): a shorter period. */
+        const char *e = getenv("PSYNX_PGO_EVERY_MS");
+        if (e && atof(e) > 0.0) every = atof(e);
+#endif
+    }
     const double now = host_milliseconds();
     if (last < 0.0) last = now;
-    if (now - last < 300000.0) return;
+    if (now - last < every) return;
     last = now;
     __gcov_dump();
     __gcov_reset();

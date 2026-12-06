@@ -68,8 +68,8 @@ on the Switch.
 the speeds Nintendo's own games use (never faster), and writes saves safely: if the battery dies
 while saving, your previous save is kept.
 
-**How fast is it?** Since 0.5.5 most of the game runs at about 30 FPS or a little above, without
-overclocking; busy areas can still drop to about 20-25 FPS for a moment. The limit is the Switch's
+**How fast is it?** Since 0.5.6 the camp runs at about 40 FPS (30 in 0.5.5), without overclocking;
+the busiest areas can still drop to about 22-25 FPS. The limit is the Switch's
 processor running the game's own code, so graphics settings change little; it is being worked on.
 If you overclock with sys-clk, the game keeps your higher speed. To save
 what it can, the Switch starts with the low [performance preset](presets/performance/DisplaySettings.ini):
@@ -99,7 +99,9 @@ If someone sold it to you, or it came from somewhere else, it may be changed or 
 
 ## Build it yourself (optional)
 
-You do not need this: the release above is the same program. To make it from your own copy
+You do not need this: the release above is the same code. (The release is also compiled with a
+speed profile recorded in test runs, which only fits a build made in the original folder, so a
+build of your own runs a little slower.) To make it from your own copy
 instead, on a Windows 10/11 PC with Psychonauts in Steam: download this page (green **Code**
 button → **Download ZIP**), unzip it and double-click **`Build for Switch.bat`**. It installs
 what it needs (Ubuntu inside Windows, about 2 GB), builds in about 25 minutes, and can copy the

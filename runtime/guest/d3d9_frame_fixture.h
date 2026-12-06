@@ -311,6 +311,35 @@ static void sound_counter_tick(void);
 /* Diagnosis (finding game state such as the player's position): PSYNX_MEMDUMP="P1,P2,..." with
  * PSYNX_MEMDUMP_DIR writes the guest's readable non-zero pages at those presents (counted from 1)
  * to DIR/memory-P.bin, rows of address + 4096 bytes. Reads only; the run is otherwise unchanged. */
+#if defined(SH2_SOUND_DLLS) && !defined(__SWITCH__)
+static uint32_t sound_guest_call(uint32_t function,unsigned count,const uint32_t *arguments,int stdcall);
+/* PSYNX_LUA_AT="PRESENT:chunk" (desktop diagnosis, not in recorded runs): at that present, the
+ * game's own lua_dostring (0x006B0CA0) runs `chunk` on the game's Lua state (the script manager at
+ * [0x78BC20]+0x9A34 keeps it at +8), as a level script would; the result goes to the log. Used to
+ * reach script paths without walking there (the camp store's date("%m/%d"), 2026-12-05). */
+static void cpp_lua_at_present(uint32_t presents) {
+    static uint32_t when; static const char *chunk; static int parsed;
+    if (!parsed) {
+        parsed = 1;
+        const char *text = getenv("PSYNX_LUA_AT"), *recording = getenv("PSYCHONAUTS_RECORD_DIR");
+        if (text && *text && !(recording && *recording)) {
+            char *end; when = (uint32_t)strtoul(text, &end, 10);
+            if (*end == ':') chunk = end + 1; else fprintf(stderr, "PSYNX_LUA_AT: expected PRESENT:chunk\n");
+        }
+    }
+    if (!chunk || presents != when) return;
+    const uint32_t game = process_access(0x78BC20u, 4, 1) ? MEM32(0x78BC20u) : 0u;
+    const uint32_t manager = game + 0x9A34u, state = game && process_access(manager + 8u, 4, 1) ? MEM32(manager + 8u) : 0u;
+    const size_t length = strlen(chunk);
+    const uint32_t text = state ? galloc((uint32_t)length + 1u) : 0u;
+    if (!text) { fprintf(stderr, "lua at present %u: no script state yet\n", presents); return; }
+    memcpy((void *)XBOX_PTR(text), chunk, length + 1);
+    const uint32_t arguments[2] = {state, text};
+    fprintf(stderr, "lua at present %u: %s\n", presents, chunk);
+    const uint32_t result = sound_guest_call(0x006B0CA0u, 2, arguments, 0);
+    fprintf(stderr, "lua at present %u: lua_dostring returned %d\n", presents, (int)result);
+}
+#endif
 static void cpp_memory_dump_at_present(void) {
     static uint32_t presents, wanted[16], count;static int parsed;
     if (!parsed) {
@@ -322,6 +351,9 @@ static void cpp_memory_dump_at_present(void) {
         }
     }
     presents++;
+#if defined(SH2_SOUND_DLLS) && !defined(__SWITCH__)
+    cpp_lua_at_present(presents);
+#endif
     /* The route-finding autopilot (d3d9_host.h) steers from the player record (build/project/notes/m7.md). */
     /* PSYNX_AUTOPILOT_RECORD: the player's position (x, y, z floats); 0x100281E8 after loading the
      * Kids' Cabins autosave (build/project/notes/m7.md). */

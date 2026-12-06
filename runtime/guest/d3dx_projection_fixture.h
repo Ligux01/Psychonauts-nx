@@ -3,11 +3,12 @@
  * (manifests/windows/d3dx_perspective_windows_reference.json, tests/test_d3dx_perspective.py).
  * A result with an infinite or NaN element is refused (NaN bit patterns differ between host ISAs). */
 #include <fenv.h>
+#include "fp_status_hold.h"
 #include <math.h>
 static int cpp_projection_matrix(const uint32_t arguments[4],uint32_t output[16],
                                  uint16_t control) {
     if(control!=0x27fu || fegetround()!=FE_TONEAREST)return 0;
-    fenv_t saved;if(feholdexcept(&saved))return 0;
+    psynx_fp_status saved;if(psynx_fp_hold(&saved))return 0;
     float a[4];memcpy(a,arguments,sizeof a);
     /* Native D3DX40 stores FSINCOS outputs to binary32 before division.
        x87 PC53 arithmetic is rounded to binary32 at each original store. */
@@ -19,7 +20,7 @@ static int cpp_projection_matrix(const uint32_t arguments[4],uint32_t output[16]
     volatile float matrix[16]={0};
     matrix[0]=x;matrix[5]=y;matrix[10]=z;matrix[11]=-1.0f;
     matrix[14]=(float)((double)z*(double)a[2]);
-    if(fesetenv(&saved))return 0;
+    if(psynx_fp_restore(&saved))return 0;
     uint32_t words[16];memcpy(words,(const void *)matrix,sizeof words);
     for(unsigned i=0;i<16;i++)if((words[i]&0x7f800000u)==0x7f800000u)return 0; /* output left as it was */
     memcpy(output,words,sizeof words);

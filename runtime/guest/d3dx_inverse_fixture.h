@@ -11,6 +11,7 @@
  * observation is rejected before admission.
  */
 #include <fenv.h>
+#include "fp_status_hold.h"
 #include "d3dx_rcpss_table.h"
 static int cpp_rcpss_word(uint32_t in,uint32_t *out) {
     const uint32_t exponent=(in>>23)&255u;
@@ -107,10 +108,10 @@ static int cpp_camera_inverse(const uint32_t input[16],uint32_t output[16],
                               uint32_t *determinant,uint16_t control) {
     if(control!=0x27fu || fegetround()!=FE_TONEAREST)return 0;
     for(unsigned i=0;i<16;i++)if((input[i]&0x7f800000u)==0x7f800000u)return 0;
-    fenv_t saved;if(feholdexcept(&saved))return 0;
+    psynx_fp_status saved;if(psynx_fp_hold(&saved))return 0;
     float in[16],out[16],det=0;memcpy(in,input,64);
     const int ok=cpp_d3dx_inverse_body(in,out,&det);
-    if(fesetenv(&saved) || !ok)return 0;
+    if(psynx_fp_restore(&saved) || !ok)return 0;
     if(ok<0)return 2;
     uint32_t words[16],det_word;memcpy(words,out,64);memcpy(&det_word,&det,4);
     for(unsigned i=0;i<16;i++)if((words[i]&0x7f800000u)==0x7f800000u)return 0;

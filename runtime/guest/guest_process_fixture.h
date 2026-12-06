@@ -56,17 +56,37 @@ static unsigned process_dll_region_count;
 /* Pages the guest committed in its own reservation; always read/write. */
 static struct {uint32_t va,size;} process_commits[1024];
 static unsigned process_commit_count;
-static int process_access(uint32_t va,uint32_t size,uint32_t permission) {
+/* Whether [va, va+size) is mapped with `permission` (1 read, 2 write, 4 execute): a fixed region,
+ * a sound DLL section or the guest's own commits holding the range. The answer is the OR of those
+ * tests and none has side effects, so the order of the tests does not change it; the regions and
+ * commits that answered last are tried first, inline (this check runs about 60,000 times a game
+ * frame; the out-of-line call and the scan in front of the commits were 3% of the desktop game
+ * thread, 2026-12-05), and process_access_scan does the full search. */
+static size_t process_last_region,process_prior_region;
+static unsigned process_last_commit;
+static int process_access_scan(uint32_t va,uint32_t size,uint32_t permission);
+static inline int process_access(uint32_t va,uint32_t size,uint32_t permission) {
+    const uint64_t end=(uint64_t)va+size;
+    if(__builtin_expect(size!=0 && end<=0x100000000ull,1)) {
+        if(va>=process_regions[process_last_region].va && end<=(uint64_t)process_regions[process_last_region].va+process_regions[process_last_region].size &&
+           (process_regions[process_last_region].permissions&permission)==permission)return 1;
+        if(va>=process_regions[process_prior_region].va && end<=(uint64_t)process_regions[process_prior_region].va+process_regions[process_prior_region].size &&
+           (process_regions[process_prior_region].permissions&permission)==permission)return 1;
+        if(!(permission&~3u) && process_last_commit<process_commit_count && va>=process_commits[process_last_commit].va &&
+           end<=(uint64_t)process_commits[process_last_commit].va+process_commits[process_last_commit].size)return 1;
+    }
+    return process_access_scan(va,size,permission);
+}
+__attribute__((noinline)) static int process_access_scan(uint32_t va,uint32_t size,uint32_t permission) {
     if(!size || (uint64_t)va+size>0x100000000ull)return 0;
     /* The fixed regions first: most checks are there, and they never overlap the commits. They
-     * never change, so the one that answered last is tried first (the same answer: a region
-     * that holds the range with the permissions is enough, whichever it is). */
-    static size_t last_region;
-    if(va>=process_regions[last_region].va && (uint64_t)va+size<=(uint64_t)process_regions[last_region].va+process_regions[last_region].size &&
-       (process_regions[last_region].permissions&permission)==permission)return 1;
+     * never change, so the two that answered last are tried first (above). */
     for(size_t i=0;i<sizeof(process_regions)/sizeof(*process_regions);i++)
         if(va>=process_regions[i].va && (uint64_t)va+size<=(uint64_t)process_regions[i].va+process_regions[i].size &&
-           (process_regions[i].permissions&permission)==permission){last_region=i;return 1;}
+           (process_regions[i].permissions&permission)==permission) {
+            if(i!=process_last_region){process_prior_region=process_last_region;process_last_region=i;}
+            return 1;
+        }
 #ifdef SH2_SOUND_DLLS
     for(unsigned i=0;i<process_dll_region_count;i++)
         if(va>=process_dll_regions[i].va && (uint64_t)va+size<=(uint64_t)process_dll_regions[i].va+process_dll_regions[i].size &&
@@ -75,11 +95,14 @@ static int process_access(uint32_t va,uint32_t size,uint32_t permission) {
     /* The guest grows reservations in steps, so one buffer may cross adjacent commits. */
     if(!(permission&~3u)) {
         const uint64_t end=(uint64_t)va+size;uint64_t cursor=va;
+        /* process_last_commit: the commit that held the start of the last range checked; most
+         * ranges lie inside one commit (the game's heap). Whatever row it names now, the range is
+         * checked against that row as it is (above). */
         for(unsigned step=0;step<=process_commit_count;step++) {
             int moved=0;
             for(unsigned i=0;i<process_commit_count;i++) {
                 const uint64_t last=(uint64_t)process_commits[i].va+process_commits[i].size;
-                if(cursor>=process_commits[i].va && cursor<last){cursor=last;moved=1;break;}
+                if(cursor>=process_commits[i].va && cursor<last){if(cursor==va)process_last_commit=i;cursor=last;moved=1;break;}
             }
             if(cursor>=end)return 1;
             if(!moved)break;

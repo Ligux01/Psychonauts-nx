@@ -127,7 +127,18 @@ static uint32_t vorbis_read(uint32_t sp){
     const uint32_t buffer=MEM32(sp+8),length=MEM32(sp+12),stream=MEM32(sp+28);
     if(length>0x100000u||!process_access(buffer,length,3)||(stream&&!process_access(stream,4,3)))lock_stop_at(8,process_crt_target);
     static char host[0x100000];int bitstream=0;
+    /* PSYNX_VORBIS_STATS=1: decoding cost (calls, seconds of sound made, host milliseconds), every 4,000 reads. */
+    static int stats=-1;static uint64_t calls;static double audio_s,spent_ms;
+    if(stats<0)stats=getenv("PSYNX_VORBIS_STATS")!=NULL;
+    struct timespec t0;if(stats)clock_gettime(CLOCK_MONOTONIC,&t0);
     const long got=ov_read(&vorbis_files[k].file,host,(int)length,(int)MEM32(sp+16),(int)MEM32(sp+20),(int)MEM32(sp+24),&bitstream);
+    if(stats){
+        struct timespec t1;clock_gettime(CLOCK_MONOTONIC,&t1);
+        spent_ms+=(double)(t1.tv_sec-t0.tv_sec)*1e3+(double)(t1.tv_nsec-t0.tv_nsec)/1e6;
+        const vorbis_info *info=ov_info(&vorbis_files[k].file,-1);
+        if(got>0&&info&&info->rate>0)audio_s+=(double)got/((double)MEM32(sp+20)*info->channels*info->rate);
+        if(++calls%4000u==0)fprintf(stderr,"vorbisfile: %llu reads, %.1f s of sound in %.1f ms\n",(unsigned long long)calls,audio_s,spent_ms);
+    }
     if(got>0)memcpy((void *)XBOX_PTR(buffer),host,(size_t)got);
     if(stream)MEM32(stream)=(uint32_t)bitstream;
     return (uint32_t)got;

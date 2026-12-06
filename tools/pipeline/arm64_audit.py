@@ -129,16 +129,22 @@ def target_settings(target):
         # PSYNX_COVERAGE=1: measurement only (gcov line counts of the generated code).
         if os.environ.get("PSYNX_COVERAGE")=="1":return compiler,["-m64",*FAST_FUNCTIONS,"--coverage"],["--coverage"],[]
         pgo_c,pgo_l=pgo_flags()
+        # PSYNX_SWITCH_SHAPE=1 (desktop profile training for the Switch build): the Switch's per-call
+        # check (stack pointer only), so translated functions have the Switch build's control flow
+        # and the counts a desktop run writes match its functions.
+        shape=switch_abi_flags() if os.environ.get("PSYNX_SWITCH_SHAPE")=="1" else []
         # GCC 14 and later make int-to-pointer conversions errors (as the Switch compiler above);
         # GCC 13, which built the earlier verified desktop configurations, warned.
-        return compiler,["-m64",*FAST_FUNCTIONS,*pgo_c,*gcc14_flags(compiler)],pgo_l,[]
+        return compiler,["-m64",*FAST_FUNCTIONS,*shape,*pgo_c,*gcc14_flags(compiler)],pgo_l,[]
     if target!="aarch64":raise ValueError("Unknown compilation target.")
     compiler=shutil.which("aarch64-linux-gnu-gcc")
     runner=shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
     missing=[name for name,value in (("aarch64-linux-gnu-gcc",compiler),("qemu-aarch64",runner)) if not value]
     if missing:raise ToolchainUnavailable("Missing: "+", ".join(missing))
     # Static Linux ELF avoids host/target dynamic-loader ambiguity.
-    return compiler,[*FAST_FUNCTIONS],["-static"],[runner]
+    # The same diagnostic level as the native GCC 14+ above (the cross GCC 15 makes int-to-pointer
+    # conversions errors too).
+    return compiler,[*FAST_FUNCTIONS,*gcc14_flags(compiler)],["-static"],[runner]
 
 
 def binary_name(opt,target="native"):

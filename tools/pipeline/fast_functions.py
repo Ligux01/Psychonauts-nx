@@ -78,6 +78,15 @@ REGISTERS = ('eax', 'ecx', 'edx', 'esp', 'ebx', 'esi', 'edi')
 CALLS = ('RECOMP_ABI_CALL', 'RECOMP_ICALL', 'RECOMP_ICALL_SAFE', 'RECOMP_ICALL_SAFE_AT', 'RECOMP_ITAIL',
          'RECOMP_TRACE_ENTER', 'RECOMP_TRACE_EXIT', 'RECOMP_TRACE_ESP')
 MEMORY = ('MEM8', 'MEM16', 'MEM32', 'SMEM8', 'SMEM16', 'SMEM32', 'SMEM64', 'MEMF', 'MEMD')
+# SSE registers (2026-12-05): in a function that names any, those it names are locals too, written
+# back (all of them: lane and helper writes are many forms) and read again at the same points as
+# the integer registers, and the translator's SSE memory moves go to plain memory; its packed
+# arithmetic and lane moves to the vector forms of runtime/guest/fast_functions/recomp_types.h.
+XMM_REGISTERS = tuple('xmm%d' % i for i in range(8))
+XMM_MEMORY = ('XMM_MEM', 'XMM_STORE', 'XMM_LOAD_LOW', 'XMM_LOAD_HIGH', 'XMM_STORE_LOW', 'XMM_STORE_HIGH')
+XMM_VECTOR = (('XMM_ADD', '(a, b)', 'recomp_fast_xmm_add(a, b)'), ('XMM_SUB', '(a, b)', 'recomp_fast_xmm_sub(a, b)'),
+              ('XMM_MUL', '(a, b)', 'recomp_fast_xmm_mul(a, b)'), ('XMM_SHUFFLE', '(a, b, i)', 'recomp_fast_xmm_shuffle(a, b, i)'),
+              ('XMM_UNPACK_LOW', '(a, b)', 'recomp_fast_xmm_unpack_low(a, b)'), ('XMM_SCALAR', '(v)', 'recomp_fast_xmm_scalar(v)'))
 MARK = 'RECOMP_REGS_IN'
 # A register is written where it is assigned, incremented or decremented, has its address taken,
 # or is the parameter of a macro of the translator's recomp_types.h that assigns it (every such
@@ -172,16 +181,24 @@ def _registers(body):
     code = code[:end] + 'RECOMP_REGS_SAVE(); ' + code[end:]
     written = [r for r in REGISTERS if _written(code, r)]
     used = [r for r in REGISTERS if re.search(r'\b%s\b' % r, code)]
-    names = REGISTERS + CALLS + MEMORY + ('RECOMP_REGS_SAVE', 'RECOMP_REGS_LOAD')
+    if re.search(r'\bg_xmm[0-7]\b', code):
+        raise ValueError('an SSE register named as its global')
+    xmm = [r for r in XMM_REGISTERS if re.search(r'\b%s\b' % r, code)]
+    names = REGISTERS + CALLS + MEMORY + ('RECOMP_REGS_SAVE', 'RECOMP_REGS_LOAD') + (tuple(xmm) + XMM_MEMORY + tuple(n for n, _, _ in XMM_VECTOR) if xmm else ())
     prefix = ''.join('#pragma push_macro("%s")\n#undef %s\n' % (n, n) for n in names)
-    prefix += '#define RECOMP_REGS_SAVE() ((void)(%s))\n' % ', '.join(['0'] + ['g_%s = r_%s' % (r, r) for r in written])
-    prefix += '#define RECOMP_REGS_LOAD() ((void)(%s))\n' % ', '.join(['0'] + ['r_%s = g_%s' % (r, r) for r in used])
-    prefix += ''.join('#define %s r_%s\n' % (n, n) for n in REGISTERS)
+    prefix += '#define RECOMP_REGS_SAVE() ((void)(%s))\n' % ', '.join(['0'] + ['g_%s = r_%s' % (r, r) for r in written + xmm])
+    prefix += '#define RECOMP_REGS_LOAD() ((void)(%s))\n' % ', '.join(['0'] + ['r_%s = g_%s' % (r, r) for r in used + xmm])
+    prefix += ''.join('#define %s r_%s\n' % (n, n) for n in REGISTERS + tuple(xmm))
     prefix += ''.join('#define %s %s_LOCALS\n' % (n, n) for n in CALLS)
     prefix += ''.join('#define %s(a) %s_PLAIN(a)\n' % (n, n) for n in MEMORY)
+    if xmm:
+        prefix += '#define XMM_MEM(a) RECOMP_FAST_XMM_MEM(a)\n#define XMM_STORE(a, v) RECOMP_FAST_XMM_STORE(a, v)\n'
+        prefix += ''.join('#define XMM_%s(x, a) RECOMP_FAST_XMM_%s(x, a)\n' % (n, n) for n in ('LOAD_LOW', 'LOAD_HIGH', 'STORE_LOW', 'STORE_HIGH'))
+        prefix += ''.join('#define %s%s %s\n' % form for form in XMM_VECTOR)
+    declare = ' RecompXmm %s;' % ', '.join('r_%s = g_%s' % (r, r) for r in xmm) if xmm else ''
     prefix += '#line %d\n' % (body[:head.start()].count('\n') + 1)
     suffix = ''.join('\n#pragma pop_macro("%s")' % n for n in names)
-    return body[:head.start()] + prefix + body[head.start():start] + ' ' + MARK + code + suffix
+    return body[:head.start()] + prefix + body[head.start():start] + ' ' + MARK + declare + code + suffix
 
 
 SHADOW_LIST = ROOT / "manifests/switch/frame_shadow_functions.json"

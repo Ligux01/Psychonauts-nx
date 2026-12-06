@@ -4,12 +4,13 @@
  * host ISAs. SSE status observation is rejected before admission.
  */
 #include <fenv.h>
+#include "fp_status_hold.h"
 static int cpp_vec4_transform(const uint32_t input[4],const uint32_t matrix[16],
                               uint32_t output[4],uint16_t control) {
     if(control!=0x27fu || fegetround()!=FE_TONEAREST)return 0;
     for(unsigned i=0;i<4;i++)if((input[i]&0x7f800000u)==0x7f800000u)return 0;
     for(unsigned i=0;i<16;i++)if((matrix[i]&0x7f800000u)==0x7f800000u)return 0;
-    fenv_t saved;if(feholdexcept(&saved))return 0;
+    psynx_fp_status saved;if(psynx_fp_hold(&saved))return 0;
     float v[4],m[16];memcpy(v,input,16);memcpy(m,matrix,64);
     volatile float result[4];
     for(unsigned i=0;i<4;i++) {
@@ -18,7 +19,7 @@ static int cpp_vec4_transform(const uint32_t input[4],const uint32_t matrix[16],
         volatile float wz=w+z,yx=y+x;
         result[i]=wz+yx;
     }
-    if(fesetenv(&saved))return 0;
+    if(psynx_fp_restore(&saved))return 0;
     uint32_t words[4];memcpy(words,(const void *)result,sizeof words);
     for(unsigned i=0;i<4;i++)if((words[i]&0x7f800000u)==0x7f800000u)return 0;
     memcpy(output,words,sizeof words);return 1;

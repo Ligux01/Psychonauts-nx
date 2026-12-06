@@ -13,6 +13,7 @@
  * results fail closed and leave the output untouched.
  */
 #include <fenv.h>
+#include "fp_status_hold.h"
 #include "d3dx_rsqrtss.h"
 
 static float cpp_lookat_single(double value){volatile float stored=(float)value;return stored;}
@@ -45,7 +46,7 @@ static int cpp_matrix_look_at_rh(const uint32_t eye_words[3],const uint32_t at_w
     if(control!=0x27fu || fegetround()!=FE_TONEAREST)return 0;
     for(unsigned i=0;i<3;i++)
         if(((eye_words[i]|0u)&0x7f800000u)==0x7f800000u||(at_words[i]&0x7f800000u)==0x7f800000u||(up_words[i]&0x7f800000u)==0x7f800000u)return 0;
-    fenv_t saved;if(feholdexcept(&saved))return 0;
+    psynx_fp_status saved;if(psynx_fp_hold(&saved))return 0;
     float eye[3],at[3],up[3];memcpy(eye,eye_words,12);memcpy(at,at_words,12);memcpy(up,up_words,12);
     float z[3]={cpp_lookat_single((double)eye[0]-(double)at[0]),cpp_lookat_single((double)eye[1]-(double)at[1]),
                 cpp_lookat_single((double)eye[2]-(double)at[2])};
@@ -63,6 +64,6 @@ static int cpp_matrix_look_at_rh(const uint32_t eye_words[3],const uint32_t at_w
     const float dot_z=cpp_lookat_single(((double)eye[0]*(double)z[0]+(double)z[1]*(double)eye[1])+(double)z[2]*(double)eye[2]);
     const float values[16]={x[0],y[0],z[0],0.0f, x[1],y[1],z[1],0.0f, x[2],y[2],z[2],0.0f, -dot_x,-dot_y,-dot_z,1.0f};
     for(unsigned i=0;i<16;i++)ok&=cpp_lookat_finite(values[i]);
-    if(fesetenv(&saved) || !ok)return 0;
+    if(psynx_fp_restore(&saved) || !ok)return 0;
     memcpy(output,values,sizeof values);return 1;
 }

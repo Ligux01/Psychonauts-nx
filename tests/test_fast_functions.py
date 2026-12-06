@@ -57,6 +57,31 @@ class FastFunctionTests(unittest.TestCase):
                 if register in written:
                     self.assertIn('g_%s = r_%s' % (register, register), save, written)
 
+    def test_sse_registers_local_when_named(self):
+        self.assertNotIn('r_xmm', self.out)  # no SSE in the body: nothing added
+        self.assertNotIn('XMM_MEM', self.out)
+        body = BODY.replace('    sub_00401000();', '    xmm1 = XMM_MEM(g_eax);\n    XMM_STORE_LOW(g_eax + 16, xmm1);\n'
+                            '    xmm3 = XMM_MUL(xmm3, xmm1);\n    sub_00401000();')
+        out = F.fast_function(body)
+        self.assertEqual(F.fast_function(out), out)
+        save = out.split('#define RECOMP_REGS_SAVE() ', 1)[1].split('\n', 1)[0]
+        load = out.split('#define RECOMP_REGS_LOAD() ', 1)[1].split('\n', 1)[0]
+        for register in ('xmm1', 'xmm3'):
+            self.assertIn('g_%s = r_%s' % (register, register), save)
+            self.assertIn('r_%s = g_%s' % (register, register), load)
+            self.assertIn('#define %s r_%s\n' % (register, register), out)
+        self.assertNotIn('xmm2', save + load)
+        self.assertIn('RECOMP_REGS_IN RecompXmm r_xmm1 = g_xmm1, r_xmm3 = g_xmm3;', out)
+        self.assertIn('#define XMM_MEM(a) RECOMP_FAST_XMM_MEM(a)\n', out)
+        self.assertIn('#define XMM_STORE_LOW(x, a) RECOMP_FAST_XMM_STORE_LOW(x, a)\n', out)
+        self.assertEqual(out.count('#pragma push_macro("xmm1")'), 1)
+        self.assertEqual(out.count('#pragma pop_macro("XMM_STORE_HIGH")'), 1)
+        self.assertIn('#define XMM_MUL(a, b) recomp_fast_xmm_mul(a, b)\n', out)
+        self.assertIn('#define XMM_SHUFFLE(a, b, i) recomp_fast_xmm_shuffle(a, b, i)\n', out)
+        self.assertEqual(out.count('#pragma pop_macro("XMM_SCALAR")'), 1)
+        with self.assertRaises(ValueError):
+            F.fast_function(body.replace('xmm3 = XMM_MUL', 'g_xmm3 = XMM_MUL'))
+
     def test_setjmp_functions_untouched(self):
         body = BODY.replace('return;', 'recomp_setjmp_slot(); return;')
         self.assertEqual(F.fast_function(body), body)
