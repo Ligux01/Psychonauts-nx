@@ -37,13 +37,18 @@ static void cpp_device_clear(uint32_t site, uint32_t ret, uint32_t token) {
     const uint32_t color = MEM32(sp + 16), stencil = MEM32(sp + 24);
     float depth;
     memcpy(&depth, (const void *)XBOX_PTR(sp + 20), sizeof depth);
-    /* Windows answers D3DERR_INVALIDCALL to malformed requests; those HRESULTs are not
-     * measured, so they stop: a count without rectangles or the reverse, unknown or empty
-     * flags, depth or stencil without a depth-stencil surface, depth outside 0 to 1. */
+    /* Stop on unmeasured inputs before checking the depth-stencil binding. */
     if ((count != 0) != (rects != 0) || !flags || (flags & ~7u) || count > 1024u ||
-        ((flags & 6u) && cpp_target_depth == CPP_TARGET_NO_DEPTH) || !(depth >= 0.0f && depth <= 1.0f) ||
+        !(depth >= 0.0f && depth <= 1.0f) ||
         (count && !process_access(rects, 16u * count, 1)))
         cpp_device_stop(site);
+    /* D3D9 rejects the entire call when a requested plane is missing.
+     * The device's implicit surface has stencil. Explicit surfaces can be depth-only. */
+    if (((flags & 6u) && cpp_target_depth == CPP_TARGET_NO_DEPTH) ||
+        ((flags & 4u) && cpp_target_depth >= 0 && cpp_plain_surface_desc[cpp_target_depth][0] != 75u)) {
+        cpp_di_return(ret, token, 7, 0x8876086cu); /* D3DERR_INVALIDCALL */
+        return;
+    }
 #ifdef PSYCH_D3D9_NATIVE
     for (uint32_t i = 0; i < (count ? count : 1u); i++) {
         uint32_t area[4];

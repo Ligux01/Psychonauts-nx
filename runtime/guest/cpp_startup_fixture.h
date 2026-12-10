@@ -381,6 +381,18 @@ static uint32_t cpp_strpbrk(uint32_t sp, uint32_t token)
     return found ? text + (uint32_t)(found - string) : 0;
 }
 #endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRCSPN)
+/* strcspn: the length of the longest start of a zero-terminated string that has no byte of a second
+   one (the terminators are not part of either set). Bytes, no locale. Reached in Thorney Towers'
+   upper floors, lab and roof (the whole-game training run, 2026-12-06). */
+static uint32_t cpp_strcspn(uint32_t sp, uint32_t token)
+{
+    if (!process_access(sp + 4, 8, 1))
+        lock_stop_at(8, token);
+    const char *string = cpp_checked_string(MEM32(sp + 4), 0x1000000u);
+    return (uint32_t)strcspn(string, cpp_checked_string(MEM32(sp + 8), 0x10000u));
+}
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)
 /* memchr(buffer, c, count): the first of `count` bytes equal to (unsigned char)c, or 0. It
    reads only up to the match, so only those bytes need to be readable. */
@@ -1168,6 +1180,9 @@ static void cpp_service_body(void) {
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRPBRK)
        && token!=CPP_IMPORT_STRPBRK
 #endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRCSPN)
+       && token!=CPP_IMPORT_STRCSPN
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)
        && token!=CPP_IMPORT_MEMCHR
 #endif
@@ -1867,6 +1882,11 @@ static void cpp_service_body(void) {
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRPBRK)
     if (token == CPP_IMPORT_STRPBRK) {
         result = cpp_strpbrk(sp, token);
+    } else
+#endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRCSPN)
+    if (token == CPP_IMPORT_STRCSPN) {
+        result = cpp_strcspn(sp, token);
     } else
 #endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)

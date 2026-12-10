@@ -17,6 +17,27 @@ static void file_trace(const char *name) {
 #ifdef __SWITCH__
     if (psychonauts_progress_file) psychonauts_progress_file(name);
 #endif
+    /* Every run's log names the level packs (*.ppf) as they open, so a hardware log says where its
+     * frame times were measured (release logs had no file names, 2026-12-06). A pack opened again
+     * right after itself is not repeated. */
+    {
+        size_t n = 0;
+        while (name[n]) n++;
+        if (n > 4 && name[n - 4] == '.' && (name[n - 3] | 32) == 'p' && (name[n - 2] | 32) == 'p' && (name[n - 1] | 32) == 'f') {
+            const char *base = name + n;
+            while (base > name && base[-1] != '\\' && base[-1] != '/') base--;
+            static char last[64];
+            size_t i = 0;
+            int same = 1;
+            for (; base[i] && i + 1 < sizeof last; i++) if ((last[i] | 32) != (base[i] | 32)) same = 0;
+            if (last[i]) same = 0;
+            if (!same) {
+                for (i = 0; base[i] && i + 1 < sizeof last; i++) last[i] = base[i];
+                last[i] = 0;
+                fprintf(stderr, "level pack: %s\n", last);
+            }
+        }
+    }
     static int trace = -1;
     if (trace < 0) { const char *t = getenv("PSYNX_TRACE_FILES"); trace = t && (*t == '1' || *t == '2') ? *t - '0' : 0; }
     if (!trace) return;

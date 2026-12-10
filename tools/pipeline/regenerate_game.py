@@ -74,12 +74,17 @@ def validate_range(pe,address,size,entries,path,quarantine=False):
  if not any(base+s.VirtualAddress<=address and address+size<=base+s.VirtualAddress+s.SizeOfRawData and s.Characteristics&0x20000000 for s in pe.sections):raise Rejected('invalid_boundary','not file-backed executable range')
  raw=pe.get_data(address-base,size);ins=list(md.disasm(raw,address));end=address+size
  if len(raw)!=size or sum(i.size for i in ins)!=size:raise Rejected('invalid_boundary','incomplete instruction decode')
- starts={i.address:i for i in ins};last=ins[-1];switches={}
+ starts={i.address:i for i in ins};last=ins[-1];switches={};post_body_switches=False
  iat={i.address:dict(dll=d.dll.decode(),name=i.name.decode()if i.name else'#'+str(i.ordinal))for d in getattr(pe,"DIRECTORY_ENTRY_IMPORT",[])for i in d.imports}
  is_iat=lambda op:op.type==C.x86.X86_OP_MEM and not op.mem.base and not op.mem.index and not op.mem.segment and op.mem.disp in iat
  if any(i.mnemonic=='jmp'and i.operands[0].type==C.x86.X86_OP_MEM and i.operands[0].mem.index for i in ins):
   from tools.pipeline.bounded_switch import recover
-  try:switches=recover(ins,pe,path)
+  try:
+   try:switches=recover(ins,pe,path)
+   except ValueError:
+    if not quarantine or not last.group(C.CS_GRP_RET):raise
+    switches=recover(ins,pe,path,post_body=True)
+    post_body_switches=True
   except ValueError as e:raise Rejected('unresolved_indirect_control_flow',str(e))
  tail=last.mnemonic=='jmp'and last.operands[0].type==C.x86.X86_OP_IMM and last.operands[0].imm in entries and not address<=last.operands[0].imm<end
  import_tail=len(ins)==1 and last.mnemonic=='jmp'and is_iat(last.operands[0])
@@ -112,6 +117,8 @@ def validate_range(pe,address,size,entries,path,quarantine=False):
    succ.append(i.address+i.size)
   nexts[i.address]=succ
  scope=A.seh3_scope(ins,pe,base)or A.seh4_scope(ins,pe,base)or A.cxx_scope(ins,pe,base)
+ if post_body_switches and (scope or any(address<=call['target']<end for call in calls)):
+  raise Rejected('unresolved_indirect_control_flow','post-body switch requires a single entry')
  reached=set();todo=[address,*(scope['entries']if scope else[])]
  while todo:
   a=todo.pop()
@@ -134,7 +141,7 @@ def validate_range(pe,address,size,entries,path,quarantine=False):
     if not quarantine:raise Rejected('invalid_boundary','unreachable/embedded data bytes')
     quarantined.add(first);break
    visited.add(a);a=i.operands[0].imm
- return dict(address=address,size=size,sha256=digest(raw),instructions=len(ins),calls=calls,imports=imports,indirect_calls=indirect,closed_switches=switches,exception_entries=scope['entries']if scope else[],tail_target=last.operands[0].imm if tail else None,quarantined=sorted(quarantined),ret_pop=sorted({i.operands[0].imm if i.operands else 0 for i in ins if i.mnemonic=='ret'}))
+ return dict(address=address,size=size,sha256=digest(raw),instructions=len(ins),calls=calls,imports=imports,indirect_calls=indirect,closed_switches=switches,exception_entries=scope['entries']if scope else[],tail_target=last.operands[0].imm if tail else None,quarantined=sorted(quarantined),ret_pop=sorted({i.operands[0].imm if i.operands else 0 for i in ins if i.mnemonic=='ret'}),**({'post_body_switches':True}if post_body_switches else {}))
 def crt_onexit_entry(pe):
  """Recover the callback registered by the CRT entry from its original PUSH/CALL."""
  base=pe.OPTIONAL_HEADER.ImageBase
@@ -462,6 +469,13 @@ def translate(catalog,out,live_calls=False,dll=False):
   if record is None:
    invalidations[reason]+=1;misses+=1;record=dict(key=k,address=a,status='failed',category=None);db.reset();abi.reset()
    try:
+    if r.get('post_body_switches'):
+     end=a+r['size']
+     instructions=ft.disasm.disassemble_function(ft._read_func_bytes(a,end),a,end)
+     if len(instructions)!=r['instructions'] or instructions[-1].end_address!=end:
+      raise Rejected('invalid_boundary','translator did not decode the certified switch body')
+     ft._recovered_cfg[a]=dict(end=end,instructions=instructions,
+         jump_tables={row['table']:row['targets'] for row in r['closed_switches'].values()})
     ft.lifter.unimplemented={};body=ft.translate_function(a,db[a])
     if ft._recovered_cfg.get(a,{}).get('end',a+r['size'])!=a+r['size']:raise Rejected('invalid_boundary','translator changed the certified range')
     if not body:raise Rejected('other_translation_failure','translator returned no body')

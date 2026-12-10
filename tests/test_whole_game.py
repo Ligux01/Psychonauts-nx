@@ -18,6 +18,23 @@ class WholeGameBoundaries(unittest.TestCase):
    with self.subTest(raw=raw),self.assertRaises(Rejected):self.check(bytes.fromhex(raw))
  def test_unresolved_direct_call_is_dependency_not_invented_callee(self):
   r=self.check(bytes.fromhex('e810000000c3'));self.assertEqual(len(r['calls']),1)
+ def test_post_body_register_switch_must_respect_bounds_and_guard(self):
+  import pefile
+  a=V.CODE
+  # cmp eax,1; ja default; jmp [eax*4+table]; arm0: ret; default: ret
+  code=bytes.fromhex('83f8017708ff2485')+struct.pack('<I',a+14)+b'\xc3\xc3'
+  f=self.out/'post-body-switch.exe'
+  for target,valid in ((a+12,True),(a+5,False),(a+14,False),(a+13+0x1000,False)):
+   with self.subTest(target=target):
+    V.write_synthetic_pe(code+struct.pack('<2I',target,a+13),f)
+    with pefile.PE(str(f)) as pe:
+     if valid:
+      row=validate_range(pe,a,len(code),{a},self.out/'unused.xbe',quarantine=True)
+      self.assertTrue(row['post_body_switches'])
+      self.assertEqual(row['closed_switches'][a+5]['targets'],[a+12,a+13])
+     else:
+      with self.assertRaises(Rejected):
+       validate_range(pe,a,len(code),{a},self.out/'unused.xbe',quarantine=True)
  def test_code_immediates_anchor_only_padded_frame_prologues_of_verified_candidates(self):
   import pefile
   from tools.pipeline.regenerate_game import code_immediates
