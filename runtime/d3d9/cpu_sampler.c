@@ -1,4 +1,4 @@
-/* Desktop CPU profile of the game's thread (Linux only; nothing elsewhere).
+/* Desktop CPU profile of the game's thread on x86-64 Linux.
  *
  * PSYNX_CPU_PROFILE=FILE: a timer on the game thread's own CPU time (timer_create with
  * CLOCK_THREAD_CPUTIME_ID, delivered to that thread) fires every millisecond of its CPU time and
@@ -9,7 +9,7 @@
  * tools/perf/read_cpu_profile.py). Debugger attach is not allowed on this machine
  * (ptrace_scope 1), and perf has no hardware counters under WSL.
  * Changes nothing in the run but the time the handler takes. */
-#if defined(__linux__)
+#if defined(__linux__) && defined(__x86_64__)
 #define _GNU_SOURCE
 #include <signal.h>
 #include <stdint.h>

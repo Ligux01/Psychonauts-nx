@@ -186,14 +186,13 @@ static void *guest_threads_host_main(void *argument) {
     guest_threads_returned();
     pthread_mutex_lock(&guest_baton);
     t->exit_code = g_eax;
-    /* The handle keeps the exit code; the slot and this host thread (its stack) go now. */
+    /* The handle keeps the exit code independently of the host thread. */
     if (t->handle && guest_thread_handles[t->handle].state == HANDLE_RUNNING) {
         guest_thread_handles[t->handle].state = HANDLE_ENDED;
         guest_thread_handles[t->handle].exit_code = g_eax;
     }
     if (guest_threads_trace()) fprintf(stderr, "thread %u (start %08X) returned\n", self, t->start);
-    pthread_detach(t->host);
-    t->state = THREAD_FREE;
+    t->state = THREAD_EXITED;
     unsigned next = guest_threads_pick();
     if (next == GUEST_THREAD_LIMIT) {
         pthread_mutex_unlock(&guest_baton);
@@ -210,20 +209,46 @@ static void *guest_threads_host_main(void *argument) {
     return NULL;
 }
 
+/* Join after taking the guest turn and with the baton mutex unlocked. The old worker
+ * has handed off the turn and needs no more guest execution. libnx's pthread_detach
+ * returns ENOSYS, so joining is required to reclaim the host stack before reuse. */
+static unsigned guest_threads_claim_slot(void) {
+    unsigned available = GUEST_THREAD_LIMIT;
+    for (unsigned slot = 1; slot < GUEST_THREAD_LIMIT; slot++) {
+        guest_thread *t = &guest_threads[slot];
+        if (t->state == THREAD_EXITED) {
+            int error = pthread_join(t->host, NULL);
+            if (!error) error = pthread_cond_destroy(&t->wake);
+            if (error) {
+                fprintf(stderr, "guest thread %u (%08X): host cleanup failed (%d)\n", slot, t->start, error);
+                guest_threads_stop(8, t->start);
+            }
+            t->state = THREAD_FREE;
+        }
+        if (available == GUEST_THREAD_LIMIT && t->state == THREAD_FREE) available = slot;
+    }
+    return available;
+}
+
 /* CreateThread(attributes, stack size, start, parameter, flags, &id). Returns the handle. */
 static uint32_t guest_threads_create(uint32_t attributes, uint32_t stack_size, uint32_t start, uint32_t parameter,
                                      uint32_t flags, uint32_t id_out) {
     guest_threads_init();
     if (attributes || flags || !guest_threads_lookup(start)) guest_threads_stop(8, start);
-    unsigned slot = 1;
-    while (slot < GUEST_THREAD_LIMIT && guest_threads[slot].state != THREAD_FREE) slot++;
-    if (slot == GUEST_THREAD_LIMIT) guest_threads_stop(8, start);
+    const unsigned slot = guest_threads_claim_slot();
+    if (slot == GUEST_THREAD_LIMIT) {
+        fprintf(stderr, "CreateThread (%08X): no free guest thread slots\n", start);
+        guest_threads_stop(8, start);
+    }
     unsigned record = guest_thread_handles_used;
     if (record < GUEST_THREAD_HANDLES)
         guest_thread_handles_used++;
     else /* all handed out: reuse a closed one */
         for (record = 1; record < GUEST_THREAD_HANDLES && guest_thread_handles[record].state != HANDLE_CLOSED; record++) {}
-    if (record == GUEST_THREAD_HANDLES) guest_threads_stop(8, start);
+    if (record == GUEST_THREAD_HANDLES) {
+        fprintf(stderr, "CreateThread (%08X): thread handle table full\n", start);
+        guest_threads_stop(8, start);
+    }
     uint32_t stack = stack_size ? (stack_size + 0xfffu) & ~0xfffu : GUEST_THREAD_DEFAULT_STACK;
     if (stack > GUEST_THREAD_SPAN - 0x1000u) guest_threads_stop(8, start);
     const uint32_t base = GUEST_THREAD_AREA + slot * GUEST_THREAD_SPAN;
@@ -254,8 +279,12 @@ static uint32_t guest_threads_create(uint32_t attributes, uint32_t stack_size, u
     pthread_attr_t attribute;
     pthread_attr_init(&attribute);
     pthread_attr_setstacksize(&attribute, 64u << 20); /* translated code recurses on the host stack */
-    if (host_thread_create(&t->host, &attribute, guest_threads_host_main, (void *)(uintptr_t)slot)) guest_threads_stop(8, start);
+    const int error = host_thread_create(&t->host, &attribute, guest_threads_host_main, (void *)(uintptr_t)slot);
     pthread_attr_destroy(&attribute);
+    if (error) {
+        fprintf(stderr, "CreateThread (%08X): host thread creation failed (%d)\n", start, error);
+        guest_threads_stop(8, start);
+    }
     if (guest_threads_trace()) fprintf(stderr, "thread %u (start %08X) created, handle record %u\n", slot, start, record);
     return GUEST_THREAD_HANDLE + 4u * record;
 }
@@ -280,6 +309,8 @@ static uint32_t guest_threads_exit_code(uint32_t handle) {
 static void guest_threads_close(uint32_t handle) {
     const unsigned record = guest_threads_record(handle);
     pthread_mutex_lock(&guest_baton);
+    if (guest_thread_handles[record].state == HANDLE_RUNNING)
+        guest_threads[guest_thread_handles[record].slot].handle = 0;
     guest_thread_handles[record].state = HANDLE_CLOSED;
     pthread_mutex_unlock(&guest_baton);
     if (guest_threads_trace()) fprintf(stderr, "thread handle record %u closed\n", record);

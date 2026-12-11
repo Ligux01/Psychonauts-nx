@@ -116,9 +116,7 @@ int main(int argc, char **argv) {
         MEM32(tib_b + 0x18) != tib_b || MEM32(tib_b + 0x20) != 0x2100 || MEM32(tib_b + 0x24) != 0x2109) {
         printf("FAIL thread block\n"); ok = 0;
     }
-    /* A long session starts more threads than there are slots (one per level load): closing a
-     * handle frees an ended thread's slot, and a thread closed while still running frees its
-     * own slot when it returns. Either way the 16-slot table never fills. */
+    /* Reuse the same host slot while retaining old guest handles and their exit codes. */
     if (!guest_threads_is_handle(a)) { printf("FAIL handle a\n"); ok = 0; }
     guest_threads_close(a);
     guest_threads_close(b);
@@ -128,7 +126,7 @@ int main(int argc, char **argv) {
         const uint32_t h = guest_threads_create(0, 0, 0x404000, i, 0, 0);
         if (i & 1) {
             guest_threads_close(h);          /* closed before it ran */
-            guest_threads_yield();           /* it runs, returns and frees its slot */
+            guest_threads_yield();           /* it runs and returns */
         } else {                             /* the game's loader threads: waited for, never closed */
             uint32_t c;
             while ((c = guest_threads_exit_code(h)) == GUEST_STILL_ACTIVE) {}
@@ -138,8 +136,20 @@ int main(int argc, char **argv) {
     }
     if (!guest_threads_is_handle(first) || guest_threads_exit_code(first) != 5) { printf("FAIL old handle\n"); ok = 0; }
     if (quick_runs != 40) { printf("FAIL quick runs %d\n", quick_runs); ok = 0; }
-    for (unsigned i = 1; i < GUEST_THREAD_LIMIT; i++)
-        if (guest_threads[i].state != THREAD_FREE) { printf("FAIL slot %u not freed\n", i); ok = 0; }
+    if (guest_threads[1].state != THREAD_EXITED || guest_threads_claim_slot() != 1 ||
+        guest_threads[1].state != THREAD_FREE) { printf("FAIL slot 1 not reaped\n"); ok = 0; }
+    if (guest_threads[2].state != THREAD_FREE) { printf("FAIL slot 2 not reaped\n"); ok = 0; }
+    /* At high water, the first closed record can be reused before its old worker runs. */
+    guest_thread_handles_used = GUEST_THREAD_HANDLES;
+    const uint32_t old = guest_threads_create(0, 0, 0x404000, 0, 0, 0);
+    guest_threads_close(old);
+    const uint32_t replacement = guest_threads_create(0, 0, 0x402000, 0, 0, 0);
+    if (replacement != old) { printf("FAIL expected handle reuse\n"); ok = 0; }
+    if (guest_threads_exit_code(replacement) != GUEST_STILL_ACTIVE) {
+        printf("FAIL old worker completed a replacement handle\n");
+        ok = 0;
+    }
+    if (guest_threads_exit_code(replacement) != 9) { printf("FAIL replacement exit code\n"); ok = 0; }
     if (ok) puts("guest threads passed");
     return ok ? 0 : 1;
 }

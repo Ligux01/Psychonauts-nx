@@ -2849,10 +2849,13 @@ static void cpp_service(void) {
     cpp_frame_calls.slowest_ticks=ticks;cpp_frame_calls.slowest_token=token;cpp_frame_calls.slowest_arg=arg;
     cpp_frame_calls.slowest_name[0]=0;
     /* A file handle names its file; a string argument (CreateFileA, GetFileAttributesA) is the name. */
+#ifdef SH2_WINDOW_CREATION
     const unsigned slot=(arg-0x0f080100u)/16u;
     if(arg>=0x0f080100u&&(arg-0x0f080100u)%16u==0&&slot<CPP_FILE_SLOTS&&cpp_files[slot].file)
         snprintf(cpp_frame_calls.slowest_name,sizeof cpp_frame_calls.slowest_name,"%s",cpp_files[slot].host);
-    else if(arg&&process_access(arg,1,1)){
+    else
+#endif
+    if(arg&&process_access(arg,1,1)){
         unsigned n=0,ended=0,path=0;
         while(n+1<sizeof cpp_frame_calls.slowest_name&&process_access(arg+n,1,1)){
             const uint8_t c=MEM8(arg+n);

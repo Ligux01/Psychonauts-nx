@@ -810,8 +810,7 @@ static uint32_t sound_time_set(uint32_t sp){
     const uint32_t delay=SOUND_ARG(0),callback=SOUND_ARG(2),user=SOUND_ARG(3),flags=SOUND_ARG(4);
     if(sound_timer.live||flags!=1u||!delay||!guest_threads_lookup(callback))SOUND_STOP();
     guest_threads_init();
-    unsigned slot=1;
-    while(slot<GUEST_THREAD_LIMIT&&guest_threads[slot].state!=THREAD_FREE&&guest_threads[slot].state!=THREAD_EXITED)slot++;
+    const unsigned slot=guest_threads_claim_slot();
     if(slot==GUEST_THREAD_LIMIT)SOUND_STOP();
     const uint32_t base=GUEST_THREAD_AREA+slot*GUEST_THREAD_SPAN,stack=GUEST_THREAD_DEFAULT_STACK,tib=base+stack;
     if(!guest_threads_commit(base,stack+0x1000u))SOUND_STOP();
