@@ -1,0 +1,9 @@
+{
+  "description": "Open Options and Sound with the left-stick cursor, toggle Subtitles with L3, then click OK to save.",
+  "input": "400:0x39:10,900:0x01:6",
+  "pad": "1170:0x0:6:0:32767,1176:0x0:4:0:15500,1210:0x40:4,1510:0x0:4:32767:0,1520:0x0:14:0:-32767,1540:0x40:4,2100:0x0:22:-32768:0,2130:0x40:6,2240:0x0:16:32767:0,2260:0x0:8:0:-32768,2290:0x40:6",
+  "seconds": 120,
+  "frame_every": 100,
+  "environment": {"PSYNX_MENU_CURSOR": "1"},
+  "expect": {"through_present": 2500}
+}

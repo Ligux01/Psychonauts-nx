@@ -143,7 +143,10 @@ void psych_d9_host_keyboard(uint8_t state[256]);
  * "PRESENT:BUTTONS[:COUNT[:LX[:LY[:RX[:RY]]]]],..." holds XInput buttons (0x hex or decimal) and
  * the sticks (decimal, Y up) for COUNT presents (default 3) from PRESENT on; an empty entry list ("-")
  * is a connected pad at rest. */
-int psych_d9_host_pad(unsigned index, uint8_t state[16]);
+int psych_d9_host_pad(unsigned index, uint8_t state[16], int menu_cursor);
+int psych_d9_host_pad_connected(unsigned index);
+/* Default on Switch. Desktop can opt in with PSYNX_MENU_CURSOR=1. */
+int psych_d9_host_menu_cursor_enabled(void);
 /* PSYNX_AUTOPILOT="START:X,Z[,R];@N;X,Z[,R];..." (diagnosis, route finding in roadmap M7): from present START,
  * pad 0 walks the player through the waypoints (world X and Z), closed loop on the player position
  * the guest reports each present (psych_d9_host_player_position; the record is set by
@@ -162,7 +165,7 @@ int psych_d9_host_autopilot_active(void);
  * (12 + n) as 0x80 pressed and 0 released. Events past `capacity` wait for the next call.
  * PSYNX_MOUSE_SCRIPT="PRESENT:DX:DY[:BUTTONS[:COUNT]],..." replaces the real mouse: from present
  * PRESENT for COUNT presents (default 1) each call moves by DX, DY and holds BUTTONS. */
-uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity);
+uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity, int menu_cursor);
 
 /* The calling thread is about to hand its turn to another game thread: give up the
  * OpenGL context so the next thread that needs it can take it. */

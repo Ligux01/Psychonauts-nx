@@ -6,8 +6,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from tools.play import last_present, verdict
+from tools.play import check, last_present, verdict
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ROOT / "manifests/scenarios"
@@ -15,7 +16,7 @@ FIELDS = {"description", "input", "pad", "mouse", "userdata", "sound", "real_clo
           "frame_every", "environment", "expect"}
 SCRIPTS = {
     "input": re.compile(r"^\d+:0x[0-9A-Fa-f]{2}(:\d+)?$"),
-    "pad": re.compile(r"^\d+:0x[0-9A-Fa-f]{1,4}(:\d+(:-?\d+(:-?\d+)?)?)?$"),
+    "pad": re.compile(r"^\d+:0x[0-9A-Fa-f]{1,4}(:\d+(:-?\d+){0,4})?$"),
     "mouse": re.compile(r"^\d+:-?\d+:-?\d+(:\d+(:\d+)?)?$"),
 }
 
@@ -68,8 +69,59 @@ class IdleScenario(unittest.TestCase):
                 self.assertFalse(verdict(dict(live, **change), expect))
 
 
-if __name__ == "__main__":
-    unittest.main()
+class ScenarioOutcome(unittest.TestCase):
+    def test_reaching_target_requires_a_live_timeout_or_clean_exit(self):
+        expect = {"through_present": 300}
+        result = {"last_present": 300, "ended": "time limit (10 s)", "timed_out": True, "stop": None}
+        self.assertTrue(verdict(result, expect))
+        self.assertFalse(verdict(dict(result, last_present=299), expect))
+        self.assertTrue(verdict(dict(result, ended="exit 0", timed_out=False), expect))
+        for ended in ("exit -9", "exit 70"):
+            with self.subTest(ended=ended):
+                self.assertFalse(verdict(dict(result, ended=ended, timed_out=False), expect))
+
+    def test_guest_exit_requires_host_to_finish_cleanly(self):
+        stop = {"reason": 13, "reason_name": "player ended the run"}
+        result = {"last_present": 300, "ended": "exit 0", "timed_out": False, "stop": stop}
+        for expect in ({"through_present": 300}, {"stop": "player ended the run"}):
+            with self.subTest(expect=expect):
+                self.assertTrue(verdict(result, expect))
+                self.assertFalse(verdict(dict(result, ended="exit 70"), expect))
+                self.assertFalse(verdict(dict(result, ended="time limit (10 s)", timed_out=True), expect))
+
+    def test_expected_guest_frontier_can_still_be_matched(self):
+        stop = {"reason": 8, "import": "ExampleImport"}
+        result = {"last_present": 300, "ended": "exit 0", "timed_out": False, "stop": stop}
+        self.assertTrue(verdict(result, {"stop": "ExampleImport"}))
+        self.assertFalse(verdict(result, {"through_present": 300}))
+        self.assertFalse(verdict(dict(result, stop=None), {"stop": "ExampleImport"}))
+
+
+class ReplayEnvironment(unittest.TestCase):
+    @patch("tools.play.subprocess.run")
+    def test_replay_uses_requested_build_and_virtual_clock(self, launch):
+        scenario = {"sound": False, "environment": {"PSYNX_MENU_CURSOR": "1"}}
+        with patch.dict(os.environ, PSYCHONAUTS_SOUND_DLLS="old", PSYCHONAUTS_HEADLESS="1",
+                        PSYNX_REAL_CLOCK="1"):
+            check(scenario, ROOT / "build/tmp/never-made", "10:100")
+        env = launch.call_args.kwargs["env"]
+        self.assertEqual(env.get("PSYNX_MENU_CURSOR"), "1")
+        self.assertIsNone(env.get("PSYCHONAUTS_SOUND_DLLS"))
+        self.assertEqual(env.get("PSYCHONAUTS_HEADLESS"), "0")
+        self.assertIsNone(env.get("PSYNX_REAL_CLOCK"))
+
+    @patch("tools.play.subprocess.run")
+    def test_headless_sound_replay(self, launch):
+        check({"sound": True}, ROOT / "build/tmp/never-made", "10:100", headless=True)
+        env = launch.call_args.kwargs["env"]
+        self.assertEqual(env["PSYCHONAUTS_HEADLESS"], "1")
+        self.assertEqual(env["PSYCHONAUTS_SOUND_DLLS"], str(ROOT / "build/game-code/sound-dlls/desktop"))
+
+    @patch("tools.play.subprocess.run")
+    def test_environment_cannot_enable_real_clock_in_replay(self, launch):
+        with self.assertRaisesRegex(SystemExit, "real-clock"):
+            check({"environment": {"PSYNX_REAL_CLOCK": "1"}}, ROOT / "build/tmp/never-made", "10:100")
+        launch.assert_not_called()
 
 
 class WindowedCheckArguments(unittest.TestCase):
@@ -116,3 +168,7 @@ class CheckQueue(unittest.TestCase):
                 done, made = self.run_queue(checks)
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertFalse(made)
+
+
+if __name__ == "__main__":
+    unittest.main()

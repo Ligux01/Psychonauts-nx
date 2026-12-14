@@ -156,6 +156,16 @@ static int draw_checks(int gpu) {
     d.sampler[0].state[8] = 0xc0400000u; /* D3DSAMP_MIPMAPLODBIAS: -3.0f */
     CHECK(psych_d9_host_draw(&d) == 1);
     d.sampler[0].state[8] = 0;
+    if (gpu && getenv("PSYNX_TEST_UNIFORM_WRAP")) {
+        /* Vary the generated viewport constant enough to wrap the host's uniform ring. */
+        d.viewport[3] = 1;
+        for (unsigned i = 0; i < 22000; i++) {
+            d.viewport[2] = 1u + (i & 1u);
+            CHECK(psych_d9_host_draw(&d) == 1);
+        }
+        d.viewport[2] = 640;
+        d.viewport[3] = 480;
+    }
     d.render_state[22] = 3; /* CULLMODE counter-clockwise */
     d.primitive = 4;
     d.primitive_count = 1;
@@ -308,6 +318,8 @@ static int cube_checks(void) {
     d.sampler[0].texture = cube;
     d.primitive = 5;
     d.primitive_count = 2;
+    /* Require a new uniform upload on the first draw after the ring-wrap frame. */
+    if (getenv("PSYNX_TEST_UNIFORM_WRAP")) d.viewport[2]--;
     CHECK(psych_d9_host_clear(3, 0xff000000u, 1.0f, 0, 0, 0, 640, 480) == 1);
     d.render_state[7] = 1;  /* ZENABLE */
     d.render_state[14] = 1; /* ZWRITEENABLE */
@@ -331,6 +343,49 @@ static int cube_checks(void) {
     CHECK(psych_d9_host_request(PSYCH_D9_OP_SHADER_RELEASE, vs, 0, NULL));
     CHECK(psych_d9_host_request(PSYCH_D9_OP_RESOURCE_RELEASE, cube, 0, NULL) == 1);
     CHECK(psych_d9_host_request(PSYCH_D9_OP_RESOURCE_RELEASE, buffer, 0, NULL) == 1);
+    return 0;
+}
+
+static int menu_cursor_checks(void) {
+    const uint32_t window = psych_d9_host_request(PSYCH_D9_OP_WINDOW_CREATE, 64, 48, "cursor probe");
+    CHECK(window && psych_d9_host_request(PSYCH_D9_OP_DEVICE_CREATE, 64, 48, NULL) == window);
+    CHECK(psych_d9_host_menu_cursor_enabled());
+    uint32_t events[6][2];
+    uint8_t state[16];
+
+    /* A gameplay sample, then a drifting stick and a click held across menu entry. */
+    CHECK(psych_d9_host_pad(0, state, 0));
+    CHECK(state[4] == 0x40 && state[8] == 0xff && state[9] == 0x7f);
+    CHECK(!psych_d9_host_mouse(events, 6, 0));
+    CHECK(psych_d9_host_present());
+    CHECK(!psych_d9_host_mouse(events, 6, 1));
+    CHECK(psych_d9_host_present());
+    CHECK(!psych_d9_host_mouse(events, 6, 1)); /* release arms the click */
+
+    CHECK(psych_d9_host_present());
+    CHECK(psych_d9_host_pad(0, state, 1));
+    CHECK(state[4] == 1 && state[5] == 0x10); /* D-pad Up and A keep their bindings */
+    CHECK(!state[8] && !state[9] && !state[10] && !state[11]);
+    CHECK(state[12] == 0xe8 && state[13] == 0x03); /* right stick still reports 1000 */
+    CHECK(psych_d9_host_mouse(events, 6, 1) == 3);
+    CHECK(events[0][0] == 0 && (int32_t)events[0][1] > 0);
+    CHECK(events[1][0] == 4 && (int32_t)events[1][1] == -(int32_t)events[0][1]);
+    CHECK(events[2][0] == 12 && events[2][1] == 0x80);
+    CHECK(!psych_d9_host_mouse(events, 6, 1)); /* no duplicate movement or click */
+    CHECK(psych_d9_host_present());
+    CHECK(!psych_d9_host_mouse(events, 6, 1)); /* held click produces no second press */
+
+    /* Leaving the menu releases the emulated button and restores the raw pad. */
+    CHECK(psych_d9_host_present());
+    CHECK(psych_d9_host_mouse(events, 6, 0) == 1 && events[0][0] == 12 && !events[0][1]);
+    CHECK(psych_d9_host_pad(0, state, 0));
+    CHECK(state[4] == 0x40 && state[8] == 0xff && state[9] == 0x7f);
+    CHECK(!psych_d9_host_mouse(events, 6, 0));
+    CHECK(psych_d9_host_present());
+    CHECK(psych_d9_host_mouse(events, 6, 1) == 1 && events[0][0] == 0);
+    CHECK(events[0][1] == 5); /* 300 relative units per second at 60 Hz */
+    CHECK(!psych_d9_host_mouse(events, 6, 1)); /* still held after reopening */
+    puts("passed menu cursor");
     return 0;
 }
 
@@ -439,6 +494,7 @@ static int budget_checks(void) {
 #endif
 
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--menu-cursor")) return menu_cursor_checks();
 #ifndef PSYCH_D3D9_NO_GPU
     const int gpu = 1;
     if (argc == 3 && !strcmp(argv[1], "--glsl")) return print_glsl(argv[2]);

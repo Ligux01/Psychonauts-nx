@@ -46,6 +46,9 @@ SD card
 **Controls** are laid out like other Switch ports: the **bottom** button (**B**) jumps and
 confirms, the **right** button (**A**) goes back. The game shows Xbox letters, so its "A" means
 your B and its "B" means your A. **+** opens the pause menu.
+Use the **left stick** to move around the brain on the title screen. Once the notebook opens,
+move the **left stick** to point and press it in (**L3**) to click.
+For subtitles, open **Options → Sound** and click the subtitles setting.
 
 **Saving** works as in the game. **Quit** with *Exit to Desktop* in the game's menu.
 

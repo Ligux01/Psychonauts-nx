@@ -18,13 +18,21 @@ int main(void){
  }
  g_esp=0x10000;MEM32(g_esp)=a;MEM32(g_esp+4)=0;MEM32(g_esp+8)=22;
  CHECK(cpp_d3d9_caps_call(0x67c916,0x67c918,0xfd170018));CHECK(g_eax==1&&g_esp==0x1000c);
- const uint32_t sites[]={0x67c96b,0x67ca41,0x67cb0c};
- for(int i=0;i<3;i++){
+ /* Graphics Settings uses different call sites from startup. */
+ g_esp = 0x10000;
+ CHECK(cpp_d3d9_caps_call(0x6680b8,0x6680ba,0xfd170018));
+ CHECK(g_eax == 1 && g_esp == 0x1000c);
+ const uint32_t sites[]={0x67c96b,0x67ca41,0x67cb0c,0x668107};
+ for(unsigned i=0;i<sizeof sites/sizeof sites[0];i++){
   g_esp=0x10000;MEM32(g_esp)=a;MEM32(g_esp+4)=0;MEM32(g_esp+8)=22;MEM32(g_esp+12)=0;MEM32(g_esp+16)=0x24000;
   CHECK(cpp_d3d9_caps_call(sites[i],sites[i]+2,0xfd17001c));CHECK(g_eax==0&&g_esp==0x10014&&MEM32(0x24000)==640&&MEM32(0x24004)==480&&MEM32(0x24008)==60&&MEM32(0x2400c)==22);
  }
  g_esp=0x10000;MEM32(g_esp+12)=1;memset(XBOX_PTR(0x24000),0xa5,16);stopped=0;
  if(!setjmp(stop_env))cpp_d3d9_caps_call(0x67c96b,0x67c96d,0xfd17001c);CHECK(stopped==9&&MEM32(0x24000)==0xa5a5a5a5&&g_esp==0x10000);
+ MEM32(g_esp + 8) = 21;
+ stopped = 0;
+ if (!setjmp(stop_env)) cpp_d3d9_caps_call(0x6680b8,0x6680ba,0xfd170018);
+ CHECK(stopped == 9 && g_esp == 0x10000);
  CHECK(call(a,2,0,0)==0);g_esp=0x10000;MEM32(g_esp)=a;MEM32(g_esp+4)=0;MEM32(g_esp+8)=1;MEM32(g_esp+12)=0x24000;
  stopped=0;if(!setjmp(stop_env))cpp_d3d9_caps_call(0x67d435,0x67d437,0xfd170038);CHECK(stopped==9);
  puts("D3D9 conservative caps, ABI, provenance, no MSAA passed");return 0;

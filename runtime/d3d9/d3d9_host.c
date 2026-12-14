@@ -115,6 +115,8 @@ typedef struct {
     void (*glGenBuffers)(int32_t, uint32_t *);
     void (*glDeleteBuffers)(int32_t, const uint32_t *);
     void (*glBufferData)(uint32_t, intptr_t, const void *, uint32_t);
+    void (*glBufferSubData)(uint32_t, intptr_t, intptr_t, const void *);
+    void (*glGetBufferParameteriv)(uint32_t, uint32_t, int32_t *);
     void (*glBindBufferBase)(uint32_t, uint32_t, uint32_t);
     void (*glBindBufferRange)(uint32_t, uint32_t, uint32_t, intptr_t, intptr_t);
     void *(*glMapBufferRange)(uint32_t, intptr_t, intptr_t, uint32_t);
@@ -294,6 +296,8 @@ typedef struct {
 static uint32_t uniform_ring;
 static size_t uniform_ring_used, uniform_ring_alignment;
 static int uniform_cache_valid;
+static int uniform_use_subdata;
+static uint32_t uniform_failed_at_present;
 static uint32_t draw_samplers[PSYCH_D9_DRAW_SAMPLERS];
 static DrawSamplerState draw_sampler_state[PSYCH_D9_DRAW_SAMPLERS];
 static int clip_control_checked, clip_control_supported;
@@ -389,6 +393,8 @@ static int load_gl(void) {
     LOAD(glGenBuffers);
     LOAD(glDeleteBuffers);
     LOAD(glBufferData);
+    LOAD(glBufferSubData);
+    LOAD(glGetBufferParameteriv);
     LOAD(glBindBufferBase);
     LOAD(glBindBufferRange);
     LOAD(glMapBufferRange);
@@ -519,6 +525,8 @@ static void device_release(void) {
         if (uniform_ring) gl.glDeleteBuffers(1, &uniform_ring);
         uniform_ring = 0;
         uniform_ring_used = uniform_ring_alignment = 0;
+        uniform_use_subdata = 0;
+        uniform_failed_at_present = 0;
         uniform_cache_valid = 0;
         for (unsigned i = 0; i < PSYCH_D9_DRAW_SAMPLERS; i++) {
             if (draw_samplers[i]) gl.glDeleteSamplers(1, &draw_samplers[i]);
@@ -1117,11 +1125,10 @@ void psych_d9_host_player_position(float x, float y, float z) {
                 autopilot.next + 1, tx, tz, autopilot.heading * 57.29578, to_target * 57.29578);
 }
 
-int psych_d9_host_pad(unsigned index, uint8_t state[16]) {
-    static uint32_t packets[4];
-    static PsychD9Pad last[4];
+static int read_pad(unsigned index, PsychD9Pad *out) {
     PsychD9Pad pad;
     memset(&pad, 0, sizeof pad);
+    if (index >= 4u) return 0;
     const char *script = getenv("PSYNX_PAD_SCRIPT");
     autopilot_parse();
     if (autopilot.count && issued_frames >= autopilot.start) {
@@ -1167,7 +1174,6 @@ int psych_d9_host_pad(unsigned index, uint8_t state[16]) {
         static uint32_t polled_frame[4] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
         static int polled_connected[4];
         static PsychD9Pad polled[4];
-        if (index >= 4u) return 0;
         if (polled_frame[index] != issued_frames) {
             pthread_mutex_lock(&host_lock);
             polled_connected[index] = psych_d9_platform_pad(index, &polled[index]);
@@ -1176,6 +1182,27 @@ int psych_d9_host_pad(unsigned index, uint8_t state[16]) {
         }
         if (!polled_connected[index]) return 0;
         pad = polled[index];
+    }
+    *out = pad;
+    return 1;
+}
+
+enum { XINPUT_LEFT_THUMB = 0x0040 };
+
+int psych_d9_host_pad_connected(unsigned index) {
+    PsychD9Pad pad;
+    return read_pad(index, &pad);
+}
+
+int psych_d9_host_pad(unsigned index, uint8_t state[16], int menu_cursor) {
+    static uint32_t packets[4];
+    static PsychD9Pad last[4];
+    PsychD9Pad pad;
+    if (!read_pad(index, &pad)) return 0;
+    if (index == 0 && menu_cursor) {
+        pad.thumb_lx = 0;
+        pad.thumb_ly = 0;
+        pad.buttons &= ~XINPUT_LEFT_THUMB;
     }
     if (memcmp(&pad, &last[index], sizeof pad)) packets[index]++;
     last[index] = pad;
@@ -1190,7 +1217,63 @@ int psych_d9_host_pad(unsigned index, uint8_t state[16]) {
     return 1;
 }
 
-uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity) {
+int psych_d9_host_menu_cursor_enabled(void) {
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *mouse = getenv("PSYNX_MOUSE_SCRIPT");
+#ifdef __SWITCH__
+        enabled = !mouse || !*mouse;
+#else
+        const char *option = getenv("PSYNX_MENU_CURSOR");
+        enabled = option && !strcmp(option, "1") && (!mouse || !*mouse);
+#endif
+    }
+    return enabled;
+}
+
+static void menu_cursor_mouse(int active, int focused, int32_t *dx, int32_t *dy, uint32_t *buttons) {
+    static uint32_t sampled_frame = UINT32_MAX;
+    static int click_armed, clicking;
+    static double last_ms;
+    static float rest_x, rest_y;
+    PsychD9Pad pad;
+    const char *script = active ? getenv("PSYNX_PAD_SCRIPT") : NULL;
+    const int scripted = script && *script;
+    if (!active || (!focused && !scripted) || !read_pad(0, &pad)) {
+        click_armed = clicking = 0;
+        last_ms = 0;
+        rest_x = rest_y = 0;
+        return;
+    }
+    if (sampled_frame != issued_frames) {
+        sampled_frame = issued_frames;
+        const double now = scripted ? 0 : host_milliseconds();
+        const float seconds = last_ms ? (float)fmin((now - last_ms) * 0.001, 0.05) : 1.0f / 60.0f;
+        last_ms = now;
+        const float x = (float)pad.thumb_lx;
+        const float y = -(float)pad.thumb_ly; /* XInput up is positive, mouse up is negative. */
+        const float radius = sqrtf(x * x + y * y);
+        const float dead_zone = 7849.0f; /* XInput's left-thumb dead zone */
+        if (radius > dead_zone) {
+            const float speed = 300.0f * fminf(1.0f, (radius - dead_zone) / (32767.0f - dead_zone));
+            rest_x += x * speed * seconds / radius;
+            rest_y += y * speed * seconds / radius;
+            const int32_t step_x = (int32_t)rest_x, step_y = (int32_t)rest_y;
+            *dx += step_x;
+            *dy += step_y;
+            rest_x -= (float)step_x;
+            rest_y -= (float)step_y;
+        } else {
+            rest_x = rest_y = 0;
+        }
+        /* A press already held when opening the menu or reconnecting cannot click. */
+        if (!(pad.buttons & XINPUT_LEFT_THUMB)) click_armed = 1;
+        clicking = click_armed && (pad.buttons & XINPUT_LEFT_THUMB);
+    }
+    if (clicking) *buttons |= 1u;
+}
+
+uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity, int menu_cursor) {
     static uint32_t queue[256][2], head, count, held;
     int32_t dx = 0, dy = 0;
     uint32_t buttons = 0;
@@ -1218,13 +1301,18 @@ uint32_t psych_d9_host_mouse(uint32_t events[][2], uint32_t capacity) {
          * the same buttons anyway, and every read waited for the host lock, which the render
          * thread holds while it draws (desktop sample 2026-11-29: the game thread's commonest wait). */
         static uint32_t polled_frame = UINT32_MAX, polled_buttons;
+        static int focused;
         if (polled_frame != issued_frames) {
             pthread_mutex_lock(&host_lock);
             psych_d9_platform_mouse(&dx, &dy, &polled_buttons);
+            if (menu_cursor) focused = psych_d9_window_input_focus(host_window) == 1;
             pthread_mutex_unlock(&host_lock);
             polled_frame = issued_frames;
         }
         buttons = polled_buttons;
+        /* The first three offsets are motion and left click. Emit these in this read,
+         * without leaving synthetic events queued for the next screen. */
+        if (!count && capacity >= 3) menu_cursor_mouse(menu_cursor, focused, &dx, &dy, &buttons);
     }
     /* New events, dropped (as DirectInput's buffer overflows) when the queue is full. */
     uint32_t fresh[2 + 5][2], n = 0;
@@ -1618,6 +1706,8 @@ static uint32_t shader_release(uint32_t handle) {
 #define GL_ARRAY_BUFFER 0x8892u
 #define GL_UNIFORM_BUFFER 0x8A11u
 #define GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 0x8A34u
+#define GL_BUFFER_SIZE 0x8764u
+#define GL_OUT_OF_MEMORY 0x0505u
 #define GL_MAP_WRITE_BIT 0x0002u
 #define GL_MAP_INVALIDATE_RANGE_BIT 0x0004u
 #define GL_MAP_UNSYNCHRONIZED_BIT 0x0020u
@@ -2121,6 +2211,27 @@ static void *stage_block(unsigned binding, size_t size) {
     return stage->bytes + at;
 }
 
+static uint32_t uniform_gl_error(const char *operation, uint32_t error) {
+    snprintf(host_error_text, sizeof host_error_text, "draw: uniform buffer %s failed (GL 0x%04X)",
+             operation, (unsigned)error);
+    return refuse(host_error_text);
+}
+
+static int use_uniform_subdata(const char *operation, uint32_t error) {
+    if (error && error != GL_OUT_OF_MEMORY) return uniform_gl_error(operation, error);
+    int32_t size = 0;
+    gl.glGetBufferParameteriv(GL_UNIFORM_BUFFER, GL_BUFFER_SIZE, &size);
+    const uint32_t query_error = gl.glGetError();
+    if (query_error) return uniform_gl_error("storage query", query_error);
+    if (size != (int32_t)UNIFORM_RING_BYTES) return uniform_gl_error(operation, error);
+    fprintf(stderr, "graphics: uniform buffer %s failed (GL 0x%04X), using synchronized uploads\n",
+            operation, (unsigned)error);
+    uniform_cache_valid = 0;
+    uniform_use_subdata = 1;
+    uniform_failed_at_present = presented_frames;
+    return 1;
+}
+
 static uint32_t upload_staged(void) {
     const UniformStage *stage = &uniform_stages[uniform_stage_index];
     const UniformStage *previous = &uniform_stages[uniform_stage_index ^ 1u];
@@ -2139,30 +2250,65 @@ static uint32_t upload_staged(void) {
     }
     unsigned writes = 0;
     if (changed) {
+        const unsigned all_blocks = (1u << stage->count) - 1u;
         gl.glBindBuffer(GL_UNIFORM_BUFFER, uniform_ring);
         size_t offset = align_uniform(uniform_ring_used);
-        if (offset + bytes > UNIFORM_RING_BYTES) {
-            /* New storage loses every cached range. Rebind all blocks for this draw. */
+        const int new_storage = uniform_use_subdata ? uniform_failed_at_present != presented_frames
+                                                   : offset + bytes > UNIFORM_RING_BYTES;
+        if (new_storage) {
+            /* Retry mapping after a present, with fresh storage. After a synchronized wrap,
+             * even ranges we have not written yet can still be in use by an earlier draw. */
             gl.glBufferData(GL_UNIFORM_BUFFER, UNIFORM_RING_BYTES, NULL, GL_STREAM_DRAW);
-            changed = (1u << stage->count) - 1u;
-            offset = 0;
+            const uint32_t error = gl.glGetError();
+            if (error) {
+                if (!use_uniform_subdata("allocation", error)) return 0;
+            } else {
+                uniform_use_subdata = 0;
+                uniform_cache_valid = 0;
+                uniform_ring_used = offset = 0;
+                changed = all_blocks;
+                bytes = stage->used;
+                for (unsigned i = 0; i < stage->count; i++) changed_at[i] = stage->block[i].at;
+            }
+        }
+        if (!uniform_use_subdata) {
+            /* Each mapped range is written once per storage. Earlier draws can still read theirs. */
+            unsigned char *target = gl.glMapBufferRange(GL_UNIFORM_BUFFER, (intptr_t)offset, (intptr_t)bytes,
+                GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+            if (target) {
+                for (unsigned i = 0; i < stage->count; i++) {
+                    if (!(changed & (1u << i))) continue;
+                    memcpy(target + changed_at[i], stage->bytes + stage->block[i].at, stage->block[i].size);
+                }
+                if (!gl.glUnmapBuffer(GL_UNIFORM_BUFFER)) return refuse("draw: uniform buffer data lost");
+            } else if (!use_uniform_subdata("mapping", gl.glGetError())) {
+                return 0;
+            }
+        }
+        if (uniform_use_subdata) {
+            /* GL synchronizes writes to ranges still used by earlier draws. Reuse the
+             * existing storage on wrap and rebind every block whose old range may be lost. */
             bytes = stage->used;
+            if (offset + bytes > UNIFORM_RING_BYTES) {
+                offset = 0;
+                changed = all_blocks;
+            }
+            if (!uniform_cache_valid) changed = all_blocks;
             for (unsigned i = 0; i < stage->count; i++) changed_at[i] = stage->block[i].at;
+            gl.glBufferSubData(GL_UNIFORM_BUFFER, (intptr_t)offset, (intptr_t)bytes, stage->bytes);
         }
-        /* Each range is written once per storage. Earlier draws can still read their ranges. */
-        unsigned char *target = gl.glMapBufferRange(GL_UNIFORM_BUFFER, (intptr_t)offset, (intptr_t)bytes,
-            GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        if (!target) return refuse("draw: uniform buffer mapping failed");
-        for (unsigned i = 0; i < stage->count; i++) {
-            if (!(changed & (1u << i))) continue;
-            memcpy(target + changed_at[i], stage->bytes + stage->block[i].at, stage->block[i].size);
-        }
-        if (!gl.glUnmapBuffer(GL_UNIFORM_BUFFER)) return refuse("draw: uniform buffer data lost");
         for (unsigned i = 0; i < stage->count; i++) {
             if (!(changed & (1u << i))) continue;
             gl.glBindBufferRange(GL_UNIFORM_BUFFER, stage->block[i].binding, uniform_ring,
                                  (intptr_t)(offset + changed_at[i]), (intptr_t)stage->block[i].size);
             writes++;
+        }
+        if (uniform_use_subdata) {
+            const uint32_t error = gl.glGetError();
+            if (error) {
+                uniform_cache_valid = 0;
+                return uniform_gl_error("upload", error);
+            }
         }
         uniform_ring_used = offset + bytes;
     }

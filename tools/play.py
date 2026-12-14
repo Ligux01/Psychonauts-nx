@@ -170,6 +170,16 @@ def last_present(stderr_text):
     return int(frame), float(monotonic_time)
 
 
+def configure_execution(environment, scenario, headless):
+    """Keep the requested build mode consistent across native runs and replay."""
+    environment.update(scenario.get("environment", {}))
+    environment["PSYCHONAUTS_HEADLESS"] = "1" if headless else "0"
+    if scenario.get("sound"):
+        environment["PSYCHONAUTS_SOUND_DLLS"] = str(SOUND_DLLS)
+    else:
+        environment.pop("PSYCHONAUTS_SOUND_DLLS", None)
+
+
 def run(scenario, out, binary, headless, seconds, frame_every):
     out.mkdir(parents=True)
     out = out.resolve()  # the program runs inside OUT, so every path it is given is absolute
@@ -184,12 +194,10 @@ def run(scenario, out, binary, headless, seconds, frame_every):
             environment[variable] = scenario[key]
     if scenario.get("real_clock"):
         environment["PSYNX_REAL_CLOCK"] = "1"
-    if scenario.get("sound"):
-        environment["PSYCHONAUTS_SOUND_DLLS"] = str(SOUND_DLLS)
     if frame_every and not headless:
         frames.mkdir()
         environment.update(PSYNX_FRAME_DIR=str(frames), PSYNX_FRAME_LIMIT="0", PSYNX_FRAME_EVERY=str(frame_every))
-    environment.update(scenario.get("environment", {}))
+    configure_execution(environment, scenario, headless)
     began = time.monotonic()
     timed_out = False
     with open(out / "out.bin", "wb") as stdout, open(out / "stderr.txt", "wb") as stderr:
@@ -215,14 +223,20 @@ def run(scenario, out, binary, headless, seconds, frame_every):
 def verdict(result, expect):
     if not expect:
         return None
+    stop = result["stop"]
     if "through_present" in expect:
-        return (result["stop"] is None or result["stop"]["reason"] == 13) and \
-            (result["last_present"] or 0) >= expect["through_present"]
+        if (result["last_present"] or 0) < expect["through_present"]:
+            return False
+        if stop is None:
+            return result["timed_out"] or result["ended"] == "exit 0"
+        return stop["reason"] == 13 and result["ended"] == "exit 0"
     if "stop" in expect:
-        return expect["stop"] in json.dumps(result["stop"])
+        if stop is None or (stop["reason"] == 13 and result["ended"] != "exit 0"):
+            return False
+        return expect["stop"] in json.dumps(stop)
     if "present_within_seconds_of_timeout" in expect:
         age = result["last_present_age_seconds"]
-        return result["timed_out"] and result["stop"] is None and age is not None and \
+        return result["timed_out"] and stop is None and age is not None and \
             0 <= age <= expect["present_within_seconds_of_timeout"]
     raise SystemExit("unknown expectation %r" % expect)
 
@@ -237,13 +251,10 @@ def check(scenario, out, window, *, headless=False):
             environment[variable] = scenario[key]
     if scenario.get("userdata"):
         environment["PSYCHONAUTS_USERDATA_SEED"] = str(ROOT / scenario["userdata"])
-    if scenario.get("sound"):
-        environment["PSYCHONAUTS_SOUND_DLLS"] = str(SOUND_DLLS)  # absolute: the build runs elsewhere
-    if scenario.get("real_clock"):
+    environment.pop("PSYNX_REAL_CLOCK", None)
+    configure_execution(environment, scenario, headless)
+    if scenario.get("real_clock") or environment.get("PSYNX_REAL_CLOCK", "").startswith("1"):
         raise SystemExit("a real-clock run is not repeatable; check it with the virtual clock")
-    environment.update(scenario.get("environment", {}))
-    if headless:
-        environment["PSYCHONAUTS_HEADLESS"] = "1"
     command = [sys.executable, str(ROOT / "tools/replay/check.py"), str(out), "--program",
                "--whole-game", str(WHOLE_GAME), "--from-frame", str(frame), "--max-crossings", str(crossings),
                "--timeout", str(min(7200, max(3600, scenario.get("seconds", 600) * 6)))]  # the runner allows 7,200 s

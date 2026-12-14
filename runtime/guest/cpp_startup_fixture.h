@@ -15,6 +15,10 @@ uint64_t xbox_ReadTimeStampCounter(void) { exit(80); }
 #endif
 /* Actual CRT imports reached by generated original C++ code. No game bodies. */
 #ifdef PROCESS_HEAP
+#if defined(SH2_WHOLE_GAME) && defined(SH2_ENGINE_SERVICES)
+static unsigned nonlocal_release_stack(uint32_t address, uint32_t size, int suspended_only);
+#define GUEST_HEAP_ON_FREE(address, size) nonlocal_release_stack(address, size, 0)
+#endif
 #include "guest_heap.h"
 #endif
 #ifdef CPP_CREATEMUTEX
@@ -195,6 +199,16 @@ static int cpp_ctype_index(uint32_t token) {
 #include "legacy_snprintf.h"
 #ifdef SH2_WHOLE_GAME
 #define NONLOCAL_ON_MAIN_STACK(address) ((address) >= PROCESS_STACK && (address) - PROCESS_STACK < PROCESS_STACK_SIZE)
+/* The original scheduler publishes its return buffer here before starting a script. The script's
+ * finish path reads the copy even after the scheduler has yielded and been called again. */
+#define NONLOCAL_PUBLISHED_BUFFER 0x0078CB78u
+#ifdef CPP_SETJMP3
+static _Noreturn void cpp_setjmp_capacity_stop(void) {
+    lock_stop_note="_setjmp3 context table full (active and suspended frames)";
+    lock_stop_at(8,CPP_SETJMP3);
+}
+#define NONLOCAL_CAPACITY_STOP() cpp_setjmp_capacity_stop()
+#endif
 #include "nonlocal_jump.h"
 #include "guest_threads.h"
 static void guest_threads_stop(uint32_t reason,uint32_t target){lock_stop_at(reason,target);}
@@ -392,6 +406,9 @@ static uint32_t cpp_strcspn(uint32_t sp, uint32_t token)
     const char *string = cpp_checked_string(MEM32(sp + 4), 0x1000000u);
     return (uint32_t)strcspn(string, cpp_checked_string(MEM32(sp + 8), 0x10000u));
 }
+#endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__LTOA)
+#include "crt_ltoa.h"
 #endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)
 /* memchr(buffer, c, count): the first of `count` bytes equal to (unsigned char)c, or 0. It
@@ -1183,6 +1200,9 @@ static void cpp_service_body(void) {
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_STRCSPN)
        && token!=CPP_IMPORT_STRCSPN
 #endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__LTOA)
+       && token!=CPP_IMPORT__LTOA
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)
        && token!=CPP_IMPORT_MEMCHR
 #endif
@@ -1363,7 +1383,10 @@ static void cpp_service_body(void) {
         else{
             if(!process_access(state,16,3))lock_stop_at(8,token);
             uint8_t words[16];
-            if(psych_d9_host_pad(user,words)){memcpy((void *)XBOX_PTR(state),words,16);result=0;}
+            if(psych_d9_host_pad(user,words,user == 0u && cpp_menu_cursor_active())){
+                memcpy((void *)XBOX_PTR(state),words,16);
+                result=0;
+            }
             else result=1167;
         }
 #else
@@ -1379,7 +1402,7 @@ static void cpp_service_body(void) {
         uint8_t words[16];
         if(user>3u)result=160;
         else if(!process_access(vibration,4,1))lock_stop_at(8,token);
-        else result=psych_d9_host_pad(user,words)?0u:1167u;
+        else result=psych_d9_host_pad(user,words,user == 0u && cpp_menu_cursor_active())?0u:1167u;
     } else
 #endif
 #if defined(SH2_D3D9_SERVICES) && defined(CPP_IMPORT_ENTERCRITICALSECTION)
@@ -1889,6 +1912,11 @@ static void cpp_service_body(void) {
         result = cpp_strcspn(sp, token);
     } else
 #endif
+#if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT__LTOA)
+    if (token == CPP_IMPORT__LTOA) {
+        result = cpp_ltoa(sp, token);
+    } else
+#endif
 #if defined(SH2_WHOLE_GAME) && defined(CPP_IMPORT_MEMCHR)
     if (token == CPP_IMPORT_MEMCHR) {
         result = cpp_memchr(sp, token);
@@ -1925,9 +1953,12 @@ static void cpp_service_body(void) {
         /* longjmp(jmp_buf, value): does not return on success; any refusal stops the run. */
         if(!process_access(sp+4,8,1) || !process_access(MEM32(sp+4),40,1))lock_stop_at(8,token);
         const nonlocal_status why=guest_longjmp(MEM32(sp+4),MEM32(sp+8),rec_jump);
-        static const char *const reasons[]={"","the buffer was not armed at a wrapped _setjmp3 call",
+        static const char *const reasons[]={"","no active or suspended _setjmp3 context matches the buffer",
             "the frame that called setjmp has returned","not a VC90 jmp_buf, or it names an unwind function",
             "SEH frames registered since setjmp would have to be unwound"};
+        if(why==NONLOCAL_NOT_ARMED)
+            fprintf(stderr,"longjmp: buffer %08X, saved ESP %08X, resume EIP %08X\n",
+                    MEM32(sp+4),MEM32(MEM32(sp+4)+16),MEM32(MEM32(sp+4)+20));
         lock_stop_note=reasons[why<=NONLOCAL_NEEDS_UNWIND?why:0];
         lock_stop_at(8,token);
     } else
@@ -2519,7 +2550,7 @@ static void cpp_service_body(void) {
 #endif
 #ifdef CPP_SETJMP3
     } else if(token==CPP_SETJMP3) { cpp_hot_setjmp3:;
-        /* First return only, as VC90 fills the buffer; longjmp stays a guarded stop. */
+        /* VC90 fills the guest buffer on the first return. The wrapped call owns the native context. */
         const uint32_t buffer=MEM32(sp+4);
         if(MEM32(sp+8) || !process_access(buffer,40,3) || g_fs_base!=PROCESS_TIB)lock_stop_at(8,token);
         const uint32_t registration=MEM32(g_fs_base);

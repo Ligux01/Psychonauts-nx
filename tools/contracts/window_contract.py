@@ -235,8 +235,8 @@ def extend(adapter,ref,u,ids,p):
                     except ValueError as error:ref.dinput_fault=str(error);finish(9,a);return True
                     ref.device_creation=dict(site=hex(a),return_address=hex(a+size),arguments=[hex(x)for x in args],hresult=result,output=hex(words(args[6],1)[0]),presentation_before=pp_before,presentation_after=words(args[5],14),hw_tnl_approved=True)
                     ret=a+size;put(sp-4,[ret]);ref.cpp_services.append([token,sp-4,ret,*args[:3],result,sp+28]);u.reg_write(ids[0],result);u.reg_write(ids[4],sp+28);u.reg_write(X.UC_X86_REG_EIP,ret);return True
-                if adapter.d3d9_caps and ((a==0x67c916 and slot==6)or(a in(0x67c96b,0x67ca41,0x67cb0c)and slot==7)):
-                    if args[1:3]!=[0,22]or not P.accessible(p['regions'],sp-4,4,3):
+                if adapter.d3d9_caps and slot in (6,7):
+                    if size!=2 or args[1:3]!=[0,22] or not P.accessible(p['regions'],sp-4,4+4*arity,3):
                         ref.dinput_fault='Unadmitted virtual display mode';finish(9,a);return True
                     result=1
                     if slot==7:

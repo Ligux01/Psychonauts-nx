@@ -21,6 +21,32 @@
 
 static uint8_t cpp_input_acquired[CPP_DI_LIMIT];
 
+#ifdef PSYCH_D3D9_NATIVE
+#ifdef SH2_GAME_PROGRAM
+static void cpp_register_xinput_controller(void) {
+    /* The original startup probe (00402A4E) latches user 0 in this byte. The
+     * input update skips all XInput reads until it is set, so a controller
+     * recognized later by SDL needs the same registration. */
+    const uint32_t registered = 0x782f00u;
+    if (process_access(registered, 1, 3) && !MEM8(registered) && psych_d9_host_pad_connected(0))
+        MEM8(registered) = 1;
+}
+#endif
+
+static int cpp_menu_cursor_active(void) {
+    if (!psych_d9_host_menu_cursor_enabled()) return 0;
+
+    /* The title brain and its open notebook use the same control handler.
+     * Only Journal mode 1 handles mouse input (0x654180). */
+    const uint32_t game_global = 0x78bc20u;
+    if (!process_access(game_global, 4, 1)) return 0;
+    const uint32_t game = MEM32(game_global);
+    if (!game || !process_access(game + 0x8c64u, 4, 1)) return 0;
+    const uint32_t journal = MEM32(game + 0x8c64u);
+    return journal && process_access(journal, 4, 1) && MEM32(journal) == 1u;
+}
+#endif
+
 /* Returns 1 when the token was one of these device methods and has been answered. */
 static int cpp_input_device_call(uint32_t site, uint32_t ret, uint32_t token) {
     const uint32_t family = token & 0xffff0000u;
@@ -60,7 +86,12 @@ static int cpp_input_device_call(uint32_t site, uint32_t ret, uint32_t token) {
             memset((void *)XBOX_PTR(data), 0, state_bytes);
 #ifdef PSYCH_D3D9_NATIVE
             /* The keyboard from the graphics host's window (or its input script). */
-            if (kind == 1u) psych_d9_host_keyboard((uint8_t *)XBOX_PTR(data));
+            if (kind == 1u) {
+#ifdef SH2_GAME_PROGRAM
+                cpp_register_xinput_controller();
+#endif
+                psych_d9_host_keyboard((uint8_t *)XBOX_PTR(data));
+            }
 #endif
             result = CPP_DI_OK;
         }
@@ -82,7 +113,7 @@ static int cpp_input_device_call(uint32_t site, uint32_t ret, uint32_t token) {
                 static uint32_t events[64][2], sequence;
                 const uint32_t capacity = wanted < 64u ? wanted : 64u;
                 if (!process_access(data, 20u * capacity, 3)) lock_stop_at(9, site);
-                given = psych_d9_host_mouse(events, capacity);
+                given = psych_d9_host_mouse(events, capacity, cpp_menu_cursor_active());
                 uint32_t stamp = 0;
 #ifdef SH2_GUEST_TIMING
                 if (given && timing_valid()) {

@@ -6,11 +6,12 @@
  * host never writes) is paired with a host one; the guest's read, seek, close and tell callbacks
  * are called back as guest code (sound_guest_call), reading through a guest scratch buffer.
  * ov_info and ov_comment return guest copies of the host's structures (32-bit layouts), made once
- * per file. Decoding is the host build of the same library as the game's vorbis.dll: the samples
- * can differ from Windows' in their lowest bits.
+ * per file and freed with it. The host decoder can differ from the Windows library in the lowest
+ * bits of the samples.
  */
 #ifndef VORBIS_BRIDGE_H
 #define VORBIS_BRIDGE_H
+#include <stdlib.h>
 #include <vorbis/vorbisfile.h>
 
 #define VORBIS_FILES 64u
@@ -23,7 +24,35 @@ static struct {
 } vorbis_files[VORBIS_FILES];
 static uint32_t vorbis_scratch;
 /* Guest files whose open failed: vorbisfile allows ov_clear on them (it cleared them already). */
-static uint32_t vorbis_failed[VORBIS_FILES];
+/* A failed open owns no decoder. Keep its address until clear or retry even
+ * when more failures are outstanding than there are live decoder slots. */
+static uint32_t *vorbis_failed;
+static size_t vorbis_failed_count, vorbis_failed_capacity;
+
+static int vorbis_forget_failure(uint32_t guest) {
+    for (size_t i = 0; i < vorbis_failed_count; i++) {
+        if (vorbis_failed[i] != guest) continue;
+        vorbis_failed[i] = vorbis_failed[--vorbis_failed_count];
+        if (!vorbis_failed_count) {
+            free(vorbis_failed);
+            vorbis_failed = NULL;
+            vorbis_failed_capacity = 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+static void vorbis_note_failure(uint32_t guest) {
+    if (vorbis_failed_count == vorbis_failed_capacity) {
+        const size_t capacity = vorbis_failed_capacity ? 2 * vorbis_failed_capacity : VORBIS_FILES;
+        uint32_t *addresses = realloc(vorbis_failed, capacity * sizeof *addresses);
+        if (!addresses) lock_stop_at(8, process_crt_target);
+        vorbis_failed = addresses;
+        vorbis_failed_capacity = capacity;
+    }
+    vorbis_failed[vorbis_failed_count++] = guest;
+}
 
 static uint32_t sound_guest_call(uint32_t function,unsigned count,const uint32_t *arguments,int stdcall);
 static unsigned vorbis_slot(uint32_t guest){
@@ -77,10 +106,12 @@ static uint32_t vorbis_open(uint32_t sp){
     ov_callbacks callbacks={vorbis_read_callback,vorbis_files[k].seek?vorbis_seek_callback:NULL,
                            vorbis_files[k].close?vorbis_close_callback:NULL,vorbis_files[k].tell?vorbis_tell_callback:NULL};
     const int result=ov_open_callbacks((void *)(uintptr_t)(k+1u),&vorbis_files[k].file,NULL,0,callbacks);
+    /* A fresh open replaces the result of a previous open at the same guest address. */
+    vorbis_forget_failure(guest);
     if(result){
         fprintf(stderr,"vorbisfile: ov_open_callbacks gave %d\n",result);
         vorbis_files[k].guest=0; /* the library cleared nothing the guest owns */
-        for(unsigned i=0;i<VORBIS_FILES;i++)if(!vorbis_failed[i]||vorbis_failed[i]==guest){vorbis_failed[i]=guest;break;}
+        vorbis_note_failure(guest);
     }
     return (uint32_t)result;
 }
@@ -100,18 +131,38 @@ static uint32_t vorbis_comment_call(uint32_t sp){
     if((int32_t)MEM32(sp+8)!=-1&&MEM32(sp+8))lock_stop_at(8,process_crt_target);
     vorbis_comment *comment=ov_comment(&vorbis_files[k].file,(int)MEM32(sp+8));
     if(!comment)return 0;
-    if(!vorbis_files[k].comment){
-        const uint32_t count=(uint32_t)comment->comments,block=galloc(16),list=galloc(4u*count+4u),lengths=galloc(4u*count+4u);
-        if(!block||!list||!lengths)exit(91);
-        for(uint32_t i=0;i<count;i++){
-            const uint32_t length=(uint32_t)comment->comment_lengths[i],text=galloc(length+1u);if(!text)exit(91);
-            memcpy((void *)XBOX_PTR(text),comment->user_comments[i],length);MEM8(text+length)=0;
-            MEM32(list+4u*i)=text;MEM32(lengths+4u*i)=length;
+    if (!vorbis_files[k].comment) {
+        /* One allocation owns the 32-bit layout, its tables, and the copied strings. */
+        if (comment->comments < 0) lock_stop_at(8, process_crt_target);
+        const uint32_t count = (uint32_t)comment->comments;
+        const uint64_t table_bytes = 4ull * (count + 1u);
+        const size_t vendor_bytes = comment->vendor ? strlen(comment->vendor) + 1u : 0;
+        uint64_t bytes = 16ull + 2u * table_bytes + vendor_bytes;
+        for (uint32_t i = 0; i < count; i++) {
+            if (comment->comment_lengths[i] < 0) lock_stop_at(8, process_crt_target);
+            bytes += (uint32_t)comment->comment_lengths[i] + 1u;
         }
-        uint32_t vendor=0;
-        if(comment->vendor){const uint32_t length=(uint32_t)strlen(comment->vendor);vendor=galloc(length+1u);if(!vendor)exit(91);memcpy((void *)XBOX_PTR(vendor),comment->vendor,length+1u);}
-        MEM32(block)=list;MEM32(block+4)=lengths;MEM32(block+8)=count;MEM32(block+12)=vendor;
-        vorbis_files[k].comment=block;
+        if (bytes > UINT32_MAX) lock_stop_at(8, process_crt_target);
+        const uint32_t block = galloc((uint32_t)bytes);
+        if (!block) exit(91);
+        const uint32_t list = block + 16u, lengths = list + (uint32_t)table_bytes;
+        uint32_t text = lengths + (uint32_t)table_bytes;
+        for (uint32_t i = 0; i < count; i++) {
+            const uint32_t length = (uint32_t)comment->comment_lengths[i];
+            if (length) memcpy((void *)XBOX_PTR(text), comment->user_comments[i], length);
+            MEM8(text + length) = 0;
+            MEM32(list + 4u * i) = text;
+            MEM32(lengths + 4u * i) = length;
+            text += length + 1u;
+        }
+        MEM32(list + 4u * count) = 0;
+        MEM32(lengths + 4u * count) = 0;
+        MEM32(block) = list;
+        MEM32(block + 4) = lengths;
+        MEM32(block + 8) = count;
+        MEM32(block + 12) = vendor_bytes ? text : 0;
+        if (vendor_bytes) memcpy((void *)XBOX_PTR(text), comment->vendor, vendor_bytes);
+        vorbis_files[k].comment = block;
     }
     return vorbis_files[k].comment;
 }
@@ -139,14 +190,18 @@ static uint32_t vorbis_read(uint32_t sp){
         if(got>0&&info&&info->rate>0)audio_s+=(double)got/((double)MEM32(sp+20)*info->channels*info->rate);
         if(++calls%4000u==0)fprintf(stderr,"vorbisfile: %llu reads, %.1f s of sound in %.1f ms\n",(unsigned long long)calls,audio_s,spent_ms);
     }
-    if(got>0)memcpy((void *)XBOX_PTR(buffer),host,(size_t)got);
-    if(stream)MEM32(stream)=(uint32_t)bitstream;
+    if (got > 0) {
+        memcpy((void *)XBOX_PTR(buffer), host, (size_t)got);
+        if (stream) MEM32(stream) = (uint32_t)bitstream;
+    }
     return (uint32_t)got;
 }
 static uint32_t vorbis_clear(uint32_t sp){
-    for(unsigned i=0;i<VORBIS_FILES;i++)if(vorbis_failed[i]&&vorbis_failed[i]==MEM32(sp+4)){vorbis_failed[i]=0;return 0;}
+    if (vorbis_forget_failure(MEM32(sp + 4))) return 0;
     const unsigned k=vorbis_slot(MEM32(sp+4));
     const int result=ov_clear(&vorbis_files[k].file);
+    gfree(vorbis_files[k].info);
+    gfree(vorbis_files[k].comment);
     vorbis_files[k].guest=0;
     return (uint32_t)result;
 }

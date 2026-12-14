@@ -1,0 +1,9 @@
+{
+  "description": "Move on the title brain, open the notebook, select Options and Graphics with L3, then click OK.",
+  "input": "400:0x39:10,900:0x01:6",
+  "pad": "650:0x0:120:32767:0,780:0x0:70:0:0:32767,1170:0x0:6:0:32767,1176:0x0:4:0:15500,1210:0x40:4,1510:0x0:4:32767:0,1520:0x0:6:0:-32767,1526:0x0:4:0:-15500,1540:0x40:4,2000:0x0:15:-32768:0,2020:0x0:15:0:-32768,2060:0x40:5",
+  "seconds": 120,
+  "frame_every": 100,
+  "environment": {"PSYNX_MENU_CURSOR": "1"},
+  "expect": {"through_present": 2500}
+}

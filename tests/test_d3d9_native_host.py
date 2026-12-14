@@ -1,8 +1,10 @@
 """The in-process graphics host (runtime/d3d9/d3d9_host.c), with and without a GPU."""
 import json
 import os
+import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -43,6 +45,61 @@ def build(gpu, optimization="O2", defines=()):
 class NativeGraphicsHost(unittest.TestCase):
     def test_requests_without_a_gpu(self):
         self.assertEqual(run([build(False)], timeout=30).strip(), "passed gpu=0")
+
+    def test_menu_cursor_routes_stick_and_click_only_in_menus(self):
+        environment = dict(os.environ, PSYNX_MENU_CURSOR="1", PSYNX_MOUSE_SCRIPT="",
+                           PSYNX_PAD_SCRIPT="0:0x40:1:32767,1:0x40:1:5000,"
+                                            "3:0x1041:1:32767:32767:1000,4:0x40:3,"
+                                            "5:0:2:32767")
+        self.assertEqual(run([build(False), "--menu-cursor"], timeout=30, env=environment).strip(),
+                         "passed menu cursor")
+
+    @unittest.skipUnless(shutil.which("sdl2-config") and os.environ.get("DISPLAY"), "needs SDL2 and a display")
+    def test_uniform_upload_recovers_after_failed_mapping(self):
+        binary = build(True)
+        folder = OUT / "uniform-failure"
+        folder.mkdir(exist_ok=True)
+        interposer = folder / "uniform-failure.so"
+        run(["gcc", "-std=c11", "-shared", "-fPIC", "-O2", "-Wall", "-Wextra", "-Werror", *sdl_flags()[0],
+             PROBE.with_name("d3d9_uniform_failure.c"), "-ldl", "-o", interposer], timeout=30)
+
+        environment = dict(os.environ, PSYCHONAUTS_WINDOW_HIDDEN="1", PSYNX_FRAME_LIMIT="16",
+                           PSYNX_FRAME_EVERY="0", PSYNX_TEST_UNIFORM_WRAP="1", LD_PRELOAD=str(interposer))
+        scratch = ROOT / "build/tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+
+        def capture(mode):
+            with tempfile.TemporaryDirectory(prefix="uniform-frames-", dir=scratch) as frames:
+                settings = dict(environment, PSYNX_FRAME_DIR=frames, PSYNX_TEST_UNIFORM_FAILURE=mode)
+                settings.pop("PSYNX_TEST_UNIFORM_FRAME", None)
+                done = subprocess.run([binary], env=settings, capture_output=True, text=True, timeout=60)
+                return done, {p.name: p.read_bytes() for p in Path(frames).glob("frame-*.ppm")}
+
+        reference, expected = capture("")
+        self.assertEqual(reference.returncode, 0, reference.stderr)
+        self.assertIn("frame-000001.ppm", expected)
+        for mode in ("null", "oom", "orphan"):
+            with self.subTest(mode=mode):
+                result, rendered = capture(mode)
+                fault = "orphan" if mode == "orphan" else f"{mode} map"
+                failed = re.search(rf"test uniform fault: {fault} at present (\d+)", result.stderr)
+                self.assertIsNotNone(failed, result.stderr)
+                self.assertIn("using synchronized uploads", result.stderr)
+                self.assertIn("test uniform upload: wrapped", result.stderr)
+                resumed = re.search(r"test uniform upload: mapping resumed at present (\d+)", result.stderr)
+                self.assertIsNotNone(resumed, result.stderr)
+                self.assertGreater(int(resumed[1]), int(failed[1]))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(rendered.keys(), expected.keys())
+                for name, pixels in rendered.items():
+                    self.assertTrue(pixels == expected[name], name)
+
+        for mode, failure in (("invalid", "mapping"), ("upload", "upload")):
+            with self.subTest(mode=mode):
+                result, _ = capture(mode)
+                self.assertIn(f"test uniform fault: {mode} map", result.stderr)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(f"uniform buffer {failure} failed (GL 0x0501)", result.stderr)
 
     @unittest.skipUnless(shutil.which("sdl2-config") and os.environ.get("DISPLAY"), "needs SDL2 and a display")
     def test_requests_on_real_opengl(self):
